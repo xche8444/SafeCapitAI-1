@@ -1,0 +1,7 @@
+ALTER TABLE clean_data.stock_market_data
+    ADD COLUMN IF NOT EXISTS open_price NUMERIC(15, 2),
+    ADD COLUMN IF NOT EXISTS high_price NUMERIC(15, 2),
+    ADD COLUMN IF NOT EXISTS low_price NUMERIC(15, 2),
+    ADD COLUMN IF NOT EXISTS close_price NUMERIC(15, 2),
+    ADD COLUMN IF NOT EXISTS vwap NUMERIC(15, 4),
+    ADD COLUMN IF NOT EXISTS trade_count BIGINT;

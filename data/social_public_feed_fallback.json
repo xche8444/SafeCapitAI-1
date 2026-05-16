@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "title": "Demo: Markets watching rates (offline fallback)",
+      "summary": "This card appears when Reddit’s public JSON endpoint is unreachable (network, rate limits, or Docker without egress). Replace with live data by fixing connectivity or using the Social tab when online.",
+      "url": "https://www.reddit.com/r/wallstreetbets/",
+      "source": "demo/fallback",
+      "published_at": "2026-04-05T12:00:00+00:00"
+    },
+    {
+      "title": "Demo: Second placeholder post",
+      "summary": "The backend maps these fields to the same MessageFeed cards as News, so you can swap this file or the Reddit fetch without changing the UI.",
+      "url": "https://www.reddit.com/r/stocks/",
+      "source": "demo/fallback",
+      "published_at": "2026-04-04T18:30:00+00:00"
+    }
+  ]
+}

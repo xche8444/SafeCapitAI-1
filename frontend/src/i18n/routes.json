@@ -1,0 +1,137 @@
+[
+  {
+    "path": "/",
+    "component": "LandingChat_new",
+    "source": "./pages/LandingChat_new"
+  },
+  {
+    "path": "/landing-chat",
+    "component": "LandingChat_new",
+    "source": "./pages/LandingChat_new"
+  },
+  {
+    "path": "/landing-chat-smart",
+    "component": "LandingChatSmart",
+    "source": "./pages/LandingChatSmart"
+  },
+  {
+    "path": "/",
+    "component": "ComprehensiveTable",
+    "source": "./components/ComprehensiveTable"
+  },
+  {
+    "path": "/dashboard-table",
+    "component": "ComprehensiveTable",
+    "source": "./components/ComprehensiveTable"
+  },
+  {
+    "path": "/login",
+    "component": "Login",
+    "source": "./pages/Login"
+  },
+  {
+    "path": "/signup",
+    "component": "Signup",
+    "source": "./pages/Signup"
+  },
+  {
+    "path": "/pricing",
+    "component": "Pricing",
+    "source": "./pages/Pricing"
+  },
+  {
+    "path": "/checkout",
+    "component": "Checkout",
+    "source": "./pages/Checkout"
+  },
+  {
+    "path": "/dashboard",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/portfolio",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/portfolio-neo",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/preferences",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/ai-chat",
+    "component": "AIChatOllama",
+    "source": "./pages/AIChatOllama"
+  },
+  {
+    "path": "/analysis/ticker",
+    "component": "TickerAnalyze",
+    "source": "./pages/Analysis/TickerAnalyze"
+  },
+  {
+    "path": "/analysis/futures",
+    "component": "FuturesAnalyze",
+    "source": "./pages/Analysis/FuturesAnalyze"
+  },
+  {
+    "path": "/analysis/market-shake",
+    "component": "MarketShakePage",
+    "source": "./pages/Analysis/MarketShakePage"
+  },
+  {
+    "path": "/analysis/messages",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/analysis/messages/pipeline",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/market-shake",
+    "component": "MarketShakePage",
+    "source": "./pages/Analysis/MarketShakePage"
+  },
+  {
+    "path": "/government",
+    "component": "GovernmentPage",
+    "source": "./pages/GovernmentPage"
+  },
+  {
+    "path": "*",
+    "component": "",
+    "source": ""
+  },
+  {
+    "path": "/calendar",
+    "component": "ProtectedRoute",
+    "source": "./components/ProtectedRoute"
+  },
+  {
+    "path": "/userguide",
+    "component": "Userguide",
+    "source": "./pages/Userguide"
+  },
+  {
+    "path": "/payment/success",
+    "component": "PaymentSuccess",
+    "source": "./pages/PaymentSuccess.jsx"
+  },
+  {
+    "path": "/payment/cancel",
+    "component": "PaymentCancel",
+    "source": "./pages/PaymentCancel.jsx"
+  },
+  {
+    "path": "/admin",
+    "component": "AdminPanel",
+    "source": "./pages/AdminPanel.jsx"
+  }
+]

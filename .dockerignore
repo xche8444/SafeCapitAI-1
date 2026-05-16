@@ -1,0 +1,16 @@
+.git
+.claude
+.env
+.env.*
+.gitignore
+.DS_Store
+Thumbs.db
+frontend
+motion
+node_modules
+pgdata
+ollama_data
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
