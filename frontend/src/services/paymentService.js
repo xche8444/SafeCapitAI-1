@@ -1,4 +1,4 @@
-import axios from 'axios';
+import  from 'axios';
 import { getApiBaseUrl } from './apiBaseUrl';
 
 // Use VITE_API_BASE when set; otherwise use same-origin (works with Cloudflare/ngrok tunnels via Vite proxy)

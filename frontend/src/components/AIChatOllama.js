@@ -27,7 +27,7 @@ const AIChatOllama = () => {
       context += `Current date and time: ${currentDateTime}\n\n`;
       
       // Fetch current prices from your API
-      const pricesResponse = await fetch('http://localhost:8000/v1/prices/current?exchange=Binance');
+      const pricesResponse = await fetch('http:///v1/prices/current?exchange=Binance');
       if (pricesResponse.ok) {
         const pricesData = await pricesResponse.json();
         

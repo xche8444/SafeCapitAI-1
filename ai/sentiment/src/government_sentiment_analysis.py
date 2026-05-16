@@ -181,7 +181,7 @@ def analyze_country_metrics(conn, country_code: str) -> dict:
             metric_name, metric_value, previous_value, data_date
         FROM government.macro_metrics
         WHERE country_code = %s
-        ORDER BY metric_name, data_date DESC, fetched_at DESC
+        ORDER BY metric_name, data_date DESC, ed_at DESC
     """, (country_code,))
 
     rows = cursor.fetchall()

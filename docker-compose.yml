@@ -57,7 +57,7 @@ services:
       MARKET_SHAKE_CSV_DIR: /app/data/csv
       OTP_DEV_MODE: ${OTP_DEV_MODE:-false}
       SMTP_FORCE_IPV4: ${SMTP_FORCE_IPV4:-true}
-      FRONTEND_ORIGINS: http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000}
+      FRONTEND_ORIGINS: https://safecapitai.com,https://www.safecapitai.com,http://localhost:3000,http://127.0.0.1:3000
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
