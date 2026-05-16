@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiService } from "../services/api";
 import { useI18n } from "../i18n/i18nContext";
 
-const DISCLAIMER_VERSION = "v1.0";
+const DISCLAIMER_VERSION = "v1.1";
 const DISCLAIMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const DISCLAIMER_ACCEPTANCE_KEY = `disclaimerAcceptance:${DISCLAIMER_VERSION}`;
 const DISCLAIMER_SESSION_KEY = `disclaimerAcceptanceSession:${DISCLAIMER_VERSION}`;
@@ -162,9 +162,11 @@ export default function LegalAccessGate() {
         }),
       });
     } catch {
-      localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-      sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
-      alert(t("Unable to verify acceptance. Please try again."));
+      //localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
+      //sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
+      //alert(t("Unable to verify acceptance. Please try again."));
+      console.warn("Disclaimer acceptance API failed:", error);
+}
       return;
     }
 
