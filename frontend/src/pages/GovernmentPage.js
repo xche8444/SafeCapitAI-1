@@ -107,7 +107,7 @@ const GovernmentPage = () => {
     try {
       const [globalRes, countriesRes] = await Promise.all([
         //apiService.'/government/global', { method: 'GET' }, '/api'),
-        apiService.makeRequest('/government/global', { method: 'GET' }, '/api')
+        apiService.makeRequest('/government/global', { method: 'GET' }, '/api'),
         apiService.makeRequest('/government/countries', { method: 'GET' }, '/api'),
       ]);
       setGlobalSentiment(globalRes);
