@@ -143,36 +143,61 @@ export default function LegalAccessGate() {
     };
   }, []);
 
-  const onAgree = async () => {
-    const sessionId = getSessionId();
+//  const onAgree = async () => {
+//    const sessionId = getSessionId();
+//
+//    persistAcceptance(country);
+//    localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
+//    localStorage.setItem("disclaimerCountry", country);
+//    localStorage.removeItem("disclaimerDenied");
+//
+//    try {
+//      await apiService.makeRequest("/disclaimer/accept", {
+//        method: "POST",
+//        body: JSON.stringify({
+//          session_id: sessionId,
+//          disclaimer_version: DISCLAIMER_VERSION,
+//          country: country || "GLOBAL",
+//          disclaimer_text: DISCLAIMER_TEXT,
+//        }),
+//      });
+//    } catch {
+//      //localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
+//      //sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
+//      //alert(t("Unable to verify acceptance. Please try again."));
+//      console.warn("Disclaimer acceptance API failed:", error);
+//        }
+//      return;
+//    }
+//
+//    setChecked(false);
+//    setVisible(false);
+//  };
+const onAgree = async () => {
+  const sessionId = getSessionId();
 
-    persistAcceptance(country);
-    localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
-    localStorage.setItem("disclaimerCountry", country);
-    localStorage.removeItem("disclaimerDenied");
+  persistAcceptance(country);
+  localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
+  localStorage.setItem("disclaimerCountry", country);
+  localStorage.removeItem("disclaimerDenied");
 
-    try {
-      await apiService.makeRequest("/disclaimer/accept", {
-        method: "POST",
-        body: JSON.stringify({
-          session_id: sessionId,
-          disclaimer_version: DISCLAIMER_VERSION,
-          country: country || "GLOBAL",
-          disclaimer_text: DISCLAIMER_TEXT,
-        }),
-      });
-    } catch {
-      //localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-      //sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
-      //alert(t("Unable to verify acceptance. Please try again."));
-      console.warn("Disclaimer acceptance API failed:", error);
-}
-      return;
-    }
+  try {
+    await apiService.makeRequest("/disclaimer/accept", {
+      method: "POST",
+      body: JSON.stringify({
+        session_id: sessionId,
+        disclaimer_version: DISCLAIMER_VERSION,
+        country: country || "GLOBAL",
+        disclaimer_text: DISCLAIMER_TEXT,
+      }),
+    });
+  } catch (error) {
+    console.warn("Disclaimer acceptance API failed:", error);
+  }
 
-    setChecked(false);
-    setVisible(false);
-  };
+  setChecked(false);
+  setVisible(false);
+};
 
   const onExit = () => {
     localStorage.setItem("disclaimerDenied", "true");
