@@ -71,3 +71,8 @@ data/session.session
 doc/progress report/*
 
 task_asset/*
+# ---- Secrets / environment files (guvenlik) ----
+.env
+.env.*
+*.env
+data/.env
