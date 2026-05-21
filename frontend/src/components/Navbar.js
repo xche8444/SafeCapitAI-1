@@ -345,6 +345,9 @@ const Navbar = () => {
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
                   </NavButton>
+                  <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
+                    Pricing
+                  </NavButton>
                 </>
               ) : (
                 <>
@@ -356,6 +359,9 @@ const Navbar = () => {
                   </NavButton>
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
+                  </NavButton>
+                  <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
+                    Pricing
                   </NavButton>
                 </>
               )}
@@ -500,7 +506,7 @@ const Navbar = () => {
                   <SheetTitle className="text-left">Navigation</SheetTitle>
                 </SheetHeader>
 
-                <div className="mt-6 flex flex-col gap-5">
+                <div className="mt-6 flex flex-col gap-5 pb-10">
                   {user ? (
                     <div className="flex items-center gap-3 rounded-xl border border-border bg-card/50 p-4">
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-teal-400 to-amber-300 text-slate-950">

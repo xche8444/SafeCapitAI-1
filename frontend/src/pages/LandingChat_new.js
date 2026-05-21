@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/i18nContext';
 import LandingModeSwitch from '../components/landing/LandingModeSwitch';
 import MessageIntelligenceShortcutCard from '../components/landing/MessageIntelligenceShortcutCard';
 import {
@@ -214,7 +215,8 @@ const IntegratedFooter = () => {
         quickLinks: false,
         resources: false,
         support: false,
-        social: false
+        social: false,
+        company: false
     });
 
     const toggleSection = (section) => {
@@ -224,7 +226,7 @@ const IntegratedFooter = () => {
     return (
         <footer className="relative z-10 w-full border-t border-white/10 bg-black/20 backdrop-blur-sm mt-auto">
             <div className="max-w-7xl mx-auto px-6 lg:px-10 py-12">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
                     {/* Brand Section */}
                     <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
                         <div className="space-y-4">
@@ -289,6 +291,26 @@ const IntegratedFooter = () => {
                         </ul>
                     </motion.div>
 
+                    {/* Company */}
+                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} viewport={{ once: true }}>
+                        <h4 onClick={() => toggleSection('company')} className="text-base font-semibold text-white/90 cursor-pointer md:cursor-default">
+                            Company
+                        </h4>
+                        <ul className={`space-y-2 ${collapsedSections.company ? 'hidden md:block' : 'block'}`}>
+                            {[
+                                { name: 'Mission', url: 'https://safeguard-ai-one.vercel.app/mission-vision.html#mission' },
+                                { name: 'Vision', url: 'https://safeguard-ai-one.vercel.app/mission-vision.html#vision' },
+                                { name: 'Team', url: 'https://safeguard-ai-one.vercel.app/teams.html#leadership' }
+                            ].map((item) => (
+                                <li key={item.name}>
+                                    <a href={item.url} className="text-sm text-white/50 hover:text-blue-400 transition-colors">
+                                        {item.name}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </motion.div>
+
                     {/* Support */}
                     <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }} viewport={{ once: true }}>
                         <h4 onClick={() => toggleSection('support')} className="text-base font-semibold text-white/90 cursor-pointer md:cursor-default">
@@ -313,7 +335,7 @@ const IntegratedFooter = () => {
                     </motion.div>
 
                     {/* Social Media */}
-                    <motion.div className="col-span-1 md:col-span-2 lg:col-span-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4 }} viewport={{ once: true }}>
+                    <motion.div className="col-span-1 md:col-span-2 lg:col-span-5" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4 }} viewport={{ once: true }}>
                         <div className={`flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6 ${collapsedSections.social ? 'hidden md:flex' : 'flex'}`}>
                             <div className="flex flex-col gap-3">
                                 <h4 onClick={() => toggleSection('social')} className="text-base font-semibold text-white/90 cursor-pointer md:cursor-default">
@@ -336,7 +358,7 @@ const IntegratedFooter = () => {
 
                             <div className="space-y-3 lg:max-w-md w-full">
                                 <h4 className="text-base font-semibold text-white/90">Stay Updated</h4>
-                                <p className="text-sm text-white/50">Get the latest crypto insights delivered to your inbox</p>
+                                <p className="text-sm text-white/50">Get the latest insights delivered to your inbox</p>
                                 <div className="flex gap-2">
                                     <input type="email" placeholder="Enter your email" className="flex-1 px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder:text-white/30" />
                                     <button className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors whitespace-nowrap shadow-lg shadow-blue-900/40">
@@ -473,6 +495,7 @@ function SentimentCard({ card }) {
  * Main Component
  * -------------------------------------- */
 export default function LandingChat_new() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [input, setInput] = useState('');
@@ -1106,23 +1129,23 @@ export default function LandingChat_new() {
               {[
                 { 
                   icon: <FaChartLine />, 
-                  title: "Risk Scoring", 
-                  desc: "Instantly see the risk level of any investment." 
+                  title: t("Risk Scoring"), 
+                  desc: t("Instantly see the risk level of any investment.") 
                 },
                 { 
                   icon: <FaShieldAlt />, 
-                  title: "Signal Intelligence", 
-                  desc: "Analyze market trends and detect anomalies." 
+                  title: t("Signal Intelligence"), 
+                  desc: t("Analyze market trends and detect anomalies.") 
                 },
                 { 
                   icon: <FaLightbulb />, 
-                  title: "AI Explanation", 
-                  desc: "Understand language insights." 
+                  title: t("AI Explanation"), 
+                  desc: t("Understand language insights.") 
                 },
                 { 
                   icon: <FaBell />, 
-                  title: "Alerts & Warnings", 
-                  desc: "Receive real-time alerts." 
+                  title: t("Alerts & Warnings"), 
+                  desc: t("Receive real-time alerts.") 
                 }
               ].map((item, idx) => (
                 <div 

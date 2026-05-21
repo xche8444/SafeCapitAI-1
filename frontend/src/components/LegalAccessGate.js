@@ -113,7 +113,7 @@ export default function LegalAccessGate() {
 
   useEffect(() => {
     let cancelled = false;
-    const existingAcceptance = readAcceptanceRecord();
+    const existingAcceptance = sessionStorage.getItem(DISCLAIMER_SESSION_KEY) ? { country: "GLOBAL" } : null;
     if (existingAcceptance) {
       setCountry(existingAcceptance.country || "GLOBAL");
       localStorage.removeItem("disclaimerDenied");

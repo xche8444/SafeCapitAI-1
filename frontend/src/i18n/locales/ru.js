@@ -599,7 +599,7 @@ const translations = {
   "Geometric Mean": "Среднее геометрическое",
   "Get intelligent market insights with our AI assistant:": "Получите интеллектуальную информацию о рынке с помощью нашего помощника искусственного интеллекта:",
   "Get more done with AI for teams": "Делайте больше с помощью ИИ для команд",
-  "Get the latest crypto insights delivered to your inbox": "Получайте новейшую информацию о криптовалютах на свой почтовый ящик",
+  "Get the latest insights delivered to your inbox": "Получайте новейшую информацию о криптовалютах на свой почтовый ящик",
   "Give me the broader dashboard view": "Дайте мне более широкий обзор панели управления",
   "GLOBAL (ALL USERS)": "ГЛОБАЛЬНЫЙ (ВСЕ ПОЛЬЗОВАТЕЛИ)",
   "Global Coverage": "Глобальное покрытие",

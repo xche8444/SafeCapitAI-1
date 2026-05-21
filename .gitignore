@@ -76,3 +76,12 @@ task_asset/*
 .env.*
 *.env
 data/.env
+
+# Backup files (never commit these)
+*.bak
+*.bak_*
+*.backup
+*.backup_*
+.gitignore.bak
+locales.bak/
+*.bak-*

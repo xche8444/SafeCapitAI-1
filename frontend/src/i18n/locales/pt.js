@@ -599,7 +599,7 @@ const translations = {
   "Geometric Mean": "Média Geométrica",
   "Get intelligent market insights with our AI assistant:": "Obtenha insights inteligentes de mercado com nosso assistente de IA:",
   "Get more done with AI for teams": "Faça mais com IA para equipes",
-  "Get the latest crypto insights delivered to your inbox": "Receba os insights de criptografia mais recentes em sua caixa de entrada",
+  "Get the latest insights delivered to your inbox": "Receba os insights de criptografia mais recentes em sua caixa de entrada",
   "Give me the broader dashboard view": "Dê-me uma visão mais ampla do painel",
   "GLOBAL (ALL USERS)": "GLOBAL (TODOS OS USUÁRIOS)",
   "Global Coverage": "Cobertura Global",

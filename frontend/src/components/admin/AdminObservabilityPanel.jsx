@@ -116,7 +116,7 @@ export default function AdminObservabilityPanel({ adminApiBaseUrl, headers, toke
   }, [logs, autoScroll]);
 
   useEffect(() => {
-    const streamUrl = new URL(joinUrl(adminApiBaseUrl, '/v1/admin/system/logs/stream'));
+    const streamUrl = new URL(joinUrl(adminApiBaseUrl, '/v1/admin/system/logs/stream'), window.location.origin);
     if (token) {
       streamUrl.searchParams.set('access_token', token);
     }

@@ -4,8 +4,10 @@ import { FaCheck, FaTimes, FaBitcoin, FaCrown, FaRocket, FaBuilding, FaTag, FaIn
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getApiBaseUrl, joinUrl } from '../services/apiBaseUrl';
+import { useI18n } from '../i18n/i18nContext';
 
 const Pricing = () => {
+  const { t } = useI18n();
   const [planType, setPlanType] = useState('personal'); // 'personal' or 'business'
   const [influencerCode, setInfluencerCode] = useState('');
   const [codeValidated, setCodeValidated] = useState(null);
@@ -53,43 +55,43 @@ const Pricing = () => {
   const personalPlans = [
     {
       id: 'free',
-      name: 'Free',
+      name: t('Free'),
       price: '$0',
-      period: 'forever',
+      period: t('forever'),
       yearlyPrice: null,
-      description: 'Perfect for getting started',
+      description: t('Perfect for getting started'),
       icon: <FaBitcoin />,
       features: [
-        '5 News analyses',
-        '5 Social media analyses',
-        'Unlimited data access',
-        'Limited psychological analysis',
-        'Email support'
+        t('5 News analyses'),
+        t('5 Social media analyses'),
+        t('Unlimited data access'),
+        t('Limited psychological analysis'),
+        t('Email support')
       ],
-      buttonText: 'Your current plan',
+      buttonText: t('Your current plan'),
       buttonVariant: 'secondary',
       isCurrentPlan: true,
       disabled: false
     },
     {
       id: 'basic',
-      name: 'Basic',
+      name: t('Basic'),
       price: '$19.99',
-      period: 'USD / month',
+      period: t('USD / month'),
       yearlyPrice: '$149',
-      yearlyPeriod: '/ year',
-      description: 'Maximize your productivity',
+      yearlyPeriod: t('/ year'),
+      description: t('Maximize your productivity'),
       icon: <FaRocket />,
       features: [
-        'Unlimited News Analysis',
-        'Unlimited Social media analyses',
-        'Full Basic feature set',
-        'Real-time price updates',
-        'Priority email support',
-        'Custom watchlists',
-        'Price alerts'
+        t('Unlimited News Analysis'),
+        t('Unlimited Social media analyses'),
+        t('Full Basic feature set'),
+        t('Real-time price updates'),
+        t('Priority email support'),
+        t('Custom watchlists'),
+        t('Price alerts')
       ],
-      buttonText: 'Get Basic',
+      buttonText: t('Get Basic'),
       buttonVariant: 'primary',
       isCurrentPlan: false,
       disabled: false
@@ -100,45 +102,45 @@ const Pricing = () => {
   const businessPlans = [
     {
       id: 'premium',
-      name: 'Premium',
+      name: t('Premium'),
       price: '$49.99',
-      period: 'USD / month',
+      period: t('USD / month'),
       yearlyPrice: '$375',
-      yearlyPeriod: '/ year',
-      description: 'Advanced features for power users',
+      yearlyPeriod: t('/ year'),
+      description: t('Advanced features for power users'),
       icon: <FaCrown />,
       features: [
-        'All Basic features included',
-        'Advanced analysis modules',
-        'Higher usage limits',
-        'Priority support',
-        'Advanced analytics',
-        'API access',
-        'Custom integrations'
+        t('All Basic features included'),
+        t('Advanced analysis modules'),
+        t('Higher usage limits'),
+        t('Priority support'),
+        t('Advanced analytics'),
+        t('API access'),
+        t('Custom integrations')
       ],
-      buttonText: 'Get Premium',
+      buttonText: t('Get Premium'),
       buttonVariant: 'primary',
       isCurrentPlan: false,
       disabled: false
     },
     {
       id: 'enterprise',
-      name: 'Enterprise',
+      name: t('Enterprise'),
       price: '$25',
-      period: 'USD / month per user',
+      period: t('USD / month per user'),
       yearlyPrice: null,
-      description: 'Get more done with AI for teams',
+      description: t('Get more done with AI for teams'),
       icon: <FaBuilding />,
       features: [
-        'Multi-user access',
-        'Custom pricing and reporting',
-        'Dedicated account manager',
-        'SLA guarantee',
-        'On-premise deployment option',
-        'SSO & advanced security',
-        'Priority 24/7 support'
+        t('Multi-user access'),
+        t('Custom pricing and reporting'),
+        t('Dedicated account manager'),
+        t('SLA guarantee'),
+        t('On-premise deployment option'),
+        t('SSO & advanced security'),
+        t('Priority 24/7 support')
       ],
-      buttonText: 'Contact Sales',
+      buttonText: t('Contact Sales'),
       buttonVariant: 'primary',
       isCurrentPlan: false,
       disabled: false,
@@ -257,7 +259,7 @@ const Pricing = () => {
             Upgrade Your Plan
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Select the perfect plan for your cryptocurrency tracking needs
+
           </p>
         </motion.div>
 
@@ -279,6 +281,7 @@ const Pricing = () => {
             >
               Personal
             </button>
+{/*
             <button
               onClick={() => setPlanType('business')}
               className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${
@@ -289,7 +292,7 @@ const Pricing = () => {
             >
               Business
             </button>
-          </div>
+*/}         </div>
         </motion.div>
 
 
@@ -410,7 +413,7 @@ const Pricing = () => {
               Influencer Program
             </h3>
             <p className="text-muted-foreground mb-4">
-              Are you a crypto influencer? Join our partner program and earn <span className="text-[#667eea] font-semibold">30% commission</span> on every subscription made with your unique code.
+              influencer Ortak programımıza katılın ve kazanın <span className="text-[#667eea] font-semibold">%30 komisyon</span>
             </p>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-300">
               <li className="flex items-center gap-2">
@@ -529,7 +532,7 @@ const Pricing = () => {
             <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm transition-all hover:bg-white/8 hover:-translate-y-1">
               <h4 className="text-lg font-semibold mb-3 text-white">What payment methods do you accept?</h4>
               <p className="text-muted-foreground text-sm leading-relaxed">
-                We accept all major credit cards, PayPal, and cryptocurrency payments.
+                You can pay using credit card or PayPal.
               </p>
             </div>
           </div>

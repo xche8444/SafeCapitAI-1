@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/i18nContext';
 import QuestionCard from '../components/QuestionCard';
 import { apiService } from '../services/api';
 import RiskAwarenessBadge from '../components/RiskAwarenessBadge';
@@ -46,6 +47,7 @@ const deriveOutcomeForQuestion = (question, answer) => {
 };
 
 const Preferences = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { user, updateUserPreferences } = useAuth();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -56,7 +58,7 @@ const Preferences = () => {
   const [questions, setQuestions] = useState([
     {
       id: 1,
-      question: "How would you describe your knowledge of investing?",
+      question: t("How would you describe your knowledge of investing?"),
       options: [
         "I'm a beginner, I have very little knowledge",
         "I'm at an intermediate level",
@@ -67,7 +69,7 @@ const Preferences = () => {
     },
     {
       id: 2,
-      question: "What are your reasons for investing? (Select more than one if applicable)",
+      question: t("What are your reasons for investing? (Select more than one if applicable)"),
       options: [
         "To generate passive income",
         "For future large expenses (house, car, etc.)",
@@ -80,7 +82,7 @@ const Preferences = () => {
     },
     {
       id: 3,
-      question: "What portion of your monthly income is usually available for investment?",
+      question: t("What portion of your monthly income is usually available for investment?"),
       options: [
         "Less than 5%",
         "Between 5% and 15%",
@@ -91,7 +93,7 @@ const Preferences = () => {
     },
     {
       id: 4,
-      question: "How long can you leave your money invested without needing it?",
+      question: t("How long can you leave your money invested without needing it?"),
       options: [
         "1-2 years",
         "3 years",
@@ -103,7 +105,7 @@ const Preferences = () => {
     },
     {
       id: 5,
-      question: "What does 'risk' mean to you?",
+      question: t("What does 'risk' mean to you?"),
       options: [
         "Something I cannot afford to lose",
         "Uncertainty but also potential gain",
@@ -114,7 +116,7 @@ const Preferences = () => {
     },
     {
       id: 6,
-      question: "Which of the following causes you the most stress when investing?",
+      question: t("Which of the following causes you the most stress when investing?"),
       options: [
         "Not knowing what to do when the market drops",
         "Investing without having enough information",
@@ -126,7 +128,7 @@ const Preferences = () => {
     },
     {
       id: 7,
-      question: "How do you usually make investment decisions?",
+      question: t("How do you usually make investment decisions?"),
       options: [
         "I do detailed research before investing",
         "I follow expert opinions or social media",
@@ -138,7 +140,7 @@ const Preferences = () => {
     },
     {
       id: 8,
-      question: "You see a headline: 'Bitcoin could drop 40% in two weeks'. What is your reaction?",
+      question: t("You see a headline: 'Bitcoin could drop 40% in two weeks'. What is your reaction?"),
       options: [
         "I would sell immediately",
         "I'd panic but wouldn't know what to do",
@@ -149,7 +151,7 @@ const Preferences = () => {
     },
     {
       id: 11,
-      question: "I often follow my instincts",
+      question: t("I often follow my instincts"),
       options: [
         "Strongly disagree",
         "Disagree",
@@ -162,7 +164,7 @@ const Preferences = () => {
     },
     {
       id: 12,
-      question: "I plan and execute with discipline",
+      question: t("I plan and execute with discipline"),
       options: [
         "Strongly disagree ",
         "Disagree ",
@@ -175,7 +177,7 @@ const Preferences = () => {
     },
     {
       id: 9,
-      question: "Which option best reflects how you approach investing in general?",
+      question: t("Which option best reflects how you approach investing in general?"),
       options: [
         "Low risk-inclined",
         "Moderate risk-inclined",
@@ -185,7 +187,7 @@ const Preferences = () => {
     },
     {
       id: 10,
-      question: "Which assets are you most interested in? (Select up to 8 from any category)",
+      question: t("Which assets are you most interested in? (Select up to 8 from any category)"),
       options: [
       ], // Will be set dynamically from database
       category: "asset_preference",

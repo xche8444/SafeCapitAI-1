@@ -1,5 +1,37 @@
 // Generated source phrase inventory. Keep keys stable; translate values in sibling locale files.
 export default {
+  "You see a headline: 'Bitcoin could drop 40% in two weeks'. What is your reaction?": "You see a headline: 'Bitcoin could drop 40% in two weeks'. What is your reaction?",
+  "What does 'risk' mean to you?": "What does 'risk' mean to you?",
+  "How would you describe your knowledge of investing?": "How would you describe your knowledge of investing?",
+  "What are your reasons for investing? (Select more than one if applicable)": "What are your reasons for investing? (Select more than one if applicable)",
+  "What portion of your monthly income is usually available for investment?": "What portion of your monthly income is usually available for investment?",
+  "How long can you leave your money invested without needing it?": "How long can you leave your money invested without needing it?",
+  "Which of the following causes you the most stress when investing?": "Which of the following causes you the most stress when investing?",
+  "How do you usually make investment decisions?": "How do you usually make investment decisions?",
+  "I often follow my instincts": "I often follow my instincts",
+  "I plan and execute with discipline": "I plan and execute with discipline",
+  "Which option best reflects how you approach investing in general?": "Which option best reflects how you approach investing in general?",
+  "Which assets are you most interested in? (Select up to 8 from any category)": "Which assets are you most interested in? (Select up to 8 from any category)",
+  "Decision Drawer": "Decision Drawer",
+  "Instantly see the risk level of any investment.": "Instantly see the risk level of any investment.",
+  "Analyze market trends and detect anomalies.": "Analyze market trends and detect anomalies.",
+  "Understand language insights.": "Understand language insights.",
+  "Receive real-time alerts.": "Receive real-time alerts.",
+  "Legal Center": "Legal Center",
+  "Nasdaq": "Nasdaq",
+  "Oil": "Oil",
+  "Secure & private": "Secure & private",
+  "Cross-market risk intelligence for more informed investment decisions": "Cross-market risk intelligence for more informed investment decisions",
+  "year": "year",
+  "month": "month",
+  "forever": "forever",
+  "/ year": "/ year",
+  "USD / month per user": "USD / month per user",
+  "Your current plan": "Your current plan",
+  "USD / month": "USD / month",
+  "Get Basic": "Get Basic",
+  "Get Premium": "Get Premium",
+  "Contact Sales": "Contact Sales",
   "- act as a financial advisor, broker, or portfolio manager": "- act as a financial advisor, broker, or portfolio manager", // components/LegalAccessGate.js
   "- Gauge market mood across your portfolio": "- Gauge market mood across your portfolio", // pages/Userguide.js
   "- Get recommendations based on your investment style": "- Get recommendations based on your investment style", // pages/Userguide.js
@@ -637,7 +669,7 @@ export default {
   "Geometric Mean": "Geometric Mean", // pages/Analysis/MarketShakePage.jsx
   "Get intelligent market insights with our AI assistant:": "Get intelligent market insights with our AI assistant:", // pages/Userguide.js
   "Get more done with AI for teams": "Get more done with AI for teams", // pages/Pricing.js
-  "Get the latest crypto insights delivered to your inbox": "Get the latest crypto insights delivered to your inbox", // components/Footer.js, pages/LandingChat_new.js
+  "Get the latest insights delivered to your inbox": "Get the latest insights delivered to your inbox", // components/Footer.js, pages/LandingChat_new.js
   "Give me the broader dashboard view": "Give me the broader dashboard view", // pages/LandingChatSmart.js
   "GLOBAL": "GLOBAL", // components/LegalAccessGate.js
   "GLOBAL (ALL USERS)": "GLOBAL (ALL USERS)", // components/LegalAccessGate.js
@@ -1308,7 +1340,11 @@ export default {
   "reopens with only the saved holdings instead of re-adding removed watchlist assets": "reopens with only the saved holdings instead of re-adding removed watchlist assets", // components/portfolio/PortfolioEditorSheet.test.jsx
   "Reset Draft": "Reset Draft", // pages/PortfolioNeoPage.jsx, pages/PortfolioPage.jsx
   "Reset focus": "Reset focus", // pages/Analysis/MarketShakePage.jsx
-  "Resources": "Resources", // components/Footer.js, pages/LandingChat_new.js
+  "Resources": "Resources",
+  "Company": "Company",
+  "Mission": "Mission",
+  "Vision": "Vision",
+  "Team": "Team", // components/Footer.js, pages/LandingChat_new.js
   "restores a positive weight when an unchecked asset is selected again": "restores a positive weight when an unchecked asset is selected again", // components/portfolio/PortfolioEditorSheet.test.jsx
   "Restoring cached allocation, risk and stress modules.": "Restoring cached allocation, risk and stress modules.", // pages/PortfolioNeoPage.jsx
   "Result": "Result", // components/CurrencyConverter.js, components/CurrencyConverterCard.jsx
@@ -1758,7 +1794,7 @@ export default {
   "War & Geopolitics": "War & Geopolitics", // pages/PortfolioNeoPage.jsx
   "Warning": "Warning", // components/admin/AdminObservabilityPanel.jsx
   "Watch for follow-through": "Watch for follow-through", // components/messages/MessageFeed.jsx
-  "We accept all major credit cards, PayPal, and cryptocurrency payments.": "We accept all major credit cards, PayPal, and cryptocurrency payments.", // pages/Pricing.js
+  "We accept all major credit cards, PayPal, and cryptocurrency payments.": "You can pay using credit card or PayPal.", // pages/Pricing.js
   "We don't provide buy/sell advice. We help you understand risk.": "We don't provide buy/sell advice. We help you understand risk.", // pages/LandingChat_new.js
   "Weak Negative (-0.2 to -0.4)": "Weak Negative (-0.2 to -0.4)", // components/Correlation/CorrelationMatrix.js
   "Weak Positive (0.2 to 0.4)": "Weak Positive (0.2 to 0.4)", // components/Correlation/CorrelationMatrix.js

@@ -239,7 +239,6 @@ const Signup = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Bitcoin className="h-10 w-10 text-primary drop-shadow-[0_0_10px_rgba(102,126,234,0.5)]" />
             <span className="bg-gradient-to-r from-[#667eea] to-[#764ba2] bg-clip-text text-transparent">
               SafeCapitAI
             </span>

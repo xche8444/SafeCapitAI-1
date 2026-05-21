@@ -55,7 +55,7 @@ export const getApiBaseUrl = () => {
     return origin;
   }
 
-  return 'https://api.safecapitai.com';
+  return origin;
 };
 
 export const joinUrl = (baseUrl, path) => {

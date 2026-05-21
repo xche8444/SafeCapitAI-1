@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../i18n/i18nContext';
 import {
   Activity,
   AlertTriangle,
@@ -1522,6 +1523,7 @@ function FrontierMarker({ cx, cy, fill, payload }) {
 }
 
 export default function PortfolioNeoPage() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const [pageData, setPageData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -3366,8 +3368,8 @@ export default function PortfolioNeoPage() {
           {rightRailOpen ? (
             <div className="space-y-4">
               <NeoPanel
-                eyebrow="Decision Drawer"
-                title="Live watch stack"
+                eyebrow={t("Decision Drawer")}
+                title={t("Live watch stack")}
                 icon={BrainCircuit}
                 className="p-4"
                 action={(

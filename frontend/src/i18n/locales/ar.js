@@ -599,7 +599,7 @@ const translations = {
   "Geometric Mean": "المتوسط ​​الهندسي",
   "Get intelligent market insights with our AI assistant:": "احصل على رؤى ذكية عن السوق من خلال مساعد الذكاء الاصطناعي لدينا:",
   "Get more done with AI for teams": "أنجز المزيد من المهام باستخدام الذكاء الاصطناعي للفرق",
-  "Get the latest crypto insights delivered to your inbox": "احصل على أحدث رؤى التشفير التي يتم تسليمها إلى بريدك الوارد",
+  "Get the latest insights delivered to your inbox": "احصل على أحدث رؤى التشفير التي يتم تسليمها إلى بريدك الوارد",
   "Give me the broader dashboard view": "أعطني عرض لوحة القيادة الأوسع",
   "GLOBAL (ALL USERS)": "عالمي (جميع المستخدمين)",
   "Global Coverage": "التغطية العالمية",

@@ -382,9 +382,9 @@ const Dashboard = () => {
             transition={{ duration: 0.3 }}
           >
             {(userPreferredCoins.length > 0 || preferenceAssets.length > 0) ? (
-              <div className="flex gap-6">
+              <div className="flex flex-col lg:flex-row gap-6">
                 {/* Left Side - Main Content (80%) */}
-                <div className="flex-1 flex flex-col gap-6" style={{ width: '80%' }}>
+                <div className="flex-1 min-w-0 flex flex-col gap-6">
                   {/* Row 1: Price Chart */}
                   <div className="w-full">
                     {selectedAsset && tickerData.length > 0 ? (
@@ -562,8 +562,8 @@ const Dashboard = () => {
                 
 
                 {/* Right Side - Preference Table Fixed (20%) */}
-                <div className="flex-shrink-0" style={{ width: '25%' }}>
-                  <div className="sticky top-24 flex flex-col gap-y-4">
+                <div className="w-full lg:w-1/4 flex-shrink-0">
+                  <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto flex flex-col gap-y-4">
                     <div className="bg-card border border-border rounded-xl overflow-visible">
                       <div className="px-4 py-3 border-b border-border bg-muted/30">
                         <h3 className="text-sm font-semibold text-foreground">Your Assets Watch List</h3>
@@ -591,8 +591,8 @@ const Dashboard = () => {
                 </div>
               </div>
             ) : (
-              <div className="flex gap-6">
-                <div className="flex-1">
+              <div className="flex flex-col lg:flex-row gap-6">
+                <div className="flex-1 min-w-0">
                   <div className="no-preferences">
                     <div className="no-preferences-content">
                       <FaChartLine className="no-preferences-icon" />
@@ -607,8 +607,8 @@ const Dashboard = () => {
                     </div>
                   </div>
                 </div>
-                <div className="flex-shrink-0" style={{ width: '25%' }}>
-                  <div className="sticky top-24 flex flex-col gap-y-4">
+                <div className="w-full lg:w-1/4 flex-shrink-0">
+                  <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto flex flex-col gap-y-4">
                     <div className="bg-card border border-border rounded-xl overflow-visible">
                       <div className="px-4 py-3 border-b border-border bg-muted/30">
                         <h3 className="text-sm font-semibold text-foreground">Your Assets Watch List</h3>

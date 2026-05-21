@@ -599,7 +599,7 @@ const translations = {
   "Geometric Mean": "几何平均数",
   "Get intelligent market insights with our AI assistant:": "通过我们的人工智能助手获得智能市场洞察：",
   "Get more done with AI for teams": "利用 AI 帮助团队完成更多工作",
-  "Get the latest crypto insights delivered to your inbox": "将最新的加密货币见解发送到您的收件箱",
+  "Get the latest insights delivered to your inbox": "将最新的加密货币见解发送到您的收件箱",
   "Give me the broader dashboard view": "给我更广泛的仪表板视图",
   "GLOBAL (ALL USERS)": "全球（所有用户）",
   "Global Coverage": "全球覆盖",

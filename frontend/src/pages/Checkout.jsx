@@ -5,6 +5,7 @@ import { FaArrowLeft, FaCheck, FaCreditCard, FaLock, FaShieldAlt } from 'react-i
 import PaymentMethodSelector from '../components/payment/PaymentMethodSelector';
 import { paymentService } from '../services/paymentService';
 import { getApiBaseUrl, joinUrl } from '../services/apiBaseUrl';
+import { useI18n } from '../i18n/i18nContext';
 
 // Load Stripe.js (CDN)
 const loadStripeFromCDN = () => {
@@ -40,6 +41,7 @@ const loadStripeFromCDN = () => {
 };
 
 const Checkout = () => {
+  const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const { plan, billingCycle: initialBillingCycle, influencerCode } = location.state || {};
@@ -74,50 +76,50 @@ const Checkout = () => {
 
   const initialPlanDetails = {
     basic: {
-      name: 'Basic',
+      name: t('Basic'),
       plan_key_monthly: 'basic_monthly',
       plan_key_yearly: 'basic_yearly',
       monthlyPrice: 1999,
       yearlyPrice: 14900,
       features: [
-        'Unlimited News Analysis',
-        'Unlimited Social Media Analyses',
-        'Real-time Price Updates',
-        'Priority Email Support',
-        'Custom Watchlists',
-        'Price Alerts'
+        t('Unlimited News Analysis'),
+        t('Unlimited Social Media Analyses'),
+        t('Real-time Price Updates'),
+        t('Priority Email Support'),
+        t('Custom Watchlists'),
+        t('Price Alerts')
       ]
     },
     premium: {
-      name: 'Premium',
+      name: t('Premium'),
       plan_key_monthly: 'premium_monthly',
       plan_key_yearly: 'premium_yearly',
       monthlyPrice: 4999,
       yearlyPrice: 37500,
       features: [
-        'All Basic features included',
-        'Advanced analysis modules',
-        'Higher usage limits',
-        'Priority support',
-        'Advanced analytics',
-        'API access',
-        'Custom integrations'
+        t('All Basic features included'),
+        t('Advanced analysis modules'),
+        t('Higher usage limits'),
+        t('Priority support'),
+        t('Advanced analytics'),
+        t('API access'),
+        t('Custom integrations')
       ]
     },
     enterprise: {
-      name: 'Enterprise',
+      name: t('Enterprise'),
       plan_key_monthly: 'enterprise_monthly',
       plan_key_yearly: null,
       monthlyPrice: 2500,
       yearlyPrice: null,
       features: [
-        'Multi-user access',
-        'Custom pricing and reporting',
-        'Dedicated account manager',
-        'SLA guarantee',
-        'On-premise deployment option',
-        'SSO & advanced security',
-        'Priority 24/7 support'
+        t('Multi-user access'),
+        t('Custom pricing and reporting'),
+        t('Dedicated account manager'),
+        t('SLA guarantee'),
+        t('On-premise deployment option'),
+        t('SSO & advanced security'),
+        t('Priority 24/7 support')
       ]
     }
   };
@@ -253,7 +255,7 @@ const Checkout = () => {
             onClick={() => navigate('/pricing')}
             className="w-full px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
           >
-            Return to Pricing
+            {t('Return to Pricing')}
           </button>
         </div>
       </div>
@@ -269,7 +271,7 @@ const Checkout = () => {
           className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
         >
           <FaArrowLeft />
-          <span>Return to Pricing</span>
+          <span>{t('Return to Pricing')}</span>
         </Link>
 
         <motion.div 
@@ -278,10 +280,10 @@ const Checkout = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <h1 className="text-2xl text-gray-400 mb-2">Subscribe to SafeCapitAI</h1>
+          <h1 className="text-2xl text-gray-400 mb-2">{t('Subscribe to SafeCapitAI')}</h1>
           <div className="flex items-baseline gap-2 mb-2">
             <span className="text-5xl font-bold text-white">${priceDisplay}</span>
-            <span className="text-gray-400 text-xl">/{isYearly ? 'year' : 'month'}</span>
+            <span className="text-gray-400 text-xl">/{isYearly ? t('year') : t('month')}</span>
           </div>
           {monthlySavings && (
             <p className="text-green-400 text-sm">
@@ -382,12 +384,12 @@ const Checkout = () => {
               {loading ? (
                 <>
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Processing...</span>
+                  <span>{t('Processing...')}</span>
                 </>
               ) : (
                 <>
                   <FaCreditCard />
-                  <span>Pay with Card</span>
+                  <span>{t('Pay with Card')}</span>
                 </>
               )}
             </button>
@@ -395,7 +397,7 @@ const Checkout = () => {
 
           <div className="mt-8 flex items-center justify-center gap-2 text-gray-500 text-sm">
             <FaLock />
-            <span>Secure payment powered by Stripe</span>
+            <span>{t('Secure payment powered by Stripe')}</span>
           </div>
 
           <p className="mt-4 text-xs text-gray-500 text-center">
