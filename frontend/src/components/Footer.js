@@ -227,13 +227,16 @@ const Footer = () => {
 
           {/* Social Media - This section spans full width across all columns */}
           <motion.div
-            className="col-span-1 md:col-span-2 lg:col-span-4"
+            className="col-span-1 md:col-span-2 lg:col-span-5"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
           >
             <div className={`flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6 ${collapsedSections.social ? 'hidden md:flex' : 'flex'}`}>
               <div className="flex flex-col gap-3">
+		<p className="text-xs italic text-muted-foreground leading-relaxed max-w-md">
+                  SafeCapitAI provides informational analysis only. We are not a registered investment advisor, broker-dealer, or financial planner. Nothing on this platform constitutes personalized investment advice. Past performance does not guarantee future results. Consult a qualified financial professional before making investment decisions.
+                </p>
                 <h4
                   onClick={() => toggleSection('social')}
                   className="text-base font-semibold text-foreground cursor-pointer md:cursor-default"

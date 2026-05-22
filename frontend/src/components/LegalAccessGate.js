@@ -219,8 +219,8 @@ const onAgree = async () => {
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/70 backdrop-blur-md px-[15%]">
       <div className="w-full max-w-none max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-card p-10 shadow-2xl">
-        <h2 className="text-2xl font-bold text-foreground mb-2">LEGAL DISCLAIMER & USER ACKNOWLEDGEMENT</h2>
-        <p className="text-sm text-muted-foreground mb-4">IMPORTANT LEGAL NOTICE</p>
+        <h2 className="text-2xl font-bold text-foreground mb-2">{t("LEGAL DISCLAIMER & USER ACKNOWLEDGEMENT")}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{t("IMPORTANT LEGAL NOTICE")}</p>
 
         <div className="text-sm leading-relaxed text-muted-foreground">
           {LEGAL_DISCLAIMER_LINES.slice(3).map((line, index) => {
@@ -241,7 +241,7 @@ const onAgree = async () => {
             onChange={() => setChecked((v) => !v)}
           />
           <span className="text-sm text-foreground">
-            I understand that SafeCapitAI does not provide investment advice
+            {t("I understand that SafeCapitAI does not provide investment advice")}
           </span>
         </div>
 
@@ -250,7 +250,7 @@ const onAgree = async () => {
             onClick={onExit}
             className="px-5 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
           >
-            Exit
+            {t("Exit")}
           </button>
 
           <button
@@ -258,7 +258,7 @@ const onAgree = async () => {
             disabled={!checked}
             className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            I Agree
+            {t("I Agree")}
           </button>
         </div>
       </div>

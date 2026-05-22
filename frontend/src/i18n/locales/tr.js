@@ -1735,6 +1735,7 @@ const translations = {
   "Your subscription is now active": "Aboneliğin artık aktif",
   "Your watchlist is currently empty, so this page is temporarily using the General Market baseline.": "İzleme listeniz şu anda boş olduğundan bu sayfa geçici olarak Genel Piyasa temel çizgisini kullanıyor.",
   "Your watchlist is empty. Use the search box above to add assets.": "İzleme listeniz boş. Varlık eklemek için yukarıdaki arama kutusunu kullanın.",
+  "TURKEY": "TÜRKİYE",
 };
 
 export default createLocalePack(en, translations);

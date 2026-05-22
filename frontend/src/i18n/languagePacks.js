@@ -47,6 +47,5 @@ export const getLanguageTranslation = (source, language) => {
 export const translateText = (source, language) => {
   const text = String(source ?? '');
   if (!text || language === DEFAULT_LANGUAGE) return text;
-  if (text.includes('SafeCapitAI')) return text;
   return getLanguageTranslation(text, language);
 };
