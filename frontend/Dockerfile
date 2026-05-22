@@ -3,7 +3,7 @@ FROM node:20-bookworm-slim AS base
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 FROM base AS dev
 

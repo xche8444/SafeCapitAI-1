@@ -38,6 +38,7 @@ import LegalCenterPage from './pages/LegalCenterPage';
 import FAQPage from './pages/FAQPage';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import ContactUs from './pages/ContactUs';
+import SEORouter from './components/SEORouter';
 import { I18nProvider } from './i18n/I18nProvider.jsx';
 
 function LegacyMessageIntelligenceRedirect() {
@@ -197,6 +198,7 @@ function App() {
       <I18nProvider>
         <AuthProvider>
           <Router>
+            <SEORouter />
             <AppShell />
           </Router>
         </AuthProvider>
