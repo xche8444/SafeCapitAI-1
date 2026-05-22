@@ -1,16 +1,39 @@
+# robots.txt for SafeCapitAI
+# https://www.safecapitai.com
+
 User-agent: *
 Allow: /
 
-# Block crawling of admin/API endpoints
+# Block private/authenticated pages
+Disallow: /dashboard
+Disallow: /dashboard-table
+Disallow: /portfolio
+Disallow: /portfolio-neo
+Disallow: /preferences
+Disallow: /checkout
+Disallow: /payment/
 Disallow: /admin/
-Disallow: /api/
+Disallow: /ai-chat
+Disallow: /analysis/
+Disallow: /message-intel
+Disallow: /market-shake
+Disallow: /government
+Disallow: /calendar
 
-# AI crawlers (allow them — important for AI search visibility)
+# AI crawlers explicitly allowed (important for AI search)
 User-agent: GPTBot
 Allow: /
+Disallow: /dashboard
+Disallow: /portfolio
+Disallow: /preferences
+Disallow: /admin/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /dashboard
+Disallow: /portfolio
+Disallow: /preferences
+Disallow: /admin/
 
 User-agent: Claude-Web
 Allow: /
