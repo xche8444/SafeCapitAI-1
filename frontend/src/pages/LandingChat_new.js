@@ -1112,7 +1112,7 @@ export default function LandingChat_new() {
                  <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Is Bitcoin risky right now?"
+                  placeholder={t("Is entering the market risky now?")}
                   className="flex-1 outline-none text-white placeholder:text-white/30 text-lg bg-transparent px-4 h-12"
                 />
                 <button

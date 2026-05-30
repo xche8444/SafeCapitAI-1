@@ -800,7 +800,7 @@ export default {
   "Investing without having enough information": "Investing without having enough information", // pages/Preferences.js
   "Investment Profile Assessment": "Investment Profile Assessment", // pages/Preferences.js, pages/ProfileSection.js
   "Is Bitcoin risk coming from headlines or social hype?": "Is Bitcoin risk coming from headlines or social hype?", // pages/LandingChatSmart.js
-  "Is Bitcoin risky right now?": "Is Bitcoin risky right now?", // pages/LandingChat_new.js
+  "Is entering the market risky now?": "Is entering the market risky now?", // pages/LandingChat_new.js
   "Is BTC risky today?": "Is BTC risky today?", // pages/LandingChat_new.js
   "Is there a free trial?": "Is there a free trial?", // pages/Pricing.js
   "is trading at $": "is trading at $", // components/MarketSummary.js
