@@ -18,10 +18,11 @@ import {
   CATEGORY_BADGE,
 } from './LandingChatSmart';
 
-import { 
+import {
   FaBitcoin, FaRobot, FaShieldAlt, FaChartLine, FaBrain, FaBell, FaSearch, FaArrowRight,
-  FaTwitter, FaGithub, FaLinkedin, FaDiscord, FaHeart, FaGlobe,FaLightbulb
+  FaLightbulb
 } from 'react-icons/fa';
+import Footer from '../components/Footer';
 
 // Picture Resource - 图片资源
 import sendBtn from '../picture/send_btn.png';
@@ -206,195 +207,6 @@ const DeepSpaceBackground = () => {
   );
 };
 
-/* ----------------------------------------
- * Integrated Footer Component
- * -------------------------------------- */
-const IntegratedFooter = () => {
-    const currentYear = new Date().getFullYear();
-    const [collapsedSections, setCollapsedSections] = useState({
-        quickLinks: false,
-        resources: false,
-        support: false,
-        social: false,
-        company: false
-    });
-
-    const toggleSection = (section) => {
-        setCollapsedSections(prev => ({ ...prev, [section]: !prev[section] }));
-    };
-
-    return (
-        <footer className="relative z-10 w-full border-t border-white/10 bg-black/20 backdrop-blur-sm mt-auto">
-            <div className="max-w-7xl mx-auto px-6 lg:px-10 py-12">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-                    {/* Brand Section */}
-                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
-                        <div className="space-y-4">
-                            <img
-                                src={logoCombo}
-                                alt="SafeCapitAI Logo"
-                                className="h-16 w-auto max-w-[190px] object-contain"
-                            />
-                            <p className="text-sm text-white/75 leading-relaxed">
-                                Cross-market risk intelligence for more informed investment decisions
-                            </p>
-                        </div>
-                        <div className="space-y-2 pt-4">
-                            <div className="flex items-center gap-2 text-sm text-white/75">
-                                <FaShieldAlt className="text-blue-500" /> <span>Secure & Reliable</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-white/75">
-                                <FaChartLine className="text-blue-500" /> <span>Real-time Data</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-white/75">
-                                <FaGlobe className="text-blue-500" /> <span>Global Coverage</span>
-                            </div>
-                        </div>
-                    </motion.div>
-
-                    {/* Quick Links */}
-                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} viewport={{ once: true }}>
-                        <h4 onClick={() => toggleSection('quickLinks')} className="text-base font-semibold text-white cursor-pointer md:cursor-default">
-                            Quick Links
-                        </h4>
-                        <ul className={`space-y-2 ${collapsedSections.quickLinks ? 'hidden md:block' : 'block'}`}>
-                            {['Home', 'Dashboard', 'Preferences', 'Login', 'Sign Up'].map((item) => (
-                                <li key={item}>
-                                    <Link to={item === 'Home' ? '/' : `/${item.toLowerCase().replace(' ', '')}`} className="text-sm text-white/75 hover:text-blue-400 transition-colors">
-                                        {item}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </motion.div>
-
-                    {/* Resources */}
-                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} viewport={{ once: true }}>
-                        <h4 onClick={() => toggleSection('resources')} className="text-base font-semibold text-white cursor-pointer md:cursor-default">
-                            Resources
-                        </h4>
-                        <ul className={`space-y-2 ${collapsedSections.resources ? 'hidden md:block' : 'block'}`}>
-                            {[
-                                { name: 'Nasdaq', url: 'https://www.nasdaq.com' },
-                                { name: 'S&P 500', url: 'https://www.spglobal.com/spdji/en/indices/equity/sp-500/' },
-                                { name: 'Forex', url: 'https://www.forex.com' },
-                                { name: 'Gold', url: 'https://www.gold.org' },
-                                { name: 'Oil', url: 'https://www.eia.gov/petroleum/' },
-                                { name: 'Bitcoin', url: 'https://www.coindesk.com/price/bitcoin/' }
-                            ].map((item) => (
-                                <li key={item.name}>
-                                    <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm text-white/75 hover:text-blue-400 transition-colors">
-                                        {item.name}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </motion.div>
-
-                    {/* Company */}
-                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} viewport={{ once: true }}>
-                        <h4 onClick={() => toggleSection('company')} className="text-base font-semibold text-white cursor-pointer md:cursor-default">
-                            Company
-                        </h4>
-                        <ul className={`space-y-2 ${collapsedSections.company ? 'hidden md:block' : 'block'}`}>
-                            {[
-                                { name: 'Mission', url: 'https://safeguard-ai-one.vercel.app/mission-vision.html#mission' },
-                                { name: 'Vision', url: 'https://safeguard-ai-one.vercel.app/mission-vision.html#vision' },
-                                { name: 'Team', url: 'https://safeguard-ai-one.vercel.app/teams.html#leadership' }
-                            ].map((item) => (
-                                <li key={item.name}>
-                                    <a href={item.url} className="text-sm text-white/75 hover:text-blue-400 transition-colors">
-                                        {item.name}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </motion.div>
-
-                    {/* Support */}
-                    <motion.div className="space-y-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }} viewport={{ once: true }}>
-                        <h4 onClick={() => toggleSection('support')} className="text-base font-semibold text-white cursor-pointer md:cursor-default">
-                            Support
-                        </h4>
-                        <ul className={`space-y-2 ${collapsedSections.support ? 'hidden md:block' : 'block'}`}>
-                            {[
-                                { label: 'Help Center', to: '/userguide' },
-                                { label: 'Contact Us', to: '/contact' },
-                                { label: 'Privacy Policy', to: '/privacy-policy' },
-                                { label: 'Terms of Service', to: '/legal' },
-                                { label: 'Legal Center', to: '/legal' },
-                                { label: 'FAQ', to: '/faq' },
-                            ].map(({ label, to }) => (
-                                <li key={label}>
-                                    <Link to={to} className="text-sm text-white/75 hover:text-blue-400 transition-colors">
-                                        {label}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </motion.div>
-
-                    {/* Social Media */}
-                    <motion.div className="col-span-1 md:col-span-2 lg:col-span-5" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4 }} viewport={{ once: true }}>
-                        <div className={`flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6 ${collapsedSections.social ? 'hidden md:flex' : 'flex'}`}>
-                            <div className="flex flex-col gap-3">
-				<p className="text-xs italic text-white/70 leading-relaxed max-w-md">
-                                    SafeCapitAI provides informational analysis only. We are not a registered investment advisor, broker-dealer, or financial planner. Nothing on this platform constitutes personalized investment advice. Past performance does not guarantee future results. Consult a qualified financial professional before making investment decisions.
-                                </p>
-                                <h4 onClick={() => toggleSection('social')} className="text-base font-semibold text-white cursor-pointer md:cursor-default">
-                                    Connect With Us
-                                </h4>
-                                <div className='flex gap-4'>
-                                    {[
-                                        { Icon: FaTwitter, url: 'https://twitter.com' },
-                                        { Icon: FaGithub, url: 'https://github.com' },
-                                        { Icon: FaLinkedin, url: 'https://linkedin.com' },
-                                        { Icon: FaDiscord, url: 'https://discord.com' }
-                                    ].map(({ Icon, url }, idx) => (
-                                        <motion.a key={idx} href={url} target="_blank" rel="noopener noreferrer" whileHover={{ scale: 1.1, y: -2 }} whileTap={{ scale: 0.95 }} 
-                                            className="w-10 h-10 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 flex items-center justify-center text-white/85 hover:text-white transition-colors">
-                                            <Icon className="text-lg" />
-                                        </motion.a>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="space-y-3 lg:max-w-md w-full">
-                                <h4 className="text-base font-semibold text-white">Stay Updated</h4>
-                                <p className="text-sm text-white/75">Get the latest insights delivered to your inbox</p>
-                                <div className="flex gap-2">
-                                    <input type="email" placeholder="Enter your email" className="flex-1 px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder:text-white/50" />
-                                    <button className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors whitespace-nowrap shadow-lg shadow-blue-900/40">
-                                        Subscribe
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
-                </div>
-
-                {/* Bottom Section */}
-                <motion.div className="mt-12 pt-8 border-t border-white/10" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.5 }} viewport={{ once: true }}>
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                        <div className="text-sm text-white/70 text-center md:text-left">
-                            <p className="flex items-center gap-1 justify-center md:justify-start">
-                                &copy; {currentYear} SafeCapitAI. Made with <FaHeart className="text-red-500" /> for the investment community.
-                            </p>
-			    <p className="mt-2 text-xs text-white/85">
-                                Risk insights only - not financial advice. You are responsible for all decisions.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap justify-center md:justify-end gap-4 text-sm text-white/70">
-                            <span className="flex items-center gap-1">50+ tracked assets</span>
-                            <span className="flex items-center gap-1">Real-time updates</span>
-                            <span className="flex items-center gap-1">Secure & private</span>
-                        </div>
-                    </div>
-                </motion.div>
-            </div>
-        </footer>
-    );
-}
 
 /* ----------------------------------------
  * Message Bubble & Cards
@@ -1405,8 +1217,9 @@ export default function LandingChat_new() {
         </div>
       ) : null}
 
-      {/* ✅ 集成 Footer 组件 */}
-      <IntegratedFooter />
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   );
 }
