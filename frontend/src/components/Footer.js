@@ -5,9 +5,9 @@ import logoCombo from '../picture/safecapitai-logo-combo-transparent.png';
 import { useI18n } from '../i18n/i18nContext';
 import {
   FaTwitter,
-  FaGithub,
   FaLinkedin,
-  FaDiscord,
+  FaInstagram,
+  FaYoutube,
   FaHeart,
   FaShieldAlt,
   FaChartLine,
@@ -22,7 +22,8 @@ const Footer = () => {
     resources: false,
     support: false,
     social: false,
-    company: false
+    company: false,
+    socialMedia: false
   });
 
   const toggleSection = (section) => {
@@ -35,7 +36,7 @@ const Footer = () => {
   return (
     <footer className="bg-background border-t border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-12">
           {/* Brand Section */}
           <motion.div
             className="space-y-4"
@@ -225,9 +226,70 @@ const Footer = () => {
             </ul>
           </motion.div>
 
-          {/* Social Media - This section spans full width across all columns */}
+          {/* Social Media Links */}
           <motion.div
-            className="col-span-1 md:col-span-2 lg:col-span-5"
+            className="space-y-4"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.35 }}
+          >
+            <h4
+              onClick={() => toggleSection('socialMedia')}
+              className="text-base font-semibold text-foreground cursor-pointer md:cursor-default"
+            >
+              {t('Social Media')}
+            </h4>
+            <ul className={`space-y-2 ${collapsedSections.socialMedia ? 'hidden md:block' : 'block'}`}>
+              <li>
+                <a
+                  href="https://www.instagram.com/safecapitai?igsh=MWJwMWZ6dm03aTlmdg%3D%3D&utm_source=qr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-2"
+                >
+                  <FaInstagram className="text-base" />
+                  Instagram
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://youtube.com/@safecapitai?si=ppzC1FrxvD1gVdyr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-2"
+                >
+                  <FaYoutube className="text-base" />
+                  YouTube
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://x.com/safecapitai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-2"
+                >
+                  <FaTwitter className="text-base" />
+                  X
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.linkedin.com/in/safecapitai-032473411"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-2"
+                >
+                  <FaLinkedin className="text-base" />
+                  LinkedIn
+                </a>
+              </li>
+            </ul>
+          </motion.div>
+
+          {/* Newsletter & Connect - spans full width */}
+          <motion.div
+            className="col-span-1 md:col-span-2 lg:col-span-6"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
@@ -245,7 +307,27 @@ const Footer = () => {
                 </h4>
                 <div className='flex gap-4'>
                   <motion.a
-                    href="https://twitter.com"
+                    href="https://www.instagram.com/safecapitai?igsh=MWJwMWZ6dm03aTlmdg%3D%3D&utm_source=qr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-10 h-10 rounded-lg bg-secondary hover:bg-accent flex items-center justify-center text-foreground transition-colors"
+                  >
+                    <FaInstagram className="text-lg" />
+                  </motion.a>
+                  <motion.a
+                    href="https://youtube.com/@safecapitai?si=ppzC1FrxvD1gVdyr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-10 h-10 rounded-lg bg-secondary hover:bg-accent flex items-center justify-center text-foreground transition-colors"
+                  >
+                    <FaYoutube className="text-lg" />
+                  </motion.a>
+                  <motion.a
+                    href="https://x.com/safecapitai"
                     target="_blank"
                     rel="noopener noreferrer"
                     whileHover={{ scale: 1.1, y: -2 }}
@@ -255,17 +337,7 @@ const Footer = () => {
                     <FaTwitter className="text-lg" />
                   </motion.a>
                   <motion.a
-                    href="https://github.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ scale: 1.1, y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="w-10 h-10 rounded-lg bg-secondary hover:bg-accent flex items-center justify-center text-foreground transition-colors"
-                  >
-                    <FaGithub className="text-lg" />
-                  </motion.a>
-                  <motion.a
-                    href="https://linkedin.com"
+                    href="https://www.linkedin.com/in/safecapitai-032473411"
                     target="_blank"
                     rel="noopener noreferrer"
                     whileHover={{ scale: 1.1, y: -2 }}
@@ -273,16 +345,6 @@ const Footer = () => {
                     className="w-10 h-10 rounded-lg bg-secondary hover:bg-accent flex items-center justify-center text-foreground transition-colors"
                   >
                     <FaLinkedin className="text-lg" />
-                  </motion.a>
-                  <motion.a
-                    href="https://discord.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ scale: 1.1, y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="w-10 h-10 rounded-lg bg-secondary hover:bg-accent flex items-center justify-center text-foreground transition-colors"
-                  >
-                    <FaDiscord className="text-lg" />
                   </motion.a>
                 </div>
               </div>
