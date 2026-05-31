@@ -41,7 +41,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4 lg:col-span-2"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
             <div className="space-y-4">
@@ -74,7 +74,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
             <h4
@@ -116,7 +116,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             <h4
@@ -152,7 +152,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             <h4
@@ -183,7 +183,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.3 }}
           >
             <h4
@@ -230,7 +230,7 @@ const Footer = () => {
           <motion.div
             className="space-y-4"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.35 }}
           >
             <h4
@@ -291,7 +291,7 @@ const Footer = () => {
           <motion.div
             className="col-span-1 md:col-span-2 lg:col-span-7"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.4 }}
           >
             <div className={`flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6 ${collapsedSections.social ? 'hidden md:flex' : 'flex'}`}>
@@ -373,7 +373,7 @@ const Footer = () => {
         <motion.div
           className="mt-12 pt-8 border-t border-border"
           initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
+          whileInView={{ opacity: 1 }} viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.5 }}
         >
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
