@@ -749,7 +749,7 @@ const translations = {
   "Investing without having enough information": "Yeterli bilgiye sahip olmadan yatırım yapmak",
   "Investment Profile Assessment": "Yatırım Profili Değerlendirmesi",
   "Is Bitcoin risk coming from headlines or social hype?": "Bitcoin riski manşetlerden mi yoksa sosyal abartılı reklamlardan mı kaynaklanıyor?",
-  "Is Bitcoin risky right now?": "Bitcoin şu anda riskli mi?",
+  "Is entering the market risky now?": "Şu anda piyasaya girmek riskli mi?",
   "Is BTC risky today?": "BTC bugün riskli mi?",
   "Is there a free trial?": "Ücretsiz deneme var mı?",
   "is trading at $": "$ seviyesinde işlem görüyor",

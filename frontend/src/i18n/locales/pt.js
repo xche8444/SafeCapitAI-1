@@ -717,7 +717,7 @@ const translations = {
   "Investing without having enough information": "Investir sem ter informações suficientes",
   "Investment Profile Assessment": "Avaliação do Perfil de Investimento",
   "Is Bitcoin risk coming from headlines or social hype?": "O risco do Bitcoin vem das manchetes ou do hype social?",
-  "Is Bitcoin risky right now?": "O Bitcoin é arriscado agora?",
+  "Is entering the market risky now?": "É arriscado entrar no mercado agora?",
   "Is BTC risky today?": "O BTC é arriscado hoje?",
   "Is there a free trial?": "Existe um teste gratuito?",
   "is trading at $": "está sendo negociado a $",
