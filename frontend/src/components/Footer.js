@@ -223,6 +223,11 @@ const Footer = () => {
                   FAQ
                 </Link>
               </li>
+              <li>
+                <Link to="/insights" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  Insights
+                </Link>
+              </li>
             </ul>
           </motion.div>
 

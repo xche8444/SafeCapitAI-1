@@ -14,6 +14,7 @@ import InfluencerCodesReport, { generateMockInfluencerAnalytics } from './Influe
 import SearchBar from '../components/SearchBar';
 import { fuzzyMatch } from '../utils/search';
 import AdminObservabilityPanel from '../components/admin/AdminObservabilityPanel';
+import ArticleManager from '../components/admin/ArticleManager';
 
 // TODO(admin): Mock-only test fixtures. Remove these after backend data is complete.
 // After removal, keep the same UI flows but fetch all values from database APIs only.
@@ -1220,6 +1221,11 @@ const AdminPanel = () => {
           headers={headers}
           token={token}
         />
+
+        {/* SEO Insights Article Manager */}
+        <section className="bg-card border border-border rounded-xl p-6 space-y-3">
+          <ArticleManager />
+        </section>
 
         <section className="bg-card border border-border rounded-xl p-6 space-y-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

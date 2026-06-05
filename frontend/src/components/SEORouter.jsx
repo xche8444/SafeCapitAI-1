@@ -54,6 +54,11 @@ const SEO_CONFIG = {
     description:
       'Learn how SafeCapitAI collects, uses, and protects your personal and financial information. Our privacy policy explains your rights and our commitments.',
   },
+  '/insights': {
+    title: 'SafeCapitAI Insights — Financial Risk Intelligence Blog',
+    description:
+      'Expert analysis on financial markets, risk management, and AI-driven investment strategies from the SafeCapitAI team.',
+  },
 };
 
 // Default SEO (used for any URL not explicitly listed)
