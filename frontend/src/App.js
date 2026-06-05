@@ -39,6 +39,8 @@ import FAQPage from './pages/FAQPage';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import ContactUs from './pages/ContactUs';
 import SEORouter from './components/SEORouter';
+import InsightsPage from './pages/InsightsPage';
+import InsightArticlePage from './pages/InsightArticlePage';
 import { I18nProvider } from './i18n/I18nProvider.jsx';
 
 function LegacyMessageIntelligenceRedirect() {
@@ -58,7 +60,8 @@ function AppShell() {
   path.startsWith('/legal') ||
   path.startsWith('/faq') ||
   path.startsWith('/privacy-policy') ||
-  path.startsWith('/contact');
+  path.startsWith('/contact') ||
+  path.startsWith('/insights');
   const isLandingChatPage = path === '/' || path === '/landing-chat' || path === '/landing-chat-smart';
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
@@ -180,6 +183,8 @@ function AppShell() {
           <Route path="/faq" element={<FAQPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/contact" element={<ContactUs />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/insights/:slug" element={<InsightArticlePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
