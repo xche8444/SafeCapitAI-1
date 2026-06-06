@@ -1,0 +1,25 @@
+# Vercel local link config
+.vercel
+
+# Dependencies (in case any tooling is added later)
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env files (just in case)
+.env
+.env.local
+.env.*.local
