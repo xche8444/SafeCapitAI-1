@@ -163,9 +163,9 @@ const Footer = () => {
             </h4>
             <ul className={`space-y-2 ${collapsedSections.company ? 'hidden md:block' : 'block'}`}>
               {[
-                { label: t('Mission'), href: 'https://safeguard-ai-one.vercel.app/mission-vision.html#mission' },
-                { label: t('Vision'), href: 'https://safeguard-ai-one.vercel.app/mission-vision.html#vision' },
-                { label: t('Team'), href: 'https://safeguard-ai-one.vercel.app/teams.html#leadership' },
+                { label: t('Mission'), href: '/website/mission-vision.html#mission' },
+                { label: t('Vision'), href: '/website/mission-vision.html#vision' },
+                { label: t('Team'), href: '/website/teams.html#leadership' },
               ].map((item) => (
                 <li key={item.label}>
                   <a
