@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net" modified="2026-05-15T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="M2ERD" name="M2 Canonical Schema ERD">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t1" value="COUNTRY_COMPANY_YEARS&#xa;-----------------------------&#xa;id (PK)&#xa;country&#xa;stock_code&#xa;stock_name&#xa;fiscal_year&#xa;financial_table&#xa;created_at&#xa;&#xa;Unique: (stock_code, fiscal_year, financial_table)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=6;spacingLeft=8;strokeColor=#1f2937;fillColor=#f9fafb;fontColor=#111827;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="80" y="120" width="390" height="280" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2" value="COUNTRY_LINE_ITEMS&#xa;-----------------------------&#xa;id (PK)&#xa;company_year_id (FK -&gt; COUNTRY_COMPANY_YEARS.id)&#xa;feature&#xa;value" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=6;spacingLeft=8;strokeColor=#1f2937;fillColor=#eef2ff;fontColor=#111827;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="120" width="420" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t3" value="MISSING_FINANCIAL_STATUS&#xa;-----------------------------&#xa;id (PK)&#xa;country&#xa;fiscal_year&#xa;stock_code&#xa;balance_sheet_missing&#xa;income_statement_missing&#xa;cash_flow_missing&#xa;status&#xa;error_category&#xa;retry_after&#xa;created_at&#xa;updated_at&#xa;&#xa;Unique: (country, fiscal_year, stock_code)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=6;spacingLeft=8;strokeColor=#1f2937;fillColor=#ecfeff;fontColor=#111827;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="80" y="470" width="430" height="340" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="1 to many" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#374151;fontSize=11;" edge="1" parent="1" source="t1" target="t2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2" value="logical relationship&#xa;(no physical FK)&#xa;business key: country, year, stock" style="dashed=1;endArrow=open;strokeWidth=2;strokeColor=#0f766e;fontSize=11;" edge="1" parent="1" source="t3" target="t1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

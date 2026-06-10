@@ -1,0 +1,36 @@
+{
+  "liquidity": [
+    "cash",
+    "change_in_payables_runrate",
+    "change_in_receivables_runrate",
+    "change_in_working_capital_runrate",
+    "current_assets",
+    "current_debt",
+    "current_liabilities",
+    "current_marketable_securities",
+    "free_cash_flow_runrate",
+    "inventory",
+    "operating_cash_flow_runrate",
+    "receivables"
+  ],
+  "debt": [
+    "ebit_runrate",
+    "free_cash_flow_runrate",
+    "interest_expense_runrate",
+    "operating_cash_flow_runrate",
+    "principal_repayments_runrate",
+    "stockholders_equity",
+    "total_assets",
+    "total_debt"
+  ],
+  "refinancing": [
+    "cash",
+    "current_debt",
+    "current_marketable_securities",
+    "liquid_resources_short_term",
+    "net_debt_funding_runrate",
+    "operating_cash_flow_runrate",
+    "principal_repayments_runrate",
+    "total_debt"
+  ]
+}

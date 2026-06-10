@@ -71,6 +71,7 @@ const Navbar = () => {
     calendar: isRouteActive('/calendar'),
     dashboard: isRouteActive('/dashboard'),
     portfolio: isRouteActive('/portfolio', '/portfolio-neo'),
+    fragilityMonitor: isRouteActive('/analysis/fragility-monitor'),
     marketShake: isRouteActive('/analysis/market-shake', '/market-shake'),
     messages: isRouteActive('/message-intel', '/analysis/messages'),
     government: isRouteActive('/government'),
@@ -81,6 +82,7 @@ const Navbar = () => {
   };
 
   const intelligenceActive =
+    navActiveState.fragilityMonitor ||
     navActiveState.marketShake ||
     navActiveState.government ||
     navActiveState.calendar;
@@ -131,6 +133,13 @@ const Navbar = () => {
   const isAdmin = roleIsAdmin || hasAdminAccess;
 
   const intelligenceItems = [
+    {
+      label: 'Fragility Monitor',
+      path: '/analysis/fragility-monitor',
+      icon: FaCompass,
+      active: navActiveState.fragilityMonitor,
+      description: 'Company-level fragility map',
+    },
     {
       label: 'Market Stress',
       path: '/analysis/market-shake',

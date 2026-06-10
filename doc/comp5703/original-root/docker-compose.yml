@@ -1,0 +1,83 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: safeguard-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - safeguard
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: safeguard-backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env to the external PostgreSQL connection string}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      APP_ENV: ${APP_ENV:-development}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-true}
+      EXPOSE_STARTUP_STATUS_DETAIL: ${EXPOSE_STARTUP_STATUS_DETAIL:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API: ${OPENAI_API:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      OPENAI_TEXT_VERBOSITY: ${OPENAI_TEXT_VERBOSITY:-low}
+      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-low}
+      OPENAI_REASONING_SUMMARY: ${OPENAI_REASONING_SUMMARY:-null}
+      OPENAI_WEB_SEARCH_ENABLED: ${OPENAI_WEB_SEARCH_ENABLED:-true}
+      OPENAI_SEARCH_CONTEXT_SIZE: ${OPENAI_SEARCH_CONTEXT_SIZE:-low}
+      OPENAI_STORE: ${OPENAI_STORE:-true}
+      OPENAI_INCLUDE: ${OPENAI_INCLUDE:-reasoning.encrypted_content,web_search_call.action.sources}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-phi3:mini}
+      M5_SIMILAR_COMPANY_SEARCH_LIMIT: ${M5_SIMILAR_COMPANY_SEARCH_LIMIT:-10}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - safeguard
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: safeguard-frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - safeguard
+
+volumes:
+  redis_data:
+
+networks:
+  safeguard:
+    driver: bridge

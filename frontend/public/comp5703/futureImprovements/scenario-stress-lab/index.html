@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safeguard | Scenario Stress Lab</title>
+  <meta name="description" content="Static demo for forward-looking fragility stress testing in the Safeguard dashboard." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="dustCanvas" aria-hidden="true"></canvas>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="../../mock/index.html" aria-label="Back to Safeguard mock home">
+        <svg class="logo-badge" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="shieldGlow" x1="0%" x2="100%" y1="0%" y2="100%">
+              <stop offset="0%" stop-color="#47C1FF"></stop>
+              <stop offset="100%" stop-color="#745DFF"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M32 4L52 11V28C52 43.2 43 53.8 32 60C21 53.8 12 43.2 12 28V11L32 4Z" fill="rgba(10,17,29,0.75)" stroke="url(#shieldGlow)" stroke-width="2.5"></path>
+          <path d="M19 38L26 31L32 34L41 22L47 26" fill="none" stroke="#8EEFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <circle cx="47" cy="26" r="2.3" fill="#8EEFFF"></circle>
+        </svg>
+        <span class="brand-copy">
+          <span class="eyebrow">AI Fragility Monitor</span>
+          <span class="brand-title">Scenario Stress Lab</span>
+          <span class="brand-subtitle">Forward-looking score migration sandbox for refinancing, revenue, FX, supplier, and demand shocks.</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <span class="ghost-pill">Static demo only</span>
+        <button class="gradient-btn" id="saveTemplate" type="button">Save stress template</button>
+      </div>
+    </header>
+
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <p class="eyebrow">Future improvement</p>
+        <h1>Stress test fragility before the market confirms it.</h1>
+        <p>
+          Adjust controlled shocks and watch projected score migration, dominant rule sensitivity,
+          confidence impact, affected companies, and realized-path comparison update instantly.
+        </p>
+      </div>
+      <div class="status-board" aria-label="Stress score summary">
+        <div class="score-tile">
+          <span>Current score</span>
+          <strong id="baseScore">68</strong>
+        </div>
+        <div class="score-tile stressed">
+          <span>Stressed score</span>
+          <strong id="stressScore">82</strong>
+        </div>
+        <div class="score-tile">
+          <span>Migration</span>
+          <strong id="scoreDelta">+14</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-surface" aria-label="Stress lab controls">
+      <label class="control-field">
+        <span>Company</span>
+        <select id="companySelect" aria-label="Select company"></select>
+      </label>
+
+      <div class="template-strip" role="group" aria-label="Stress templates">
+        <button class="template active" type="button" data-template="refinancing">Refinancing lockout</button>
+        <button class="template" type="button" data-template="revenue">Revenue shock</button>
+        <button class="template" type="button" data-template="supplier">Supplier disruption</button>
+        <button class="template" type="button" data-template="country">FX and country risk</button>
+      </div>
+
+      <button class="reset-btn" id="resetScenario" type="button">Reset scenario</button>
+    </section>
+
+    <section class="lab-layout">
+      <aside class="shock-panel panel-card" aria-label="Scenario shock inputs">
+        <div class="panel-head compact">
+          <div>
+            <p class="eyebrow">Controlled shocks</p>
+            <h2>Scenario inputs</h2>
+          </div>
+          <span class="selected-badge" id="scenarioLabel">Refinancing lockout</span>
+        </div>
+        <div class="slider-stack" id="sliderStack"></div>
+      </aside>
+
+      <div class="workspace">
+        <section class="migration-panel panel-card">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Projected score migration</p>
+              <h2 id="migrationTitle">AAPL stress path</h2>
+              <p id="migrationSubtitle">Projected monthly fragility under the selected shock mix.</p>
+            </div>
+            <span class="risk-chip" id="riskState">High risk</span>
+          </div>
+          <div class="chart-shell">
+            <svg id="migrationChart" viewBox="0 0 900 320" preserveAspectRatio="none" role="img" aria-label="Projected score migration chart"></svg>
+          </div>
+        </section>
+
+        <section class="analytics-grid">
+          <div class="panel-card">
+            <div class="panel-head compact">
+              <div>
+                <p class="eyebrow">Rule-level sensitivity</p>
+                <h3>Dominant drivers</h3>
+              </div>
+            </div>
+            <div id="ruleBars" class="rule-bars"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head compact">
+              <div>
+                <p class="eyebrow">Stress vs realized path</p>
+                <h3>Comparison</h3>
+              </div>
+              <span class="selected-badge" id="confidenceImpact">Confidence -6 pts</span>
+            </div>
+            <div class="mini-chart-shell">
+              <svg id="comparisonChart" viewBox="0 0 620 240" preserveAspectRatio="none" role="img" aria-label="Stress versus realized comparison chart"></svg>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="decision-panel panel-card" aria-label="Stress decision support">
+        <div class="panel-head compact">
+          <div>
+            <p class="eyebrow">Decision support</p>
+            <h2>Scenario readout</h2>
+          </div>
+        </div>
+
+        <div class="readout-card">
+          <span>Fastest deterioration</span>
+          <strong id="fastestCompany">Tesla Inc.</strong>
+          <p id="fastestNote">Revenue sensitivity and refinancing pressure create the steepest 12-month migration.</p>
+        </div>
+
+        <div class="readout-card">
+          <span>Permanent monitoring policy</span>
+          <strong id="policyDecision">Escalate if score rises above 78</strong>
+          <p id="policyNote">This shock should become a watch template when liquidity and demand shocks both exceed threshold.</p>
+        </div>
+
+        <div class="affected-table">
+          <div class="table-head">
+            <span>Company</span>
+            <span>Stress</span>
+            <span>Rule</span>
+          </div>
+          <div id="affectedRows"></div>
+        </div>
+      </aside>
+    </section>
+
+    <p class="footer-note">Note: This is a front-end-only future improvement demo. It uses static local fixtures and deterministic browser-side calculations only.</p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Template saved locally for this demo session.</div>
+
+  <script src="script.js"></script>
+</body>
+</html>

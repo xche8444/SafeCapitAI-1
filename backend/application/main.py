@@ -55,9 +55,21 @@ tags_metadata = [
 
 app = FastAPI(title="SafeCapitAI Investment Assistant API", version="1.0", openapi_tags=tags_metadata)
 
+try:
+    from comp5703_app.api.routes import router as comp5703_api_router
+    from comp5703_app.db.session import init_db as init_comp5703_db
+    from comp5703_app.m5.api import router as comp5703_m5_router
+except Exception as exc:  # pragma: no cover - optional integrated module guard
+    comp5703_api_router = None
+    comp5703_m5_router = None
+    init_comp5703_db = None
+    logger.warning("COMP5703 integration disabled during import: %s", exc)
+
 @app.on_event("startup")
 async def on_startup():
     init_pool()
+    if init_comp5703_db is not None:
+        init_comp5703_db()
     ensure_disclaimer_table_exists()
     ensure_message_impact_schema()
     # Initialize price cache (connect to Redis; falls back to in-process L1-only mode if unavailable)
@@ -454,6 +466,23 @@ async def root():
     response = {"message": "Stock Correlation API", "version": "1.0", "timestamp": datetime.now().isoformat()}
     log_response(logger, endpoint, response)
     return response
+
+
+@app.get("/api/startup-status")
+def comp5703_startup_status():
+    return {
+        "data": {
+            "state": "ready",
+            "totalSteps": 1,
+            "completedSteps": 1,
+            "progress": 100,
+            "currentStep": "SafeCapitAI backend ready",
+            "message": "SafeCapitAI backend is serving integrated COMP5703 routes.",
+            "ready": True,
+            "startedAt": None,
+            "finishedAt": time.time(),
+        }
+    }
 
 
 @app.get("/api/market-shake/summary")
@@ -2004,6 +2033,11 @@ async def get_preference_list(
 app.include_router(routes.router, prefix="/v1")
 # Compatibility mount for clients that call /api/v1/*
 app.include_router(routes.router, prefix="/api/v1")
+
+if comp5703_api_router is not None:
+    app.include_router(comp5703_api_router, prefix="/api")
+if comp5703_m5_router is not None:
+    app.include_router(comp5703_m5_router, prefix="/api")
 
 # Blog / Insights routes
 app.include_router(blog_routes.router, prefix="/v1")

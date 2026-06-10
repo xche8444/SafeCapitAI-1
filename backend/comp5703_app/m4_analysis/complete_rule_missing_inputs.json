@@ -1,0 +1,70 @@
+{
+  "rule_1_liquidity": [
+    "cash",
+    "current_assets",
+    "current_debt",
+    "current_liabilities",
+    "current_marketable_securities",
+    "receivables"
+  ],
+  "rule_2_debt_service": [
+    "ebit_runrate",
+    "interest_expense_runrate",
+    "operating_cash_flow_runrate",
+    "principal_repayments_runrate",
+    "total_debt"
+  ],
+  "rule_3_refinancing": [
+    "cash",
+    "current_debt",
+    "current_marketable_securities",
+    "total_debt"
+  ],
+  "rule_5_liquidity_working_capital_core": [
+    "current_assets",
+    "current_liabilities"
+  ],
+  "rule_6_liquidity_inventory_pressure": [
+    "current_assets",
+    "current_liabilities",
+    "inventory"
+  ],
+  "rule_7_liquidity_cash_generation": [
+    "cash",
+    "operating_cash_flow_runrate",
+    "free_cash_flow_runrate"
+  ],
+  "rule_8_liquidity_working_capital_drain": [
+    "cash",
+    "change_in_working_capital_runrate",
+    "change_in_receivables_runrate",
+    "change_in_payables_runrate"
+  ],
+  "rule_9_debt_balance_sheet_leverage": [
+    "total_debt",
+    "total_assets",
+    "stockholders_equity"
+  ],
+  "rule_10_debt_cashflow_burden": [
+    "operating_cash_flow_runrate",
+    "free_cash_flow_runrate",
+    "principal_repayments_runrate"
+  ],
+  "rule_11_debt_interest_coverage_light": [
+    "ebit_runrate",
+    "interest_expense_runrate"
+  ],
+  "rule_12_refinancing_maturity_wall": [
+    "current_debt",
+    "total_debt"
+  ],
+  "rule_13_refinancing_liquid_resources_to_current_debt": [
+    "liquid_resources_short_term",
+    "current_debt"
+  ],
+  "rule_14_refinancing_rollover_dependence": [
+    "principal_repayments_runrate",
+    "net_debt_funding_runrate",
+    "operating_cash_flow_runrate"
+  ]
+}
