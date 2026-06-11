@@ -23,8 +23,6 @@ import MessageIntelPage from './pages/Analysis/MessageIntelPage';
 import MessagePipelinePage from './pages/Analysis/MessagePipelinePage';
 import CalendarPage from './pages/CalendarPage';
 import Userguide from './pages/Userguide';
-import LandingChat_new from './pages/LandingChat_new';
-import LandingChatSmart from './pages/LandingChatSmart';
 import CopilotChat from './pages/CopilotChat';
 import PaymentSuccess from './pages/PaymentSuccess.jsx';
 import PaymentCancel from './pages/PaymentCancel.jsx';
@@ -60,7 +58,7 @@ function AppShell() {
   path.startsWith('/faq') ||
   path.startsWith('/privacy-policy') ||
   path.startsWith('/contact');
-  const isLandingChatPage = path === '/' || path === '/landing-chat' || path === '/landing-chat-smart' || path === '/chat-next';
+  const isLandingChatPage = path === '/' || path === '/chat';
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
   const isMessageIntelPage = path === '/message-intel';
@@ -82,18 +80,13 @@ function AppShell() {
       <Navbar />
       <main className={`flex-1 ${isFullBleedPage ? 'p-0' : 'px-4 pt-32 pb-8'} ${isPortfolioNeoPage || isMessageIntelPage ? 'bg-[#07080a]' : ''}`}>
         <Routes>
-          <Route path="/" element={<LandingChat_new />} />
-          <Route path="/landing-chat" element={<LandingChat_new />} />
-          {/* M2 preview route for the new Market Copilot; becomes "/" in M3 */}
-          <Route path="/chat-next" element={<CopilotChat />} />
-          <Route
-            path="/landing-chat-smart"
-            element={
-              <ProtectedRoute>
-                <LandingChatSmart />
-              </ProtectedRoute>
-            }
-          />
+          {/* Market Copilot — the unified AI chat. Public; anonymous trial + login wall. */}
+          <Route path="/" element={<CopilotChat />} />
+          <Route path="/chat" element={<CopilotChat />} />
+          {/* Legacy chat routes → redirect to the unified page */}
+          <Route path="/landing-chat" element={<Navigate to="/" replace />} />
+          <Route path="/landing-chat-smart" element={<Navigate to="/" replace />} />
+          <Route path="/chat-next" element={<Navigate to="/" replace />} />
           {/* <Route path="/" element={<ComprehensiveTable isLandingPage={true} />} /> */}
           <Route path="/dashboard-table" element={<ComprehensiveTable />} />
           <Route path="/login" element={<Login />} />

@@ -65,7 +65,7 @@ const Navbar = () => {
     });
 
   const navActiveState = {
-    chat: isRouteActive('/', '/landing-chat', '/landing-chat-smart'),
+    chat: isRouteActive('/', '/chat'),
     guide: isRouteActive('/userguide'),
     pricing: isRouteActive('/pricing', '/checkout', '/payment/success', '/payment/cancel'),
     calendar: isRouteActive('/calendar'),
@@ -333,7 +333,7 @@ const Navbar = () => {
             <div className="flex items-center gap-1 rounded-xl border border-border/70 bg-card/55 p-1 shadow-sm">
               {user ? (
                 <>
-                  <NavButton active={navActiveState.chat} icon={FaComments} path="/landing-chat" tone="primary">
+                  <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
                   <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
@@ -351,7 +351,7 @@ const Navbar = () => {
                 </>
               ) : (
                 <>
-                  <NavButton active={navActiveState.chat} icon={FaComments} path="/landing-chat" tone="primary">
+                  <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
                   <NavButton active={navActiveState.messages} icon={FaEnvelopeOpenText} path="/message-intel" tone="primary">
@@ -550,7 +550,7 @@ const Navbar = () => {
                     <span className="px-1 text-[11px] font-bold uppercase text-muted-foreground">Work</span>
                     <Button
                       variant="secondary"
-                      onClick={() => closeAndRouteTo('/landing-chat')}
+                      onClick={() => closeAndRouteTo('/')}
                       aria-current={navActiveState.chat ? 'page' : undefined}
                       className={mobileButtonClass(navActiveState.chat)}
                     >

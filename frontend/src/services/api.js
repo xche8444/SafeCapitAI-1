@@ -518,39 +518,6 @@ class ApiService {
     return this.makeRequest(`/calendar/events?${params.toString()}`, { method: 'GET' }, '/v1');
   }
 
-  async chatLanding(messages) {
-    // 1. Normalize messages
-    // Ideally ensure [{role: 'user', content: '...'}, ...]
-    const normalizedMessages = Array.isArray(messages)
-      ? messages
-          .filter((m) => m && typeof m.content === 'string')
-          .map((m) => ({
-            role: m.role || 'user',
-            content: m.content,
-          }))
-      : [{ role: 'user', content: String(messages || '') }];
-
-    // 2. Prepare payload
-    // If your backend expects simple { messages: [...] }, adjust accordingly.
-    // Based on typical OpenAI-like structure or your custom backend:
-    const body = {
-      model: 'gpt-3.5-turbo', // or whatever model your backend defaults to
-      messages: normalizedMessages,
-      max_tokens: 250,
-      temperature: 0.7,
-    };
-
-    // 3. Send request to backend landing chat flow endpoint
-    return this.makeRequest(
-      '/ai/landing-chat',
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-      },
-      '/api'
-    );
-  }
-
 }
 
 

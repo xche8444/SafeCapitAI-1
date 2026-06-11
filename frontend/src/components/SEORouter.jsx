@@ -9,10 +9,10 @@ const SEO_CONFIG = {
     description:
       'Detect hidden financial risks in real-time with AI, NLP, and machine learning. SafeCapitAI analyzes markets, news, and behavioral data for smarter investment decisions.',
   },
-  '/landing-chat': {
-    title: 'SafeCapitAI — AI-Powered Financial Risk Intelligence for Investors',
+  '/chat': {
+    title: 'SafeCapitAI Market Copilot — Ask the Market, Get Evidence',
     description:
-      'Detect hidden financial risks in real-time with AI, NLP, and machine learning. SafeCapitAI analyzes markets, news, and behavioral data for smarter investment decisions.',
+      'Ask any market question and get a sourced answer assembled from live prices, FinBERT news & social sentiment, whale activity, and central-bank signals.',
   },
   '/pricing': {
     title: 'SafeCapitAI Pricing — Plans for Every Investor | AI Risk Intelligence',
