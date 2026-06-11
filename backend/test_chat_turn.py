@@ -275,15 +275,26 @@ def test_macro_turn_without_asset():
     assert "price" not in ids
 
 
-@pytest.mark.parametrize("greeting", ["hi", "hey", "ok", "hello", "help", "yo"])
-def test_greetings_not_treated_as_ticker(greeting):
-    # Regression: "hi" must NOT disambiguate into tickers (SHIB/BRK.B/HI...).
+@pytest.mark.parametrize("greeting", ["hi", "hey", "hello", "yo", "你好", "您好", "thanks"])
+def test_greetings_get_conversational_reply(greeting):
+    # Regression: greetings must NOT disambiguate into tickers, and should get
+    # a warm conversational reply (not a cold clarify card).
     async def search(query, market, limit):
         raise AssertionError(f"search should not be called for greeting {query!r}")
 
     service = ChatTurnService(make_deps(search_assets=search))
     result = answer(service, greeting)
-    assert result["kind"] == "clarify"
+    assert result["kind"] == "conversational"
+    assert result["conclusion"]["body_markdown"]
+    assert result["follow_ups"]
+
+
+def test_greeting_reply_localized():
+    service = ChatTurnService(make_deps())
+    zh = answer(service, "你好")
+    assert "Copilot" in zh["conclusion"]["body_markdown"] and "比特币" in zh["follow_ups"][0]
+    en = answer(service, "hello")
+    assert "copilot" in en["conclusion"]["body_markdown"].lower()
 
 
 def test_clarify_on_gibberish():

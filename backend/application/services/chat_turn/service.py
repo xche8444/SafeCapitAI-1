@@ -206,6 +206,20 @@ class ChatTurnService:
             response["follow_ups"] = list(_CLARIFY_SUGGESTIONS)
             return response
 
+        # Greetings / chit-chat → a warm conversational reply (deterministic,
+        # no LLM call, multilingual), not a cold "tell me an asset" card.
+        if intent_classifier.is_greeting(message):
+            response = self._base_response("conversational", intent, quota_payload)
+            response["conclusion"] = {
+                "mode": "template",
+                "headline": "",
+                "body_markdown": intent_classifier.greeting_reply(message),
+                "model": None,
+                "generated_at": None,
+            }
+            response["follow_ups"] = intent_classifier.greeting_suggestions(message)
+            return response
+
         history = request.compact_history()
         resolution = await asset_resolver.resolve(
             message,
