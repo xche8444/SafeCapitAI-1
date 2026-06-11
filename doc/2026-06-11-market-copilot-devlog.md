@@ -119,3 +119,38 @@ App.js:仅加 `/chat-next` 预览路由 + import(`isLandingChatPage` 加入 chat
 
 你也可以自己先跑(在输入框输 `!` 前缀):
 `! cd backend && python3 -m pytest test_chat_turn.py -v`
+
+---
+
+## ✅ 全部完成(切回 Opus 后一次跑通)
+
+| 里程碑 | 结果 |
+|---|---|
+| M1 后端单测 | **29 passed** |
+| git 基线 | market-copilot 分支,3 个 commit |
+| M2 前端 vitest + build | **11 passed** + 生产构建绿(bundle -80KB) |
+| M3 路由切换 + 删旧页 | 完成,首页=CopilotChat,旧路由重定向 |
+| 端到端(docker 重建 + curl) | **全部通过,真实数据** |
+
+### 端到端实测结果(对真实后端容器)
+
+- 容器内 147 路由,`/api/chat/turn` 已注册
+- **Turn1 BTC**:kind=answer,asset=BTC,**5 个证据源全 ok**(price/news/social/whale/shake 全部实时返回真数据),结论已生成
+- **匿名限次墙**:Turn1→剩2,Turn2→剩1,Turn3→剩0,**Turn4→limit_reached**;新 cookie 访客自动重置→剩2 ✓
+- **宏观(无资产)**:news/social/government/shake 4 源 ok ✓
+- **forex EUR/USD**:资产识别正确,走 news 聚焦路径 ✓
+- **乱输入**:→ clarify ✓
+- 部分失败降级:已由 2 个单测覆盖(未做活测以免重启容器)
+
+### ⚠️ 一个环境问题(需要你决定)
+
+host 端口 8000 被**你另一个项目的原生进程**(`python3` PID 73213,直接跑在 Mac 上的 planner/orchestrate 后端,IPv4 127.0.0.1:8000)占用,它把 docker 后端挡在后面。我验证时绕道 IPv6 `[::1]:8000` 命中了 docker 容器。
+
+**影响**:浏览器访问 dockerized 前端时,API 请求打到 127.0.0.1:8000 会落到那个原生 planner 进程,不是新后端。要在浏览器里真正体验新聊天页,需要:
+- 停掉那个原生进程(`kill 73213`),让 docker 独占 8000;或
+- 用 `npm run dev` 起前端(Vite 代理可指到正确后端)
+
+### 还没做(等你点头)
+
+- **前端 docker 容器未重建**(镜像还是旧的)。重建一次又要几分钟。或者你直接 `cd frontend && npm run dev` 看效果更快。
+- 那个 `ollama` + `safeguard-main-upgraded` stack 仍在跑,占 CPU/内存。
