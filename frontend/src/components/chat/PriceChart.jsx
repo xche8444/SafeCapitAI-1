@@ -1,28 +1,17 @@
 import React, { useMemo } from 'react';
+import DashboardTradeChartSingle from '../DashboardTradeChartSingle';
 import { relativeTime } from './EvidenceCard';
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Right-rail live price chart for the active asset. Reads the close series the
-   backend now returns (data.series = [{t, c}]). Falls back gracefully when the
-   feed is rate-limited / empty.
+   Right-rail live K-line for the active asset. Reuses the dashboard's
+   candlestick component (DashboardTradeChartSingle) for visual consistency.
+   Fed by the backend OHLC series (data.series = [{t,o,h,l,c,v}]).
    ────────────────────────────────────────────────────────────────────────── */
 
 const num = (v) => {
   const n = typeof v === 'string' ? parseFloat(v) : v;
   return Number.isFinite(n) ? n : null;
 };
-
-function extractSeries(data) {
-  if (!data) return [];
-  if (Array.isArray(data.series)) {
-    return data.series.map((p) => (typeof p === 'object' ? num(p.c ?? p.close ?? p.value) : num(p))).filter((v) => v !== null);
-  }
-  const legacy = data.closes || data.history;
-  if (Array.isArray(legacy)) {
-    return legacy.map((p) => (typeof p === 'object' ? num(p.close ?? p.c ?? p.value) : num(p))).filter((v) => v !== null);
-  }
-  return [];
-}
 
 const fmtPrice = (v) => {
   const n = num(v);
@@ -32,34 +21,29 @@ const fmtPrice = (v) => {
   return `$${n.toFixed(4)}`;
 };
 
+function toTickerData(series) {
+  if (!Array.isArray(series)) return [];
+  return series
+    .map((p) => {
+      const close = num(p.c ?? p.close ?? p.value ?? p);
+      if (close === null) return null;
+      const open = num(p.o ?? p.open) ?? close;
+      const high = num(p.h ?? p.high) ?? Math.max(open, close);
+      const low = num(p.l ?? p.low) ?? Math.min(open, close);
+      const ts = num(p.t ?? p.timestamp);
+      const date = ts
+        ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        : '';
+      return { date, timestamp: ts, open, high, low, close, price: close, volume: num(p.v ?? p.volume) ?? 0 };
+    })
+    .filter(Boolean);
+}
+
 export default function PriceChart({ asset, data, asOf }) {
-  const series = useMemo(() => extractSeries(data), [data]);
+  const tickerData = useMemo(() => toTickerData(data?.series), [data]);
   const price = num(data?.price ?? data?.current_price ?? data?.last_price);
   const changeRaw = num(data?.change_24h_percent ?? data?.percent_change ?? data?.change_24h);
   const rsi = num(data?.rsi);
-
-  const W = 248;
-  const H = 96;
-  const PAD = 6;
-
-  const path = useMemo(() => {
-    if (series.length < 2) return null;
-    const min = Math.min(...series);
-    const max = Math.max(...series);
-    const range = max - min || 1;
-    const step = (W - PAD * 2) / (series.length - 1);
-    const pts = series.map((v, i) => {
-      const x = PAD + i * step;
-      const y = PAD + (H - PAD * 2) * (1 - (v - min) / range);
-      return [x, y];
-    });
-    const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${H - PAD} L${pts[0][0].toFixed(1)},${H - PAD} Z`;
-    return { line, area, min, max };
-  }, [series]);
-
-  const rising = changeRaw === null ? series.length >= 2 && series[series.length - 1] >= series[0] : changeRaw >= 0;
-  const stroke = rising ? '#34d399' : '#fb7185';
   const tone = changeRaw === null ? 'text-slate-400' : changeRaw > 0 ? 'text-emerald-400' : changeRaw < 0 ? 'text-rose-400' : 'text-slate-400';
 
   return (
@@ -80,21 +64,12 @@ export default function PriceChart({ asset, data, asOf }) {
         </div>
       </div>
 
-      <div className="mt-3">
-        {path ? (
-          <svg width={W} height={H} className="w-full overflow-visible" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="pc-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={stroke} stopOpacity="0.18" />
-                <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={path.area} fill="url(#pc-fill)" />
-            <path d={path.line} fill="none" stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-          </svg>
+      <div className="mt-3 -mx-1">
+        {tickerData.length >= 2 ? (
+          <DashboardTradeChartSingle tickerData={tickerData} height={200} />
         ) : (
-          <div className="flex h-[96px] items-center justify-center rounded-lg border border-dashed border-white/10 text-center text-[11px] text-slate-500">
-            实时价格暂不可用<br />(数据源限流中)
+          <div className="flex h-[180px] items-center justify-center rounded-lg border border-dashed border-white/10 text-center text-[11px] leading-relaxed text-slate-500">
+            实时 K 线暂不可用<br />(数据源限流中,稍后自动恢复)
           </div>
         )}
       </div>

@@ -620,9 +620,19 @@ class MarketDataProviderService:
         change_period_percent = (change_period / close_first * 100) if close_first > 0 else 0
         macd_data = self._calculate_macd(closes)
 
-        # Series for the chat right-rail price chart / sparkline.
+        # OHLC+volume series for the chat right-rail candlestick chart.
+        def _f(v):
+            return round(float(v), 4) if v is not None else None
+
         series = [
-            {"t": point.get("timestamp"), "c": round(float(point["close"]), 4)}
+            {
+                "t": point.get("timestamp"),
+                "o": _f(point.get("open")),
+                "h": _f(point.get("high")),
+                "l": _f(point.get("low")),
+                "c": _f(point.get("close")),
+                "v": _f(point.get("volume")),
+            }
             for point in window
             if point.get("close") is not None
         ]
