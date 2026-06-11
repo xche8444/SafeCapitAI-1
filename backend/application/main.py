@@ -2040,18 +2040,23 @@ async def get_reddit_posts(
     endpoint = f"GET /api/reddit/subreddit/{subreddit}"
     params = {"subreddit": subreddit, "sort": sort, "limit": limit, "timeframe": timeframe}
     log_request(logger, endpoint, params)
-    
+
     try:
-        result = await reddit_client.get_subreddit_posts(
-            subreddit=subreddit,
-            sort=sort,
-            limit=limit,
-            timeframe=timeframe
-        )
+        cache_key = _build_param_cache_key("reddit_posts", params)
 
-        if result.get("success") and isinstance(result.get("posts"), list):
-            result["posts"] = await asyncio.to_thread(_enrich_reddit_posts, result["posts"])
+        async def _fetch():
+            r = await reddit_client.get_subreddit_posts(
+                subreddit=subreddit,
+                sort=sort,
+                limit=limit,
+                timeframe=timeframe,
+            )
+            if r.get("success") and isinstance(r.get("posts"), list):
+                r["posts"] = await asyncio.to_thread(_enrich_reddit_posts, r["posts"])
+            return r
 
+        _register_refresh(cache_key, "reddit", _fetch)
+        result = await cache_first(cache_key, "reddit", _fetch, refresh_queue=refresh_queue)
         log_response(logger, endpoint, result, success=result.get("success", True))
         return result
     except Exception as e:

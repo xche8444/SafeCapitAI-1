@@ -44,6 +44,7 @@ STALE_TTL: Dict[str, int] = {
     "social": 900,
     "social_sentiment": 600,
     "asset_catalog": 3600,
+    "reddit": 3600,
     "default": 120,
 }
 
