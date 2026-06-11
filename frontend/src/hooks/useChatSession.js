@@ -113,6 +113,31 @@ export function useChatSession() {
     [send]
   );
 
+  // Anonymous users: show the login wall instantly, client-side, with no API
+  // round-trip (the backend would only return limit_reached anyway).
+  const pushLoginWall = useCallback(
+    (text) => {
+      const userMsg = { id: nextId(), role: 'user', content: (text || '').trim() };
+      const wallMsg = {
+        id: nextId(),
+        role: 'assistant',
+        status: 'done',
+        turn: {
+          kind: 'limit_reached',
+          conclusion: {
+            mode: 'template',
+            headline: 'Sign in to use the Market Copilot',
+            body_markdown:
+              'Create a free account or sign in to ask the copilot — unlimited questions, evidence cards, live charts, and saved sessions.',
+          },
+          quota: { authenticated: false },
+        },
+      };
+      setMessages((prev) => [...prev, userMsg, wallMsg]);
+    },
+    [nextId]
+  );
+
   const patchLatestPriceCard = useCallback((turnId, priceData) => {
     setMessages((prev) =>
       prev.map((m) => {
@@ -146,6 +171,7 @@ export function useChatSession() {
     limitReached,
     send,
     chooseAsset,
+    pushLoginWall,
     patchLatestPriceCard,
     clear,
   };

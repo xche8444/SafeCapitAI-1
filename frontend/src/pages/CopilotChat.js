@@ -9,8 +9,8 @@ import PriceChart from '../components/chat/PriceChart';
 
 /* ──────────────────────────────────────────────────────────────────────────
    Market Copilot — the unified AI chat page (routes "/", "/chat").
-   Anonymous: 3 real questions, then login wall. Authenticated: unlimited.
-   Honest loading (skeletons = real pending sources), zero fake delays.
+   Sign-in only: anonymous users get an instant login wall (no API call);
+   authenticated users are unlimited. Honest loading, zero fake delays.
    ────────────────────────────────────────────────────────────────────────── */
 
 const MODULE_SHORTCUTS = [
@@ -122,9 +122,22 @@ export default function CopilotChat() {
     limitReached,
     send,
     chooseAsset,
+    pushLoginWall,
     patchLatestPriceCard,
     clear,
   } = useChatSession();
+
+  // Anonymous users never call the API — show the login wall instantly.
+  const submitMessage = useCallback(
+    (text) => {
+      if (!isAuthenticated) {
+        pushLoginWall(text);
+        return undefined;
+      }
+      return send(text);
+    },
+    [isAuthenticated, pushLoginWall, send]
+  );
 
   const threadEndRef = useRef(null);
   const [livePrice, setLivePrice] = useState(null);
@@ -227,7 +240,7 @@ export default function CopilotChat() {
 
         <main className="mx-auto w-full max-w-3xl">
           {!hasMessages ? (
-            <HeroState onPrompt={send} quota={quota} isAuthenticated={isAuthenticated} sending={sending} />
+            <HeroState onPrompt={submitMessage} quota={quota} isAuthenticated={isAuthenticated} sending={sending} />
           ) : (
             <div className="space-y-6 pt-4">
               {messages.map((message) =>
@@ -243,7 +256,7 @@ export default function CopilotChat() {
                     message={message}
                     sending={sending}
                     onChoose={chooseAsset}
-                    onFollowUp={send}
+                    onFollowUp={submitMessage}
                     onRetryBlock={handleRetryBlock}
                     originalPrompt={lastUserPromptBefore(message.id)}
                   />
@@ -261,7 +274,7 @@ export default function CopilotChat() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/5 bg-[#02040a]/85 backdrop-blur-md">
         <div className="mx-auto w-full max-w-3xl px-4 py-4">
           <Composer
-            onSend={send}
+            onSend={submitMessage}
             sending={sending}
             disabled={composerDisabled}
             quota={quota}
