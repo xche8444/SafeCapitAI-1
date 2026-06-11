@@ -30,7 +30,7 @@ services:
       retries: 10
 
   db-init:
-    image: protfolio2-backend-dev
+    image: safecapitalai-backend-dev
     env_file:
       - .env
     depends_on:
@@ -43,7 +43,7 @@ services:
     command: ["python", "-m", "database.scripts.run_create"]
 
   backend:
-    image: protfolio2-backend-dev
+    image: safecapitalai-backend-dev
     build:
       context: ./backend
       dockerfile: Dockerfile

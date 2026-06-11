@@ -25,6 +25,7 @@ import CalendarPage from './pages/CalendarPage';
 import Userguide from './pages/Userguide';
 import LandingChat_new from './pages/LandingChat_new';
 import LandingChatSmart from './pages/LandingChatSmart';
+import CopilotChat from './pages/CopilotChat';
 import PaymentSuccess from './pages/PaymentSuccess.jsx';
 import PaymentCancel from './pages/PaymentCancel.jsx';
 import AdminPanel from './pages/AdminPanel.jsx';
@@ -59,7 +60,7 @@ function AppShell() {
   path.startsWith('/faq') ||
   path.startsWith('/privacy-policy') ||
   path.startsWith('/contact');
-  const isLandingChatPage = path === '/' || path === '/landing-chat' || path === '/landing-chat-smart';
+  const isLandingChatPage = path === '/' || path === '/landing-chat' || path === '/landing-chat-smart' || path === '/chat-next';
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
   const isMessageIntelPage = path === '/message-intel';
@@ -83,6 +84,8 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<LandingChat_new />} />
           <Route path="/landing-chat" element={<LandingChat_new />} />
+          {/* M2 preview route for the new Market Copilot; becomes "/" in M3 */}
+          <Route path="/chat-next" element={<CopilotChat />} />
           <Route
             path="/landing-chat-smart"
             element={

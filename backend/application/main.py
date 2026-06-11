@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query, Body, Depends, Request
+from fastapi import FastAPI, HTTPException, Query, Body, Depends, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Awaitable, Callable, Dict, Any, Optional
 import hashlib
@@ -35,6 +35,7 @@ from database.scripts import data_request
 from application.services.market_shake import MarketShakeService
 from application.services.market_data_provider import get_market_data_service
 from application.services.messages import MessageIntelligenceService
+from application.services.chat_turn import AnonQuota, ChatTurnDeps, ChatTurnRequest, ChatTurnService
 from application.services.messages.cache import ensure_message_impact_schema
 from application.services.messages.tasks import MessageTaskQueue
 from application.services.stock_snapshots import load_stock_top_list_db_first
@@ -957,6 +958,139 @@ async def landing_chat(request: ChatMessagesRequest):
             temperature=request.temperature,
         )
         log_response(logger, endpoint, result, success=result.get("success", True))
+        return result
+    except Exception as e:
+        log_error(logger, endpoint, e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Market Copilot — POST /api/chat/turn (aggregation engine)
+# Orchestration lives in application/services/chat_turn; this block only wires
+# the existing service instances into ChatTurnDeps and exposes the route.
+# ═══════════════════════════════════════════════════════════════════════════
+
+async def _chat_turn_fetch_price(ticker: str, market: str) -> Dict[str, Any]:
+    market_key = "stock" if market == "stocks" else market
+    normalized_ticker = _normalize_market_summary_ticker(ticker, market_key)
+    cache_key = f"market_summary:{normalized_ticker}:{market_key}:12"
+    asset_type = _MARKET_TO_ASSET_TYPE.get(market_key, "default")
+
+    async def _fetch():
+        return await market_data_service.get_market_summary_with_indicators(
+            ticker=normalized_ticker or ticker,
+            market=market_key,
+            days=12,
+        )
+
+    _register_refresh(cache_key, asset_type, _fetch)
+    return await cache_first(cache_key, asset_type, _fetch, refresh_queue=refresh_queue)
+
+
+async def _chat_turn_fetch_news(asset: str, asset_type: str) -> Dict[str, Any]:
+    return await asyncio.to_thread(
+        message_intelligence_service.get_news_summary,
+        asset=asset,
+        asset_type=asset_type,
+        display_name=None,
+        lookback_hours=240,
+    )
+
+
+async def _chat_turn_fetch_social(asset: str, asset_type: str) -> Dict[str, Any]:
+    return await asyncio.to_thread(
+        message_intelligence_service.get_social_summary,
+        asset=asset,
+        asset_type=asset_type,
+        display_name=None,
+        lookback_hours=240,
+    )
+
+
+async def _chat_turn_fetch_government(asset: str, asset_type: str) -> Dict[str, Any]:
+    return await asyncio.to_thread(
+        message_intelligence_service.get_government_summary,
+        asset=asset,
+        asset_type=asset_type,
+        display_name=None,
+        lookback_hours=240,
+    )
+
+
+async def _chat_turn_fetch_whale() -> Dict[str, Any]:
+    return await blockcypher_client.get_large_transactions(limit=10, min_value=100000000)
+
+
+async def _chat_turn_fetch_shake() -> Dict[str, Any]:
+    return await asyncio.to_thread(market_shake_service.get_summary)
+
+
+async def _chat_turn_search_assets(query: str, market: Optional[str], limit: int) -> Dict[str, Any]:
+    return await asyncio.to_thread(
+        user_preference.search_watchlist_assets,
+        query=query,
+        limit=limit,
+        category=market,
+    )
+
+
+chat_turn_service = ChatTurnService(
+    ChatTurnDeps(
+        fetch_price=_chat_turn_fetch_price,
+        fetch_news_summary=_chat_turn_fetch_news,
+        fetch_social_summary=_chat_turn_fetch_social,
+        fetch_government_summary=_chat_turn_fetch_government,
+        fetch_whale=_chat_turn_fetch_whale,
+        fetch_shake_summary=_chat_turn_fetch_shake,
+        search_assets=_chat_turn_search_assets,
+        llm_conclusion=deepseek_client.generate_chat_conclusion,
+    ),
+    AnonQuota(),
+)
+
+_CHAT_ANON_COOKIE = "scai_anon"
+
+
+def _resolve_chat_identity(http_request: Request) -> tuple[bool, Optional[str]]:
+    """(authenticated, anon_id). Cookie session wins; anonymous falls back to
+    the scai_anon cookie, then client IP (stable against cookie clearing)."""
+    try:
+        user = user_auth.get_current_user_from_cookie(http_request)
+        if user:
+            return True, None
+    except Exception:
+        pass
+    anon_id = http_request.cookies.get(_CHAT_ANON_COOKIE)
+    if not anon_id:
+        # New visitor: mint the id here so counting and the cookie share one value.
+        anon_id = str(uuid.uuid4())
+    return False, anon_id
+
+
+@app.post("/api/chat/turn", tags=["Chat AI Models"])
+async def chat_turn(http_request: Request, http_response: Response, payload: ChatTurnRequest):
+    """Market Copilot chat turn: asset/intent resolution -> parallel evidence
+    fan-out across real data modules -> Tier-0/Tier-1 conclusion."""
+    endpoint = "POST /api/chat/turn"
+    log_request(logger, endpoint, {"message": payload.message[:80], "history": len(payload.conversation)})
+    try:
+        authenticated, anon_id = _resolve_chat_identity(http_request)
+        result = await chat_turn_service.run_turn(payload, authenticated=authenticated, anon_id=anon_id)
+        if not authenticated and not http_request.cookies.get(_CHAT_ANON_COOKIE):
+            # Pin the same id used for quota counting (30 days).
+            http_response.set_cookie(
+                _CHAT_ANON_COOKIE,
+                anon_id,
+                max_age=30 * 24 * 3600,
+                httponly=True,
+                samesite="lax",
+            )
+        log_response(
+            logger,
+            endpoint,
+            {"kind": result.get("kind"), "evidence_count": len(result.get("evidence", []))},
+            success=True,
+        )
         return result
     except Exception as e:
         log_error(logger, endpoint, e)
