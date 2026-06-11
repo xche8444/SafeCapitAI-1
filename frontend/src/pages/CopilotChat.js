@@ -112,7 +112,7 @@ function Composer({ onSend, sending, disabled, quota, isAuthenticated }) {
 
 export default function CopilotChat() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const isAuthenticated = Boolean(user);
   const {
     messages,
@@ -127,16 +127,19 @@ export default function CopilotChat() {
     clear,
   } = useChatSession();
 
-  // Anonymous users never call the API — show the login wall instantly.
+  // Show the local login wall ONLY when we're certain the visitor is anonymous
+  // (auth finished restoring and there's no user). While auth is still loading,
+  // send normally — chatService reads the token from localStorage, so a
+  // logged-in user is authenticated by the backend even mid-restore.
   const submitMessage = useCallback(
     (text) => {
-      if (!isAuthenticated) {
+      if (!isAuthenticated && !authLoading) {
         pushLoginWall(text);
         return undefined;
       }
       return send(text);
     },
-    [isAuthenticated, pushLoginWall, send]
+    [isAuthenticated, authLoading, pushLoginWall, send]
   );
 
   const threadEndRef = useRef(null);

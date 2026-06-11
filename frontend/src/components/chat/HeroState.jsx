@@ -26,12 +26,36 @@ export default function HeroState({ onPrompt, quota, isAuthenticated, sending })
       <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-slate-400">
         SafeCapitAI · Market Copilot
       </div>
-      <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
-        Ask the market.
+      <style>{`
+        @keyframes metallicSheen { to { background-position: 200% center; } }
+        .metallic-headline {
+          background-image: linear-gradient(
+            100deg,
+            #6b7688 0%, #ffffff 18%, #c7d0dc 33%, #f4f8fc 50%,
+            #aab6c6 64%, #ffffff 80%, #7c8799 100%
+          );
+          background-size: 200% auto;
+          -webkit-background-clip: text; background-clip: text;
+          color: transparent; -webkit-text-fill-color: transparent;
+          animation: metallicSheen 7s linear infinite;
+          filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5));
+        }
+        .metallic-headline--accent {
+          background-image: linear-gradient(
+            100deg,
+            #0e7490 0%, #a5f3fc 20%, #67e8f9 38%, #e0f2fe 52%,
+            #818cf8 66%, #c7d2fe 82%, #4f46e5 100%
+          );
+          background-size: 200% auto;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .metallic-headline { animation: none; }
+        }
+      `}</style>
+      <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+        <span className="metallic-headline">Ask the market.</span>
         <br />
-        <span className="bg-gradient-to-r from-cyan-300 to-indigo-300 bg-clip-text text-transparent">
-          Get evidence, not opinions.
-        </span>
+        <span className="metallic-headline metallic-headline--accent">Get evidence, not opinions.</span>
       </h1>
       <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
         One question fans out across live prices, FinBERT news & social sentiment, whale
