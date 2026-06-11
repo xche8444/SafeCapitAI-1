@@ -51,6 +51,15 @@ _STOPWORD_TICKERS = {
     "RSI", "ARE", "YOU", "HAS", "WAS", "DID", "ITS", "NOT", "TOP",
 }
 
+# Greetings / common words that must never be treated as a bare ticker.
+_BARE_TOKEN_STOPWORDS = _STOPWORD_TICKERS | {
+    "HI", "HEY", "HELLO", "YO", "SUP", "OK", "OKAY", "YES", "NO", "NOPE",
+    "YEP", "THX", "THANKS", "PLS", "PLEASE", "HELP", "WHO", "WHEN", "WHERE",
+    "HMM", "LOL", "BYE", "WOW", "NICE", "COOL", "TEST", "INFO", "SHOW",
+    "TELL", "GIVE", "SEE", "GOOD", "BAD", "HEYA", "HIYA",
+    "WHATS", "WASSUP", "MARKET", "STOCK", "CRYPTO", "PRICE",
+}
+
 
 def _normalize_market(market: Optional[str]) -> str:
     return _MARKET_NORMALIZE.get((market or "").strip().lower(), "stock")
@@ -179,8 +188,9 @@ async def resolve(
     tickers = extract_ticker_candidates(message or "")
     if not tickers:
         # A bare single token like "nvda" / "tsla" — case-insensitive ticker.
+        # But never treat a greeting / common word ("hi", "ok", "help") as one.
         stripped = (message or "").strip()
-        if re.fullmatch(r"[A-Za-z]{2,6}", stripped):
+        if re.fullmatch(r"[A-Za-z]{2,6}", stripped) and stripped.upper() not in _BARE_TOKEN_STOPWORDS:
             tickers = [stripped.upper()]
     search_failed = False
     if tickers:

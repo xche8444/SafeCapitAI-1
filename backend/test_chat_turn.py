@@ -275,6 +275,17 @@ def test_macro_turn_without_asset():
     assert "price" not in ids
 
 
+@pytest.mark.parametrize("greeting", ["hi", "hey", "ok", "hello", "help", "yo"])
+def test_greetings_not_treated_as_ticker(greeting):
+    # Regression: "hi" must NOT disambiguate into tickers (SHIB/BRK.B/HI...).
+    async def search(query, market, limit):
+        raise AssertionError(f"search should not be called for greeting {query!r}")
+
+    service = ChatTurnService(make_deps(search_assets=search))
+    result = answer(service, greeting)
+    assert result["kind"] == "clarify"
+
+
 def test_clarify_on_gibberish():
     async def empty_search(query, market, limit):
         return {"results": []}
