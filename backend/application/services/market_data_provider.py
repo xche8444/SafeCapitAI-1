@@ -11,6 +11,8 @@ from typing import Any, Callable, Dict, List, Optional
 from application.clients.fmp_client import FmpClient
 from application.clients.polygon_client import PolygonClient
 from application.clients.twelvedata_client import TwelveDataClient
+from application.clients.binance_price_client import BinancePriceClient
+from application.clients.yahoo_finance_client import YahooFinanceClient, to_yahoo_symbol
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,10 @@ _PROVIDER_ALIASES = {
     "financial_modeling_prep": "fmp",
     "twelvedata": "twelvedata",
     "twelve_data": "twelvedata",
+    "binance": "binance",
+    "yahoo": "yahoo",
+    "yfinance": "yahoo",
+    "yahoo_finance": "yahoo",
 }
 
 _MARKET_ALIASES = {
@@ -97,17 +103,19 @@ class MarketDataProviderService:
             else os.getenv("USING_MOCK_DATA", "FALSE").upper() == "TRUE"
         )
         self.mock_data_dir = Path(__file__).resolve().parents[2] / "_lib"
+        # Binance (crypto, keyless) + TwelveData (stock/forex/futures) lead the
+        # chain; Polygon/FMP kept as fallback (Polygon key currently dead).
         self.history_providers = history_providers or self._parse_provider_list(
             os.getenv("MARKET_DATA_HISTORY_PROVIDERS"),
-            default=["polygon", "fmp"],
+            default=["binance", "twelvedata", "polygon", "fmp"],
         )
         self.summary_providers = summary_providers or self._parse_provider_list(
             os.getenv("MARKET_DATA_SUMMARY_PROVIDERS"),
-            default=["polygon", "fmp"],
+            default=["binance", "twelvedata", "polygon", "fmp"],
         )
         self.stock_history_providers = stock_history_providers or self._parse_provider_list(
             os.getenv("MARKET_DATA_STOCK_HISTORY_PROVIDERS"),
-            default=["polygon", "fmp"],
+            default=["twelvedata", "polygon", "fmp"],
         )
         self.market_list_providers = market_list_providers or self._parse_provider_list(
             os.getenv("MARKET_DATA_LIST_PROVIDERS"),
@@ -119,6 +127,8 @@ class MarketDataProviderService:
         self._fmp_error: Optional[str] = None
         self._twelvedata: Optional[TwelveDataClient] = None
         self._twelvedata_error: Optional[str] = None
+        self._binance: Optional[BinancePriceClient] = None
+        self._yahoo: Optional[YahooFinanceClient] = None
 
     @staticmethod
     def _normalize_provider(provider: Optional[str]) -> str:
@@ -170,9 +180,35 @@ class MarketDataProviderService:
             logger.warning("TwelveData client unavailable for market-data adapter: %s", exc)
         return self._twelvedata
 
+    def _get_binance_client(self) -> BinancePriceClient:
+        if self._binance is None:
+            self._binance = BinancePriceClient()
+        return self._binance
+
+    def _get_yahoo_client(self) -> YahooFinanceClient:
+        if self._yahoo is None:
+            self._yahoo = YahooFinanceClient()
+        return self._yahoo
+
     def _provider_supports(self, provider: str, use_case: str, market: str, *, timespan: str = "day") -> bool:
         normalized_provider = self._normalize_provider(provider)
         normalized_market = self._normalize_market(market)
+
+        if normalized_provider == "binance":
+            # Keyless crypto OHLC; daily/intraday history + summary only.
+            return use_case in {"history", "summary"} and normalized_market == "crypto"
+
+        if normalized_provider == "twelvedata":
+            # Time-series history/summary across asset classes (rate-limited),
+            # plus the original futures market_list role.
+            if use_case in {"history", "summary"}:
+                return normalized_market in {"stock", "crypto", "forex", "futures"}
+            return use_case == "market_list" and normalized_market == "futures"
+
+        if normalized_provider == "yahoo":
+            # Broad keyless coverage; kept as a late fallback (datacenter egress
+            # is often rate-limited by Yahoo, so it rarely succeeds server-side).
+            return use_case in {"history", "summary"} and normalized_market in {"stock", "crypto", "forex", "futures"}
 
         if normalized_provider == "polygon":
             if use_case == "stock_history":
@@ -190,9 +226,6 @@ class MarketDataProviderService:
                 return False
             return normalized_market in {"stock", "crypto", "forex", "futures", "market"}
 
-        if normalized_provider == "twelvedata":
-            return use_case == "market_list" and normalized_market == "futures"
-
         return False
 
     def _select_provider_order(self, use_case: str, market: str, *, timespan: str = "day") -> List[str]:
@@ -200,7 +233,7 @@ class MarketDataProviderService:
         if use_case == "stock_history":
             base_order = self.stock_history_providers
         elif use_case == "summary":
-            base_order = ["fmp", "polygon"] if normalized_market == "futures" else self.summary_providers
+            base_order = self.summary_providers
         elif use_case == "market_list":
             if normalized_market == "futures":
                 return ["polygon"] if self.using_mock_data else ["twelvedata"]
@@ -465,6 +498,65 @@ class MarketDataProviderService:
         )
         return self._fmp_records_to_unified(records, ticker=ticker, market=market)
 
+    async def _fetch_history_from_binance(
+        self, ticker: str, start_date: str, end_date: str, market: str, timespan: str
+    ) -> Dict[str, Any]:
+        return await self._get_binance_client().get_unified_historical_data(
+            ticker, start_date, end_date, market, timespan
+        )
+
+    async def _fetch_history_from_yahoo(
+        self, ticker: str, start_date: str, end_date: str, market: str, timespan: str
+    ) -> Dict[str, Any]:
+        return await self._get_yahoo_client().get_unified_historical_data(
+            ticker, start_date, end_date, market, timespan
+        )
+
+    @staticmethod
+    def _to_twelvedata_symbol(ticker: str, market: str) -> str:
+        raw = str(ticker or "").strip().upper().replace(" ", "")
+        normalized_market = market
+        if normalized_market == "forex":
+            compact = raw.replace("/", "").replace("-", "").replace("C:", "").replace("FOREX:", "")
+            return f"{compact[:3]}/{compact[3:]}" if len(compact) == 6 else raw
+        if normalized_market == "futures":
+            compact = raw.replace("/", "").replace("-", "")
+            # Gold/silver spot pairs are quoted as XXX/USD on TwelveData.
+            if compact in ("XAUUSD", "GOLD", "GC"):
+                return "XAU/USD"
+            if compact in ("XAGUSD", "SILVER", "SI"):
+                return "XAG/USD"
+            return f"{compact[:3]}/{compact[3:]}" if len(compact) == 6 else raw
+        if normalized_market == "crypto":
+            compact = raw.replace("/", "")
+            if compact.endswith("USDT"):
+                compact = compact[:-4] + "USD"
+            elif not compact.endswith("USD"):
+                compact = compact + "USD"
+            return f"{compact[:-3]}/{compact[-3:]}"
+        return raw  # stock
+
+    async def _fetch_history_from_twelvedata(
+        self, ticker: str, start_date: str, end_date: str, market: str
+    ) -> Dict[str, Any]:
+        client = self._get_twelvedata_client()
+        if not client:
+            return self._error_response(ticker, market, self._twelvedata_error or "TwelveData client unavailable")
+        symbol = self._to_twelvedata_symbol(ticker, self._normalize_market(market))
+        raw = await client.get_time_series(
+            symbol=symbol, interval="1day", start_date=start_date, end_date=end_date
+        )
+        if not isinstance(raw, dict) or raw.get("status") == "error":
+            return self._error_response(ticker, market, (raw or {}).get("message", "twelvedata error"))
+        records = []
+        for v in raw.get("values", []):
+            records.append({
+                "date": str(v.get("datetime", ""))[:10],
+                "open": v.get("open"), "high": v.get("high"),
+                "low": v.get("low"), "close": v.get("close"), "volume": v.get("volume"),
+            })
+        return self._fmp_records_to_unified(records, ticker=ticker, market=market)
+
     async def get_stock_history(self, symbol: str, start_date: str, end_date: str) -> List[Dict[str, Any]]:
         last_error = "No market-data provider was able to load stock history"
         for provider in self._select_provider_order("stock_history", "stock"):
@@ -501,7 +593,13 @@ class MarketDataProviderService:
 
         for provider in ordered_providers:
             try:
-                if provider == "polygon":
+                if provider == "binance":
+                    result = await self._fetch_history_from_binance(ticker, start_date, end_date, market, timespan)
+                elif provider == "twelvedata":
+                    result = await self._fetch_history_from_twelvedata(ticker, start_date, end_date, market)
+                elif provider == "yahoo":
+                    result = await self._fetch_history_from_yahoo(ticker, start_date, end_date, market, timespan)
+                elif provider == "polygon":
                     result = await self._fetch_history_from_polygon(ticker, start_date, end_date, market, timespan)
                 elif provider == "fmp":
                     result = await self._fetch_history_from_fmp(ticker, start_date, end_date, market)
