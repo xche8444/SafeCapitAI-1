@@ -172,18 +172,32 @@ function WhaleBody({ data }) {
 }
 
 function ShakeBody({ data }) {
-  const assets = data.assets || [];
-  const events = data.events || [];
-  if (events.length === 0 && assets.length === 0) {
+  const events = Array.isArray(data.events) ? data.events : [];
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  const source = events.length ? events : assets;
+  if (source.length === 0) {
     return <p className="text-xs text-slate-500">No volatility events detected.</p>;
   }
+  const labelOf = (item) =>
+    typeof item === 'string'
+      ? item
+      : item.name || item.asset || item.label || item.title || item.date || '';
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {(events.length ? events : assets).slice(0, 6).map((item, i) => (
-        <span key={i} className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs text-slate-300">
-          {item.name || item.asset || item.label || item.date || `event ${i + 1}`}
-        </span>
-      ))}
+    <div>
+      <div className="mb-1.5 text-xs text-slate-400">
+        {events.length ? 'Recent volatility events' : 'Monitored assets'}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {source.slice(0, 8).map((item, i) => {
+          const label = labelOf(item);
+          if (!label) return null;
+          return (
+            <span key={i} className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs text-slate-300">
+              {label}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -26,13 +26,24 @@ def make_deps(**overrides):
         return {"success": True, "data": {"price": 67240.5, "change_24h_percent": 2.1, "rsi": 58}}
 
     async def ok_news(asset, asset_type):
-        return {"sentiment_label": "positive", "article_count": 24, "items": [{"title": "headline"}]}
+        # Real API shape: sentiment nested under summary.asset_sentiment.
+        return {
+            "coverage_status": "ok",
+            "summary": {"asset_sentiment": {"sentiment_label": "positive", "average_sentiment": 0.17, "article_count": 24}},
+            "feed_preview": [{"title": "headline", "url": "https://example.com"}],
+        }
 
     async def ok_social(asset, asset_type):
-        return {"sentiment_label": "neutral", "count": 40}
+        return {
+            "coverage_status": "ok",
+            "summary": {"general_social_sentiment": {"sentiment_label": "neutral", "average_sentiment": 0.0, "article_count": 40}},
+        }
 
     async def ok_gov(asset, asset_type):
-        return {"sentiment_label": "neutral", "coverage_status": "ok"}
+        return {
+            "coverage_status": "ok",
+            "summary": {"asset_sentiment": {"sentiment_label": "neutral", "average_sentiment": 0.0, "article_count": 5}},
+        }
 
     async def ok_whale():
         return {"transactions": [{"value": 120}, {"value": 300}]}
@@ -222,6 +233,36 @@ def test_selected_choice_wins():
     assert result["kind"] == "answer"
     assert result["asset"]["symbol"] == "XAU/USD"
     assert result["asset"]["market"] == "futures"
+
+
+def test_lowercase_bare_ticker_resolves():
+    # Regression: "nvda" must resolve to NVDA, not inherit the previous asset.
+    async def search(query, market, limit):
+        assert query == "NVDA"
+        return {"results": [{"ticker": "NVDA", "name": "NVIDIA Corporation", "category": "stock"}]}
+
+    service = ChatTurnService(make_deps(search_assets=search))
+    result = answer(
+        service,
+        "nvda",
+        context={"active_asset": {"symbol": "AAPL", "market": "stock", "name": "Apple Inc"}},
+    )
+    assert result["kind"] == "answer"
+    assert result["asset"]["symbol"] == "NVDA"
+
+
+def test_conversational_message_does_not_inherit_asset():
+    # Regression: "can u chat with me" must NOT return the previous asset's snapshot.
+    async def empty_search(query, market, limit):
+        return {"results": []}
+
+    service = ChatTurnService(make_deps(search_assets=empty_search))
+    result = answer(
+        service,
+        "can u chat with me",
+        context={"active_asset": {"symbol": "AAPL", "market": "stock", "name": "Apple Inc"}},
+    )
+    assert result["kind"] == "clarify"
 
 
 def test_macro_turn_without_asset():

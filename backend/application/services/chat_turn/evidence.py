@@ -126,18 +126,32 @@ def _trim_payload(source_id: str, raw: Optional[Dict[str, Any]]) -> Optional[Dic
                 keep[key] = _cap_list(data[key], 30)
         return keep or data
     if source_id in ("news", "social", "government"):
-        keep = {}
-        for key in (
-            "sentiment", "sentiment_label", "sentiment_score", "average_score",
-            "score", "label", "coverage_status", "article_count", "count",
-            "summary", "trend", "intensity", "top_sources", "source_mix",
-        ):
-            if key in raw:
-                keep[key] = raw[key]
-        for key in ("items", "articles", "headlines", "top_items", "clusters"):
-            if key in raw:
-                keep[key] = _cap_list(raw[key], 5)
-        return keep or {k: v for k, v in raw.items() if not isinstance(v, (list, dict))}
+        # Sentiment lives nested under summary.{asset_sentiment|general_*}.
+        summary = raw.get("summary") if isinstance(raw.get("summary"), dict) else {}
+        block_priority = {
+            "news": ("asset_sentiment", "general_news_sentiment"),
+            "social": ("general_social_sentiment", "asset_sentiment"),
+            "government": ("asset_sentiment", "general_news_sentiment"),
+        }[source_id]
+        chosen = {}
+        for block_name in block_priority:
+            block = summary.get(block_name)
+            if isinstance(block, dict) and (
+                block.get("sentiment_label") or block.get("average_sentiment") is not None
+            ):
+                chosen = block
+                break
+        keep = {"coverage_status": raw.get("coverage_status")}
+        if chosen:
+            keep["sentiment_label"] = chosen.get("sentiment_label")
+            keep["sentiment_score"] = chosen.get("average_sentiment")
+            keep["article_count"] = chosen.get("article_count") or chosen.get("scored_articles")
+        # Headlines for the card list (summary endpoint exposes feed_preview).
+        for key in ("feed_preview", "items", "articles", "headlines", "top_items"):
+            if isinstance(raw.get(key), list) and raw[key]:
+                keep["items"] = _cap_list(raw[key], 4)
+                break
+        return keep
     if source_id == "whale":
         keep = {}
         for key in ("count", "total_value", "summary"):
@@ -165,6 +179,10 @@ def _is_empty(source_id: str, data: Optional[Dict[str, Any]]) -> bool:
     if source_id == "whale":
         events = data.get("transactions") or data.get("items") or data.get("events")
         return isinstance(events, list) and len(events) == 0
+    if source_id in ("news", "social", "government"):
+        has_sentiment = data.get("sentiment_label") or data.get("sentiment_score") is not None
+        has_items = isinstance(data.get("items"), list) and len(data["items"]) > 0
+        return not has_sentiment and not has_items
     return False
 
 

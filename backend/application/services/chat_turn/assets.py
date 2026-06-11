@@ -120,14 +120,19 @@ def carry_over_asset(history: List[Dict[str, Any]]) -> Optional[Dict[str, str]]:
     return None
 
 
-_FOLLOW_UP_HINTS = ("it", "this", "that", "他", "它", "这个", "那", "再", "还")
+_FOLLOW_UP_HINTS_EN = ("it", "this", "that", "they", "them", "its")
+_FOLLOW_UP_HINTS_ZH = ("它", "他", "这个", "那个", "再", "还")
 
 
 def looks_like_follow_up(message: str) -> bool:
     lowered = (message or "").lower().strip()
-    if len(lowered.split()) <= 6 and any(h in lowered for h in _FOLLOW_UP_HINTS):
+    if len(lowered.split()) > 6:
+        return False
+    # Word-boundary match for English pronouns ("it" must not match "with").
+    words = set(re.findall(r"[a-z]+", lowered))
+    if words & set(_FOLLOW_UP_HINTS_EN):
         return True
-    return False
+    return any(h in lowered for h in _FOLLOW_UP_HINTS_ZH)
 
 
 async def resolve(
@@ -160,6 +165,11 @@ async def resolve(
         return {"kind": "asset", "asset": preset}
 
     tickers = extract_ticker_candidates(message or "")
+    if not tickers:
+        # A bare single token like "nvda" / "tsla" — case-insensitive ticker.
+        stripped = (message or "").strip()
+        if re.fullmatch(r"[A-Za-z]{2,6}", stripped):
+            tickers = [stripped.upper()]
     search_failed = False
     if tickers:
         # Probe the asset registry for the first ticker-looking token.
@@ -219,15 +229,7 @@ async def resolve(
     if has_macro_focus(message):
         return {"kind": "macro"}
 
-    # Last resort: a previous asset exists and message is short — keep context.
-    if active and active.get("symbol") and len(lowered.split()) <= 4:
-        return {
-            "kind": "asset",
-            "asset": {
-                "symbol": active["symbol"],
-                "market": _normalize_market(active.get("market")),
-                "name": active.get("name") or active["symbol"],
-            },
-        }
-
+    # No asset, no follow-up cue, no macro intent → ask, don't guess.
+    # (Deliberately NOT inheriting the previous asset for arbitrary short
+    # messages like "can u chat with me" — that produced wrong snapshots.)
     return {"kind": "clarify"}
