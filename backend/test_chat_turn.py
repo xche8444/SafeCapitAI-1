@@ -444,6 +444,27 @@ def test_tier2_comparison(monkeypatch):
     assert any(i.startswith("ETH:") for i in ids)
 
 
+def test_tier2_comparison_triggers_on_word_names(monkeypatch):
+    # Regression: "compare bitcoin and ethereum" (word names, not tickers) must
+    # escalate — deterministic resolve would otherwise pick BTC and fake a vs.
+    monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
+    seen = {}
+
+    async def sem(messages):
+        seen["called"] = True
+        return (
+            '{"kind":"compare","assets":[{"symbol":"BTC","market":"crypto","name":"Bitcoin"},'
+            '{"symbol":"ETH","market":"crypto","name":"Ethereum"}],"topics":["price"],"reply":""}'
+        )
+
+    service = ChatTurnService(make_deps(semantic_parse=sem))
+    result = answer(service, "compare bitcoin and ethereum, which is riskier")
+    assert seen.get("called") is True  # escalated despite BTC resolving deterministically
+    assert result["kind"] == "answer"
+    ids = {b["id"] for b in result["evidence"]}
+    assert any(i.startswith("BTC:") for i in ids) and any(i.startswith("ETH:") for i in ids)
+
+
 def test_tier2_recovers_asset_cheap_path_missed(monkeypatch):
     monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
 

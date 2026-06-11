@@ -108,6 +108,18 @@ def has_macro_focus(message: str) -> bool:
     return any(w in lowered for w in _MACRO_WORDS)
 
 
+_COMPARISON_CUES = (
+    "compare", "comparison", "versus", " vs ", " vs.", "vs ", "compared to",
+    "better than", "worse than", "riskier than", "stronger than",
+    "对比", "比较", "哪个更", "和.*比",
+)
+
+
+def has_comparison_cue(message: str) -> bool:
+    lowered = f" {(message or '').lower()} "
+    return any(cue in lowered for cue in _COMPARISON_CUES)
+
+
 def carry_over_asset(history: List[Dict[str, Any]]) -> Optional[Dict[str, str]]:
     for item in reversed(history):
         asset = item.get("asset")
