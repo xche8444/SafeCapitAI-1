@@ -97,6 +97,10 @@ describe('useChatSession', () => {
 
     act(() => { screen.getByText('clear').click(); });
     expect(screen.getByTestId('count').textContent).toBe('0');
-    expect(window.localStorage.getItem('safecapitai:copilot-chat:v1')).toBeNull();
+    // Cleared session persists as empty — a reload shows a fresh thread.
+    await waitFor(() => {
+      const stored = JSON.parse(window.localStorage.getItem('safecapitai:copilot-chat:v1') || '{}');
+      expect(stored.messages).toEqual([]);
+    });
   });
 });

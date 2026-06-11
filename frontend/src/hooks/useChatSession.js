@@ -128,13 +128,10 @@ export function useChatSession() {
   }, []);
 
   const clear = useCallback(() => {
+    // The persist effect writes the now-empty session back to storage, so a
+    // reload after clearing shows a fresh thread (no manual removeItem needed).
     setMessages([]);
     setActiveAsset(null);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* non-fatal */
-    }
   }, []);
 
   const limitReached = messages.some(
