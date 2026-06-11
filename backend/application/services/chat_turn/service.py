@@ -27,6 +27,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from . import assets as asset_resolver
 from . import intent as intent_classifier
+from . import semantic
 from .conclusion import LlmFn, compose
 from .evidence import gather_evidence, plan_sources
 from .quota import AnonQuota
@@ -52,6 +53,8 @@ class ChatTurnDeps:
     search_assets: Callable[[str, Optional[str], int], Awaitable[Dict[str, Any]]]
     # evidence payload -> {"headline","body","model"} (Tier-1; optional)
     llm_conclusion: Optional[LlmFn] = None
+    # (openai-style messages) -> assistant content str (Tier-2 semantic parse; optional)
+    semantic_parse: Optional[semantic.LlmChat] = None
 
 
 _FOLLOW_UPS_BY_MARKET = {
@@ -203,12 +206,32 @@ class ChatTurnService:
             response["follow_ups"] = list(_CLARIFY_SUGGESTIONS)
             return response
 
+        history = request.compact_history()
         resolution = await asset_resolver.resolve(
             message,
             request.context.model_dump(),
-            request.compact_history(),
+            history,
             self._deps.search_assets,
         )
+
+        # ---- Tier-2 semantic escalation (cost-aware: only when the cheap path
+        # fails, or a multi-asset comparison is detected). Handles compound,
+        # comparison and conversational queries the keyword router can't. ----
+        if self._should_escalate(message, resolution):
+            sem = await semantic.parse_semantic(message, history, self._deps.semantic_parse)
+            if sem:
+                resolution, intent, conversational = self._apply_semantic(sem, intent)
+                if conversational is not None:
+                    response = self._base_response("conversational", intent, quota_payload)
+                    response["conclusion"] = {
+                        "mode": "llm",
+                        "headline": "",
+                        "body_markdown": conversational,
+                        "model": "chatgpt",
+                        "generated_at": None,
+                    }
+                    response["follow_ups"] = list(_CLARIFY_SUGGESTIONS)
+                    return response
 
         if resolution["kind"] == "clarify":
             response = self._base_response("clarify", intent, quota_payload)
@@ -249,6 +272,10 @@ class ChatTurnService:
                 "reset_at": reset_at,
             }
 
+        # ---- Comparison turn (Tier-2): fan out per asset, LLM compares ----
+        if resolution["kind"] == "compare":
+            return await self._compare_turn(message, intent, resolution["assets"], quota_payload)
+
         asset = resolution.get("asset") if resolution["kind"] == "asset" else None
 
         # ---- Evidence fan-out ----
@@ -267,4 +294,68 @@ class ChatTurnService:
         response["evidence"] = [b.to_dict() for b in blocks]
         response["follow_ups"] = _follow_ups(asset, intent)
         response["actions"] = _actions(asset, sources)
+        return response
+
+    # ── Tier-2 helpers ────────────────────────────────────────────────────
+    def _should_escalate(self, message: str, resolution: Dict[str, Any]) -> bool:
+        if not (semantic.tier2_enabled() and self._deps.semantic_parse is not None):
+            return False
+        # Comparison: two or more distinct tickers in one message.
+        if len(asset_resolver.extract_ticker_candidates(message)) >= 2:
+            return True
+        # The cheap path gave up, but the message has real content → let the
+        # LLM try (conversational / company-name / compound intent).
+        if resolution["kind"] == "clarify" and len(message.split()) >= 2:
+            return True
+        return False
+
+    def _apply_semantic(self, sem: Dict[str, Any], intent: Dict[str, Any]):
+        """Map a semantic-parse result onto (resolution, intent, conversational_reply)."""
+        kind = sem["kind"]
+        topics = sem.get("topics") or intent.get("topics") or ["overview"]
+        if kind == "conversational" and sem.get("reply"):
+            return {"kind": "clarify"}, intent, sem["reply"]
+        if kind == "compare" and len(sem.get("assets") or []) >= 2:
+            intent = {**intent, "type": "compare", "topics": topics}
+            return {"kind": "compare", "assets": sem["assets"][:2]}, intent, None
+        if kind == "asset" and sem.get("assets"):
+            intent = {**intent, "topics": topics}
+            return {"kind": "asset", "asset": sem["assets"][0]}, intent, None
+        if kind == "macro":
+            intent = {**intent, "type": "macro_overview", "topics": topics}
+            return {"kind": "macro"}, intent, None
+        return {"kind": "clarify"}, intent, None
+
+    async def _compare_turn(
+        self,
+        message: str,
+        intent: Dict[str, Any],
+        assets: List[Dict[str, str]],
+        quota_payload: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        all_blocks = []
+        for asset in assets:
+            sources = plan_sources(asset.get("market"), ["price", "news", "social"])
+            if asset.get("symbol", "").upper() != "BTC" and "whale" in sources:
+                sources = [s for s in sources if s != "whale"]
+            blocks = await gather_evidence(sources, self._fetchers(asset), _module_routes(asset))
+            symbol = asset.get("symbol", "?")
+            for block in blocks:
+                # Namespace ids + labels so two assets' cards stay distinct.
+                block.id = f"{symbol}:{block.id}"
+                block.source = {**block.source, "label": f"{symbol} · {block.source.get('label', '')}"}
+            all_blocks.extend(blocks)
+
+        pseudo_asset = {"name": " vs ".join(a.get("symbol", "?") for a in assets), "symbol": "", "market": ""}
+        conclusion = await compose(message, intent, pseudo_asset, all_blocks, self._deps.llm_conclusion)
+
+        response = self._base_response("answer", intent, quota_payload)
+        response["asset"] = None
+        response["conclusion"] = conclusion
+        response["evidence"] = [b.to_dict() for b in all_blocks]
+        response["follow_ups"] = [
+            f"How is {assets[0].get('symbol')} doing on its own?",
+            f"What's the latest news on {assets[1].get('symbol')}?",
+        ]
+        response["actions"] = []
         return response

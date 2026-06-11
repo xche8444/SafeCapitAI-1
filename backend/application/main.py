@@ -1005,6 +1005,17 @@ async def _chat_turn_search_assets(query: str, market: Optional[str], limit: int
     )
 
 
+async def _chat_turn_semantic_parse(messages: list) -> Optional[str]:
+    """Tier-2 semantic parse via ChatGPT — low temperature, JSON-only output."""
+    result = await chatgpt_client.chat_with_context(
+        messages=messages,
+        model=os.getenv("CHAT_TIER2_MODEL", "gpt-3.5-turbo"),
+        max_tokens=400,
+        temperature=0.1,
+    )
+    return result.get("content") if result.get("success") else None
+
+
 chat_turn_service = ChatTurnService(
     ChatTurnDeps(
         fetch_price=_chat_turn_fetch_price,
@@ -1015,6 +1026,7 @@ chat_turn_service = ChatTurnService(
         fetch_shake_summary=_chat_turn_fetch_shake,
         search_assets=_chat_turn_search_assets,
         llm_conclusion=deepseek_client.generate_chat_conclusion,
+        semantic_parse=_chat_turn_semantic_parse,
     ),
     AnonQuota(),
 )

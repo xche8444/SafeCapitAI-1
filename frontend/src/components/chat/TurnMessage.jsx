@@ -139,6 +139,32 @@ export default function TurnMessage({ message, onChoose, onFollowUp, onRetryBloc
 
   if (turn.kind === 'limit_reached') return <LoginWallCard quota={turn.quota} />;
 
+  if (turn.kind === 'conversational') {
+    const reply = turn.conclusion?.body_markdown || '';
+    return (
+      <div className="space-y-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm leading-relaxed text-slate-200">
+          {reply}
+        </div>
+        {turn.follow_ups?.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {turn.follow_ups.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={sending}
+                onClick={() => onFollowUp(prompt)}
+                className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-cyan-200 disabled:opacity-50"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (turn.kind === 'clarify') {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">

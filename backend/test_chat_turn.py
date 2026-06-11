@@ -389,6 +389,92 @@ def test_llm_failure_degrades_to_template(monkeypatch):
     assert result["conclusion"]["mode"] == "template"  # silent degradation
 
 
+# ---------------------------------------------------------------------------
+# Tier-2 semantic parsing
+# ---------------------------------------------------------------------------
+
+def _semantic_returning(payload_json):
+    async def fake(messages):
+        return payload_json
+    return fake
+
+
+def test_tier2_not_called_on_cheap_path(monkeypatch):
+    # "how is bitcoin" resolves deterministically → semantic parser must NOT run.
+    monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
+    calls = []
+
+    async def spy(messages):
+        calls.append(1)
+        return "{}"
+
+    service = ChatTurnService(make_deps(semantic_parse=spy))
+    result = answer(service, "how is bitcoin doing today")
+    assert result["kind"] == "answer"
+    assert result["asset"]["symbol"] == "BTC"
+    assert not calls  # cheap path, no LLM parse spent
+
+
+def test_tier2_conversational(monkeypatch):
+    monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
+
+    async def empty_search(q, m, l):
+        return {"results": []}
+
+    sem = _semantic_returning('{"kind":"conversational","assets":[],"topics":[],"reply":"I can analyze any asset — try asking about Bitcoin or Apple."}')
+    service = ChatTurnService(make_deps(search_assets=empty_search, semantic_parse=sem))
+    result = answer(service, "can you actually chat with me about stuff")
+    assert result["kind"] == "conversational"
+    assert "analyze any asset" in result["conclusion"]["body_markdown"]
+
+
+def test_tier2_comparison(monkeypatch):
+    monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
+    sem = _semantic_returning(
+        '{"kind":"compare","assets":[{"symbol":"BTC","market":"crypto","name":"Bitcoin"},'
+        '{"symbol":"ETH","market":"crypto","name":"Ethereum"}],"topics":["price","news"],"reply":""}'
+    )
+    service = ChatTurnService(make_deps(semantic_parse=sem))
+    result = answer(service, "compare BTC and ETH for me")
+    assert result["kind"] == "answer"
+    assert result["asset"] is None
+    ids = {b["id"] for b in result["evidence"]}
+    # namespaced per asset
+    assert any(i.startswith("BTC:") for i in ids)
+    assert any(i.startswith("ETH:") for i in ids)
+
+
+def test_tier2_recovers_asset_cheap_path_missed(monkeypatch):
+    monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
+
+    async def empty_search(q, m, l):
+        return {"results": []}
+
+    sem = _semantic_returning('{"kind":"asset","assets":[{"symbol":"AAPL","market":"stock","name":"Apple Inc"}],"topics":[],"reply":""}')
+    service = ChatTurnService(make_deps(search_assets=empty_search, semantic_parse=sem))
+    # A phrasing the keyword router would miss.
+    result = answer(service, "the iphone maker, how risky is it lately")
+    assert result["kind"] == "answer"
+    assert result["asset"]["symbol"] == "AAPL"
+
+
+def test_tier2_disabled_by_default():
+    # Flag off → escalation never happens even with clarify.
+    async def empty_search(q, m, l):
+        return {"results": []}
+
+    calls = []
+
+    async def spy(messages):
+        calls.append(1)
+        return "{}"
+
+    service = ChatTurnService(make_deps(search_assets=empty_search, semantic_parse=spy))
+    result = answer(service, "tell me something interesting please")
+    assert result["kind"] == "clarify"
+    assert not calls
+
+
 def test_llm_skipped_when_flag_off(monkeypatch):
     monkeypatch.delenv("CHAT_TIER1_LLM", raising=False)
     calls = []
