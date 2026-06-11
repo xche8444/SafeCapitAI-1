@@ -620,12 +620,20 @@ class MarketDataProviderService:
         change_period_percent = (change_period / close_first * 100) if close_first > 0 else 0
         macd_data = self._calculate_macd(closes)
 
+        # Series for the chat right-rail price chart / sparkline.
+        series = [
+            {"t": point.get("timestamp"), "c": round(float(point["close"]), 4)}
+            for point in window
+            if point.get("close") is not None
+        ]
+
         return {
             "success": True,
             "ticker": ticker,
             "market": market,
             "provider": historical_data.get("provider"),
             "current_price": round(close_now, 2),
+            "series": series,
             "high_24h": round(float(latest["high"]), 2) if latest.get("high") is not None else None,
             "low_24h": round(float(latest["low"]), 2) if latest.get("low") is not None else None,
             "volume_24h": round(float(latest["volume"]), 2) if latest.get("volume") is not None else None,

@@ -120,10 +120,13 @@ def _trim_payload(source_id: str, raw: Optional[Dict[str, Any]]) -> Optional[Dic
             "ticker", "symbol", "market", "price", "current_price", "last_price",
             "change_24h", "change_24h_percent", "percent_change", "high_24h",
             "low_24h", "volume", "rsi", "sma", "ema", "macd", "n_day_change",
-            "days", "history", "closes", "timestamps",
+            "days", "history", "closes", "timestamps", "series",
         ):
             if key in data:
-                keep[key] = _cap_list(data[key], 30)
+                keep[key] = _cap_list(data[key], 60)
+        # indicators is nested in the market-summary payload
+        if isinstance(data.get("indicators"), dict):
+            keep["rsi"] = keep.get("rsi") or data["indicators"].get("rsi")
         return keep or data
     if source_id in ("news", "social", "government"):
         # Sentiment lives nested under summary.{asset_sentiment|general_*}.

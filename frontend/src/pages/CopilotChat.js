@@ -5,7 +5,7 @@ import { apiService } from '../services/api';
 import useChatSession from '../hooks/useChatSession';
 import HeroState from '../components/chat/HeroState';
 import TurnMessage from '../components/chat/TurnMessage';
-import { relativeTime } from '../components/chat/EvidenceCard';
+import PriceChart from '../components/chat/PriceChart';
 
 /* ──────────────────────────────────────────────────────────────────────────
    Market Copilot — the unified AI chat page (routes "/", "/chat").
@@ -56,57 +56,16 @@ function ContextRail({ onNewChat, hasMessages }) {
 }
 
 function EvidenceRail({ activeAsset, livePrice, latestTurn }) {
-  const evidence = latestTurn?.evidence || [];
-  const price = livePrice?.data?.price ?? livePrice?.data?.current_price ?? livePrice?.data?.last_price;
-  const change = livePrice?.data?.change_24h_percent ?? livePrice?.data?.percent_change ?? livePrice?.data?.change_24h;
-  const changeNum = typeof change === 'string' ? parseFloat(change) : change;
+  if (!activeAsset?.symbol) return <aside className="hidden xl:block" />;
+  // Prefer the live 30s-poll data; fall back to the latest turn's price block.
+  const priceBlock = (latestTurn?.evidence || []).find(
+    (b) => b.type === 'price_tape' || b.id === 'price' || String(b.id).endsWith(':price')
+  );
+  const data = livePrice?.data || priceBlock?.data || null;
+  const asOf = livePrice?.asOf || priceBlock?.as_of || null;
   return (
     <aside className="sticky top-24 hidden h-fit w-full flex-col gap-4 xl:flex">
-      {activeAsset && (
-        <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[0.04] p-4">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Watching</div>
-          <div className="mt-2 text-lg font-semibold text-white">{activeAsset.symbol}</div>
-          <div className="text-xs text-slate-400">
-            {activeAsset.name} · <span className="capitalize">{activeAsset.market}</span>
-          </div>
-          {Number.isFinite(parseFloat(price)) && (
-            <div className="mt-3 flex items-baseline gap-2 tabular-nums">
-              <span className="text-xl font-semibold text-white">
-                ${parseFloat(price).toLocaleString('en-US', { maximumFractionDigits: 2 })}
-              </span>
-              {Number.isFinite(changeNum) && (
-                <span className={`text-xs font-medium ${changeNum > 0 ? 'text-emerald-400' : changeNum < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
-                  {changeNum > 0 ? '+' : ''}
-                  {changeNum.toFixed(2)}%
-                </span>
-              )}
-            </div>
-          )}
-          {livePrice?.asOf && (
-            <div className="mt-1 text-[11px] text-slate-500" title={livePrice.asOf}>
-              live · {relativeTime(livePrice.asOf)} · refreshes 30s
-            </div>
-          )}
-        </div>
-      )}
-      {evidence.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Source health</div>
-          <ul className="mt-3 space-y-1.5">
-            {evidence.map((block) => (
-              <li key={block.id} className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">{block.source?.label || block.id}</span>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    block.status === 'ok' ? 'bg-emerald-400' : block.status === 'empty' ? 'bg-slate-500' : 'bg-rose-400'
-                  }`}
-                  title={block.status}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <PriceChart asset={activeAsset} data={data} asOf={asOf} />
     </aside>
   );
 }
