@@ -111,7 +111,7 @@ def test_intent_classification(message, expected_type, expected_topic):
         ("forex", ["overview"], ["price", "government", "shake"], ["whale", "social"]),
         ("futures", ["overview"], ["price", "news", "government", "shake"], ["whale"]),
         (None, ["overview"], ["news", "social", "government", "shake"], ["price", "whale"]),
-        ("stock", ["news"], ["price", "news"], ["social", "whale"]),
+        ("stock", ["news"], ["news"], ["price", "social", "whale"]),
     ],
 )
 def test_plan_sources(market, topics, expected, unexpected):
@@ -386,20 +386,21 @@ def _semantic_returning(payload_json):
     return fake
 
 
-def test_tier2_not_called_on_cheap_path(monkeypatch):
-    # "how is bitcoin" resolves deterministically → semantic parser must NOT run.
+def test_tier2_parses_every_query_with_fallback(monkeypatch):
+    # Pure-LLM mode: the parser runs for EVERY query. If it returns junk, the
+    # turn still resolves via the deterministic fallback (no crash).
     monkeypatch.setenv("CHAT_TIER2_PARSE", "true")
     calls = []
 
     async def spy(messages):
         calls.append(1)
-        return "{}"
+        return "{}"  # invalid kind → parse returns None → deterministic fallback
 
     service = ChatTurnService(make_deps(semantic_parse=spy))
     result = answer(service, "how is bitcoin doing today")
+    assert calls  # LLM parse IS attempted for every query now
     assert result["kind"] == "answer"
-    assert result["asset"]["symbol"] == "BTC"
-    assert not calls  # cheap path, no LLM parse spent
+    assert result["asset"]["symbol"] == "BTC"  # fell back to deterministic resolve
 
 
 def test_tier2_conversational(monkeypatch):

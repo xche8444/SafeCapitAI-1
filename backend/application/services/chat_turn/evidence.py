@@ -84,6 +84,8 @@ def plan_sources(market: Optional[str], topics: List[str]) -> List[str]:
     elif "overview" in topics:
         base = list(_FANOUT_MATRIX.get(market, ["price", "news", "shake"]))
     else:
+        # Topics are taken literally so the cards follow the (LLM-parsed)
+        # intent — a social-only question yields only the social card.
         base = []
         for topic in topics:
             for source in _TOPIC_SOURCES.get(topic, []):
@@ -91,9 +93,6 @@ def plan_sources(market: Optional[str], topics: List[str]) -> List[str]:
                     base.append(source)
         if not base:
             base = list(_FANOUT_MATRIX.get(market, ["price"]))
-        # A specific question still deserves the price anchor when an asset is set.
-        if market and "price" not in base:
-            base.insert(0, "price")
     # whale only exists for BTC
     return base
 

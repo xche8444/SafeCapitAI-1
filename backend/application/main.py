@@ -1009,7 +1009,7 @@ async def _chat_turn_semantic_parse(messages: list) -> Optional[str]:
     """Tier-2 semantic parse via ChatGPT — low temperature, JSON-only output."""
     result = await chatgpt_client.chat_with_context(
         messages=messages,
-        model=os.getenv("CHAT_TIER2_MODEL", "gpt-3.5-turbo"),
+        model=os.getenv("CHAT_TIER2_MODEL", "gpt-4o-mini"),
         max_tokens=400,
         temperature=0.1,
     )

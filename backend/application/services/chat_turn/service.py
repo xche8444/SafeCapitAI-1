@@ -292,20 +292,10 @@ class ChatTurnService:
 
     # ── Tier-2 helpers ────────────────────────────────────────────────────
     def _should_escalate(self, message: str, resolution: Dict[str, Any]) -> bool:
-        if not (semantic.tier2_enabled() and self._deps.semantic_parse is not None):
-            return False
-        # Comparison: two or more distinct tickers, OR an explicit comparison
-        # cue ("compare X and Y", "BTC vs ETH") — the deterministic path would
-        # otherwise resolve only the first asset and fake a comparison.
-        if len(asset_resolver.extract_ticker_candidates(message)) >= 2:
-            return True
-        if asset_resolver.has_comparison_cue(message):
-            return True
-        # The cheap path gave up, but the message has real content → let the
-        # LLM try (conversational / company-name / compound intent).
-        if resolution["kind"] == "clarify" and len(message.split()) >= 2:
-            return True
-        return False
+        # Pure-LLM mode: every non-trivial query is parsed by the LLM so the
+        # cards follow the semantic intent. The deterministic resolve still
+        # runs first and serves as the fallback when the LLM call fails.
+        return semantic.tier2_enabled() and self._deps.semantic_parse is not None
 
     def _apply_semantic(self, sem: Dict[str, Any], intent: Dict[str, Any]):
         """Map a semantic-parse result onto (resolution, intent, conversational_reply)."""
