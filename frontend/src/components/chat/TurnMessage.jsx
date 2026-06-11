@@ -1,21 +1,39 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import EvidenceCard, { EvidenceSkeleton } from './EvidenceCard';
+import EvidenceCard from './EvidenceCard';
 
 /* ──────────────────────────────────────────────────────────────────────────
    One assistant turn: conclusion card + evidence grid + follow-ups + actions.
    Also renders disambiguation, clarify, limit_reached and failure states.
    ────────────────────────────────────────────────────────────────────────── */
 
-const PENDING_SOURCES = ['Price', 'News sentiment', 'Social sentiment', 'Market shake'];
-
 export function PendingTurn() {
   return (
-    <div className="space-y-2">
-      {PENDING_SOURCES.map((label) => (
-        <EvidenceSkeleton key={label} label={label} />
-      ))}
-    </div>
+    <>
+      <style>{`
+        @keyframes copilotDot { 0%,80%,100% { transform: scaleY(0.4); opacity:.4 } 40% { transform: scaleY(1); opacity:1 } }
+        @keyframes copilotSweep { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+        .copilot-bar { width:3px; height:16px; border-radius:2px; background:#22d3ee; transform-origin:center;
+          animation: copilotDot 1.1s ease-in-out infinite; }
+        .copilot-think-text {
+          background: linear-gradient(90deg, #64748b 0%, #e2e8f0 50%, #64748b 100%);
+          background-size: 200% auto; -webkit-background-clip:text; background-clip:text;
+          color: transparent; animation: copilotSweep 2.2s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .copilot-bar, .copilot-think-text { animation: none; }
+        }
+      `}</style>
+      <div className="inline-flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <span className="flex items-end gap-1" aria-hidden="true">
+          <span className="copilot-bar" style={{ animationDelay: '0s' }} />
+          <span className="copilot-bar" style={{ animationDelay: '0.15s' }} />
+          <span className="copilot-bar" style={{ animationDelay: '0.3s' }} />
+          <span className="copilot-bar" style={{ animationDelay: '0.45s' }} />
+        </span>
+        <span className="copilot-think-text text-sm font-medium">Analyzing the market…</span>
+      </div>
+    </>
   );
 }
 
