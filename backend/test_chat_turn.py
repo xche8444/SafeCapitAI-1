@@ -322,59 +322,24 @@ def test_follow_up_carries_active_asset():
 # anonymous quota integration
 # ---------------------------------------------------------------------------
 
-def test_anonymous_three_turns_then_wall():
-    service = ChatTurnService(make_deps(), AnonQuota(limit=3))
-    for i in range(3):
-        result = answer(service, "how is bitcoin?", authenticated=False, anon_id="cookie-1")
-        assert result["kind"] == "answer"
-        assert result["quota"]["remaining"] == 2 - i
-    walled = answer(service, "how is bitcoin?", authenticated=False, anon_id="cookie-1")
-    assert walled["kind"] == "limit_reached"
-    assert walled["quota"]["remaining"] == 0
-    assert walled["evidence"] == []  # zero upstream calls after the wall
-    # different visitor unaffected
-    fresh = answer(service, "how is bitcoin?", authenticated=False, anon_id="cookie-2")
-    assert fresh["kind"] == "answer"
+def test_anonymous_walled_on_first_message():
+    # New model: chat is sign-in only. Anonymous → login wall immediately,
+    # zero upstream calls, even on the very first message.
+    no_call = lambda *a, **k: (_ for _ in ()).throw(AssertionError("no upstream for anon"))
 
+    async def boom_price(t, m):
+        raise AssertionError("no upstream for anon")
 
-def test_clarify_and_disambiguation_do_not_consume_quota():
-    async def empty_search(query, market, limit):
-        return {"results": []}
-
-    quota = AnonQuota(limit=3)
-    service = ChatTurnService(make_deps(search_assets=empty_search), quota)
-    # Gibberish (clarify) — free, repeated well past the limit.
-    for _ in range(5):
-        result = answer(service, "hello there friend", authenticated=False, anon_id="c-free")
-        assert result["kind"] == "clarify"
-    assert quota.peek("c-free")[0] == 3  # untouched
-
-    async def multi_search(query, market, limit):
-        return {
-            "results": [
-                {"symbol": "GOLD", "name": "Barrick Gold", "category": "stocks"},
-                {"symbol": "XAU/USD", "name": "Gold Spot", "category": "futures"},
-            ]
-        }
-
-    service2 = ChatTurnService(make_deps(search_assets=multi_search), quota)
-    result = answer(service2, "what about GLD?", authenticated=False, anon_id="c-free")
-    assert result["kind"] == "disambiguation"
-    assert quota.peek("c-free")[0] == 3  # still untouched
-    # The actual answer turn (after choosing) is the one that charges.
-    result = answer(
-        service2,
-        "what about GLD?",
-        authenticated=False,
-        anon_id="c-free",
-        context={"selected_choice": {"symbol": "XAU/USD", "market": "futures", "name": "Gold Spot"}},
-    )
-    assert result["kind"] == "answer"
-    assert quota.peek("c-free")[0] == 2
+    service = ChatTurnService(make_deps(fetch_price=boom_price))
+    for msg in ["how is bitcoin?", "hi", "compare BTC and ETH"]:
+        result = answer(service, msg, authenticated=False)
+        assert result["kind"] == "limit_reached"
+        assert result["evidence"] == []
+        assert result["quota"]["authenticated"] is False
 
 
 def test_authenticated_unlimited():
-    service = ChatTurnService(make_deps(), AnonQuota(limit=1))
+    service = ChatTurnService(make_deps())
     for _ in range(5):
         result = answer(service, "how is bitcoin?", authenticated=True)
         assert result["kind"] == "answer"

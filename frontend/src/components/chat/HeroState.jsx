@@ -52,11 +52,9 @@ export default function HeroState({ onPrompt, quota, isAuthenticated, sending })
         ))}
       </div>
 
-      {!isAuthenticated && typeof remaining === 'number' && (
+      {!isAuthenticated && (
         <p className="mt-6 text-xs text-slate-500">
-          {remaining > 0
-            ? `${remaining} free question${remaining === 1 ? '' : 's'} left — sign in for unlimited access.`
-            : 'Free preview used — sign in for unlimited questions.'}
+          Sign in to start — the copilot is free with an account (unlimited questions).
         </p>
       )}
 

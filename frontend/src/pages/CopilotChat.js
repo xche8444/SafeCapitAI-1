@@ -93,9 +93,9 @@ function Composer({ onSend, sending, disabled, quota, isAuthenticated }) {
         aria-label="Ask the Market Copilot"
       />
       <div className="absolute inset-y-0 right-2 flex items-center gap-2">
-        {!isAuthenticated && typeof quota?.remaining === 'number' && !disabled && (
-          <span className="hidden rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-500 sm:inline tabular-nums">
-            {quota.remaining} free left
+        {!isAuthenticated && !disabled && (
+          <span className="hidden rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-500 sm:inline">
+            sign in to chat
           </span>
         )}
         <button

@@ -142,15 +142,10 @@ class ChatTurnService:
         self._quota = quota or AnonQuota()
 
     def _quota_payload(self, authenticated: bool, anon_id: Optional[str]) -> Dict[str, Any]:
+        # New model: signed-in = unlimited; anonymous = 0 (login wall on first turn).
         if authenticated:
             return {"authenticated": True, "remaining": None, "limit": None, "reset_at": None}
-        remaining, reset_at = self._quota.peek(anon_id or "unknown")
-        return {
-            "authenticated": False,
-            "remaining": remaining,
-            "limit": self._quota.limit,
-            "reset_at": reset_at,
-        }
+        return {"authenticated": False, "remaining": 0, "limit": 0, "reset_at": None}
 
     def _base_response(self, kind: str, intent: Dict[str, Any], quota: Dict[str, Any]) -> Dict[str, Any]:
         return {
@@ -199,8 +194,20 @@ class ChatTurnService:
         intent = intent_classifier.classify(message)
         quota_payload = self._quota_payload(authenticated, anon_id)
 
-        # ---- Free turns: noise guard + resolution (clarify/disambiguation
-        # never consume the anonymous quota — only evidence turns do). ----
+        # ---- Auth gate: chat is a signed-in feature. Anonymous users hit the
+        # login wall on their very first message; signed-in users are unlimited. ----
+        if not authenticated:
+            response = self._base_response("limit_reached", intent, quota_payload)
+            response["conclusion"] = {
+                "mode": "template",
+                "headline": "Sign in to use the Market Copilot",
+                "body_markdown": "Create a free account or sign in to ask the copilot — unlimited questions, full evidence cards, live charts, and saved sessions.",
+                "model": None,
+                "generated_at": None,
+            }
+            return response
+
+        # ---- Free turns: noise guard + resolution. ----
         if intent_classifier.is_empty_or_noise(message):
             response = self._base_response("clarify", intent, quota_payload)
             response["follow_ups"] = list(_CLARIFY_SUGGESTIONS)
@@ -257,34 +264,7 @@ class ChatTurnService:
             response["choices"] = resolution["choices"]
             return response
 
-        # ---- Quota gate: charge only turns that produce evidence ----
-        if not authenticated:
-            allowed, remaining, reset_at = self._quota.check_and_increment(anon_id or "unknown")
-            if not allowed:
-                response = self._base_response(
-                    "limit_reached",
-                    intent,
-                    {
-                        "authenticated": False,
-                        "remaining": 0,
-                        "limit": self._quota.limit,
-                        "reset_at": reset_at,
-                    },
-                )
-                response["conclusion"] = {
-                    "mode": "template",
-                    "headline": "Free preview limit reached",
-                    "body_markdown": "Sign in to keep asking — unlimited questions, full evidence cards, and saved sessions.",
-                    "model": None,
-                    "generated_at": None,
-                }
-                return response
-            quota_payload = {
-                "authenticated": False,
-                "remaining": remaining,
-                "limit": self._quota.limit,
-                "reset_at": reset_at,
-            }
+        # (Signed-in users are unlimited — no per-turn quota.)
 
         # ---- Comparison turn (Tier-2): fan out per asset, LLM compares ----
         if resolution["kind"] == "compare":

@@ -1031,23 +1031,31 @@ chat_turn_service = ChatTurnService(
     AnonQuota(),
 )
 
-_CHAT_ANON_COOKIE = "scai_anon"
+def _chat_is_authenticated(http_request: Request) -> bool:
+    """True if the request carries a valid JWT — via the Authorization: Bearer
+    header (how the SPA sends it) or the access-token cookie. Non-raising."""
+    from jose import jwt as _jose_jwt
 
-
-def _resolve_chat_identity(http_request: Request) -> tuple[bool, Optional[str]]:
-    """(authenticated, anon_id). Cookie session wins; anonymous falls back to
-    the scai_anon cookie, then client IP (stable against cookie clearing)."""
+    token: Optional[str] = None
+    auth_header = http_request.headers.get("authorization") or http_request.headers.get("Authorization")
+    if auth_header and auth_header.lower().startswith("bearer "):
+        token = auth_header[7:].strip()
+    if not token:
+        try:
+            token = user_auth.get_access_token_from_request(http_request)
+        except Exception:
+            token = None
+    if not token:
+        return False
     try:
-        user = user_auth.get_current_user_from_cookie(http_request)
-        if user:
-            return True, None
+        _jose_jwt.decode(
+            token,
+            os.getenv("SECRET_KEY"),
+            algorithms=[os.getenv("ALGORITHM", "HS256")],
+        )
+        return True
     except Exception:
-        pass
-    anon_id = http_request.cookies.get(_CHAT_ANON_COOKIE)
-    if not anon_id:
-        # New visitor: mint the id here so counting and the cookie share one value.
-        anon_id = str(uuid.uuid4())
-    return False, anon_id
+        return False
 
 
 @app.post("/api/chat/turn", tags=["Chat AI Models"])
@@ -1057,17 +1065,8 @@ async def chat_turn(http_request: Request, http_response: Response, payload: Cha
     endpoint = "POST /api/chat/turn"
     log_request(logger, endpoint, {"message": payload.message[:80], "history": len(payload.conversation)})
     try:
-        authenticated, anon_id = _resolve_chat_identity(http_request)
-        result = await chat_turn_service.run_turn(payload, authenticated=authenticated, anon_id=anon_id)
-        if not authenticated and not http_request.cookies.get(_CHAT_ANON_COOKIE):
-            # Pin the same id used for quota counting (30 days).
-            http_response.set_cookie(
-                _CHAT_ANON_COOKIE,
-                anon_id,
-                max_age=30 * 24 * 3600,
-                httponly=True,
-                samesite="lax",
-            )
+        authenticated = _chat_is_authenticated(http_request)
+        result = await chat_turn_service.run_turn(payload, authenticated=authenticated, anon_id=None)
         log_response(
             logger,
             endpoint,

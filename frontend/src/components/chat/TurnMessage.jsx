@@ -88,14 +88,16 @@ function DisambiguationRow({ choices, originalPrompt, onChoose, disabled }) {
   );
 }
 
-function LoginWallCard({ quota }) {
+function LoginWallCard({ conclusion }) {
   const navigate = useNavigate();
   return (
     <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-500/[0.07] to-indigo-500/[0.05] p-6 text-center">
-      <h3 className="text-lg font-semibold text-white">Free preview limit reached</h3>
+      <h3 className="text-lg font-semibold text-white">
+        {conclusion?.headline || 'Sign in to use the Market Copilot'}
+      </h3>
       <p className="mx-auto mt-2 max-w-sm text-sm text-slate-400">
-        Sign in to keep asking — unlimited questions, full evidence cards, and saved sessions.
-        {quota?.reset_at && ' Free questions reset in 24h.'}
+        {conclusion?.body_markdown ||
+          'Create a free account or sign in to ask the copilot — unlimited questions, evidence cards, live charts, and saved sessions.'}
       </p>
       <div className="mt-4 flex justify-center gap-3">
         <button
@@ -137,7 +139,7 @@ export default function TurnMessage({ message, onChoose, onFollowUp, onRetryBloc
 
   const turn = message.turn || {};
 
-  if (turn.kind === 'limit_reached') return <LoginWallCard quota={turn.quota} />;
+  if (turn.kind === 'limit_reached') return <LoginWallCard conclusion={turn.conclusion} />;
 
   if (turn.kind === 'conversational') {
     const reply = turn.conclusion?.body_markdown || '';
