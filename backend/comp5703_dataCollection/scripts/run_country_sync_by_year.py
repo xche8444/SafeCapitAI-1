@@ -218,7 +218,7 @@ def run(
                 syms = syms[:limit]
                 log_step(
                     f"COUNTRY-{country}",
-                    f"[year {y}] limit {limit} after incremental filter",
+                    f"[year {y}] limit top {limit} by market cap after incremental filter",
                 )
 
             per_year_symbols[y] = syms

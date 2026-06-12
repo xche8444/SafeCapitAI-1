@@ -3,21 +3,21 @@ from __future__ import annotations
 from typing import Optional
 
 from comp5703_app.cache import cache
-from comp5703_app.repositories import mock_repository as repository
+from comp5703_app.repositories import json_repository as repository
 
 SHORT_TTL = 300
 MEDIUM_TTL = 900
 
 
 def _key(name: str, **kwargs: object) -> str:
-    parts = [name]
+    parts = [name, f"snapshot={repository.snapshot_version()}"]
     for key in sorted(kwargs):
         parts.append(f"{key}={kwargs[key]}")
     return "|".join(parts)
 
 
 def list_markets() -> list[dict]:
-    return cache.get_or_set("markets", MEDIUM_TTL, repository.list_markets)
+    return cache.get_or_set(_key("markets"), MEDIUM_TTL, repository.list_markets)
 
 
 def get_market_detail(*, market_id: str, year: int) -> Optional[dict]:
@@ -160,7 +160,7 @@ def get_company_balance_sheet(*, company_id: str, year: int) -> Optional[dict]:
 
 
 def get_filters() -> dict:
-    return cache.get_or_set("filters", MEDIUM_TTL, repository.get_filters)
+    return cache.get_or_set(_key("filters"), MEDIUM_TTL, repository.get_filters)
 
 
 def get_dashboard_overview(*, year: int) -> dict:

@@ -123,7 +123,7 @@ class DataSourceConnector:
 
         Returns:
             (DataFrame(country, region_code, symbol, short_name, long_name,
-                       exchange, quote_type, currency, market),
+                       exchange, quote_type, currency, market, market_cap),
              number of unique symbols collected)
         """
         country = country.replace("_", " ")
@@ -424,6 +424,19 @@ class DataSourceConnector:
         return added
 
     @staticmethod
+    def _extract_market_cap(item: dict) -> Optional[float]:
+        """Extract Yahoo screener market-cap value across observed key variants."""
+        for key in ("intradayMarketCap", "intradaymarketcap", "marketCap", "marketcap"):
+            value = item.get(key)
+            if value is None:
+                continue
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    @staticmethod
     def _finalize(
         rows: List[dict], country: str, region_code: str,
     ) -> pd.DataFrame:
@@ -446,13 +459,15 @@ class DataSourceConnector:
                 "quote_type": item.get("quoteType") or item.get("typeDisp"),
                 "currency": item.get("currency"),
                 "market": item.get("market"),
+                "market_cap": DataSourceConnector._extract_market_cap(item),
             })
 
         df = pd.DataFrame(records)
         if not df.empty:
+            df["market_cap"] = pd.to_numeric(df["market_cap"], errors="coerce")
             df = (
                 df.drop_duplicates(subset=["symbol"])
-                .sort_values(["symbol"])
+                .sort_values(["market_cap", "symbol"], ascending=[False, True], na_position="last")
                 .reset_index(drop=True)
             )
         return df

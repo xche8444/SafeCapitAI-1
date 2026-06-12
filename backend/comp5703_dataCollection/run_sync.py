@@ -38,6 +38,7 @@ else:
 
 # Import after path setup
 from comp5703_app.db.session import SessionLocal, init_db
+from comp5703_app.services.dashboard_snapshot import EUROPE_MARKETS, export_dashboard_snapshot
 from comp5703_dataCollection.dataCollectionService import DataCollectionService
 
 # Setup logging
@@ -129,6 +130,47 @@ def sync_country(service: DataCollectionService, country: str, limit: Optional[i
         return {"status": "failed", "error": str(exc)}
 
 
+def sync_dashboard_snapshot(service: DataCollectionService, args: argparse.Namespace) -> dict:
+    logger.info("=" * 60)
+    logger.info("Starting dashboard snapshot sync...")
+    logger.info("=" * 60)
+
+    results: list[dict] = []
+    if not args.skip_sync:
+        results.append(sync_country(service, "United States", limit=args.us_sync_limit))
+        for market_id in EUROPE_MARKETS:
+            country = market_id.replace("_", " ").title()
+            results.append(sync_country(service, country, limit=args.europe_country_limit))
+        results.append(sync_country(service, "Australia", limit=args.australia_sync_limit))
+
+    failed = [result for result in results if result.get("status") != "success"]
+    if failed:
+        logger.error("One or more country syncs failed; exporting snapshot from available database rows anyway.")
+
+    snapshot_result = export_dashboard_snapshot(
+        year=args.snapshot_year,
+        us_limit=args.us_limit,
+        europe_limit=args.europe_limit,
+        australia_limit=args.australia_limit,
+        europe_country_limit=args.europe_country_limit,
+        path=args.output,
+    )
+
+    logger.info("=" * 60)
+    logger.info("Dashboard snapshot exported")
+    logger.info("=" * 60)
+    logger.info("Snapshot path: %s", snapshot_result["path"])
+    logger.info("Companies in snapshot: %s", snapshot_result["companyCount"])
+    logger.info("Markets in snapshot: %s", snapshot_result["marketCount"])
+    logger.info("Targets: %s", snapshot_result["targets"])
+
+    return {
+        "status": "success" if not failed and snapshot_result.get("status") == "success" else "partial",
+        "syncResults": results,
+        "snapshot": snapshot_result,
+    }
+
+
 def _parse_year_list(raw_tokens: list[str]) -> list[int]:
     raw = " ".join(raw_tokens).replace(",", ",")
     try:
@@ -189,6 +231,26 @@ def main() -> int:
     country_parser.add_argument("country", help="Country name (e.g., 'United States', 'Japan')")
     country_parser.add_argument("--limit", type=int, default=None, help="Max number of companies to fetch (default: all)")
 
+    snapshot_parser = subparsers.add_parser(
+        "sync-dashboard-snapshot",
+        help="Sync US/Europe/Australia targets and export the dashboard JSON snapshot",
+    )
+    _add_common_args(snapshot_parser)
+    snapshot_parser.add_argument("--us-limit", type=int, default=50, help="United States companies to keep in JSON, default 50")
+    snapshot_parser.add_argument("--us-sync-limit", type=int, default=80, help="United States symbols to target before keeping 50, default 80")
+    snapshot_parser.add_argument("--europe-limit", type=int, default=50, help="European companies to keep in JSON, default 50")
+    snapshot_parser.add_argument(
+        "--europe-country-limit",
+        type=int,
+        default=15,
+        help="Symbols to target per European country before selecting top 50, default 15",
+    )
+    snapshot_parser.add_argument("--australia-limit", type=int, default=20, help="Australia companies to keep in JSON, default 20")
+    snapshot_parser.add_argument("--australia-sync-limit", type=int, default=30, help="Australia symbols to target before keeping 20, default 30")
+    snapshot_parser.add_argument("--snapshot-year", type=int, default=2026, help="Dashboard year stored in JSON, default 2026")
+    snapshot_parser.add_argument("--output", default=None, help="Optional output JSON path")
+    snapshot_parser.add_argument("--skip-sync", action="store_true", help="Only export JSON from existing database rows")
+
     args = parser.parse_args()
 
     if not args.command:
@@ -227,12 +289,14 @@ def main() -> int:
             result = asyncio.run(sync_all(service))
         elif args.command == "sync-country":
             result = sync_country(service, args.country, limit=args.limit)
+        elif args.command == "sync-dashboard-snapshot":
+            result = sync_dashboard_snapshot(service, args)
         else:
             parser.print_help()
             return 1
 
         db_session.close()
-        return 0 if result.get("status") == "success" else 1
+        return 0 if result.get("status") in {"success", "partial"} else 1
 
     except Exception as exc:
         print(f"\nError: {exc}\n", file=sys.stderr)

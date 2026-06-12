@@ -490,6 +490,18 @@ def _sector_lookup() -> dict[tuple[str, str], str]:
     return lookup
 
 
+def clear_metadata_cache() -> None:
+    """Clear reflected-table and derived lookup caches after sync creates new artifact tables."""
+    _artifact_countries.cache_clear()
+    _artifact_table.cache_clear()
+    _company_reference_table.cache_clear()
+    _company_year_table.cache_clear()
+    _line_item_table.cache_clear()
+    _company_name_lookup.cache_clear()
+    _cached_latest_rows.cache_clear()
+    _sector_lookup.cache_clear()
+
+
 def _resolve_sector_cached(market_id: str, company_name: str) -> str:
     return _sector_lookup().get((market_id, company_name), FINANCIAL_SECTOR)
 

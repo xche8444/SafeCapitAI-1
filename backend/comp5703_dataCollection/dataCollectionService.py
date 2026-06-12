@@ -18,6 +18,10 @@ from comp5703_dataCollection.utils.helpers import SyncProgress, log_error, log_s
 logger = logging.getLogger(__name__)
 
 
+def _country_slug(country: str) -> str:
+    return country.strip().lower().replace(" ", "_")
+
+
 def _error_category(error: Optional[str]) -> Optional[str]:
     if not error:
         return None
@@ -71,6 +75,46 @@ class DataCollectionService:
         self.transformer = FinancialTransformerService()
         self.mapping_engine = MappingEngine(mapping_rules_path)
         self.repository = FinancialRepository(db_session)
+
+    def _persist_m4_artifacts(self, financials: List[Financial]) -> Dict[str, int]:
+        """Build dashboard-ready M4 artifact rows from newly persisted source statements."""
+        from comp5703_app.m4_analysis.artifact_store import M4ArtifactStore
+        from comp5703_app.repositories import db_repository
+
+        store = M4ArtifactStore()
+        stats = {"created": 0, "updated": 0, "failed": 0}
+        seen: set[tuple[str, str, int]] = set()
+
+        for financial in financials:
+            key = (_country_slug(financial.country), financial.stock_code, int(financial.fiscal_year))
+            if key in seen:
+                continue
+            seen.add(key)
+
+            try:
+                result = store.persist_artifact(
+                    company=financial.stock_code,
+                    fiscal_year=int(financial.fiscal_year),
+                    country=key[0],
+                )
+            except Exception as exc:
+                stats["failed"] += 1
+                logger.warning(
+                    "Failed to persist M4 artifact for %s %s %s: %s",
+                    financial.country,
+                    financial.stock_code,
+                    financial.fiscal_year,
+                    exc,
+                )
+                continue
+
+            if result.get("created"):
+                stats["created"] += 1
+            else:
+                stats["updated"] += 1
+
+        db_repository.clear_metadata_cache()
+        return stats
     
     async def sync_all_data(self) -> Dict:
         """
@@ -158,6 +202,13 @@ class DataCollectionService:
             saved_filings = self.repository.save_batch_filings(all_financials, batch_size=self.db_batch_size)
             self.progress.update("data_saved", len(saved_filings))
             log_step("STEP7", f"Saved {len(saved_filings)} records to database")
+
+            log_step("STEP8", "Building M4 dashboard artifacts")
+            artifact_stats = self._persist_m4_artifacts(all_financials)
+            log_step(
+                "STEP8",
+                "Artifacts created={created}, updated={updated}, failed={failed}".format(**artifact_stats),
+            )
             
             self.progress.end()
             
@@ -177,7 +228,7 @@ class DataCollectionService:
             
             return {
                 "status": "success",
-                "summary": self.progress.get_summary(),
+                "summary": {**self.progress.get_summary(), "artifact_stats": artifact_stats},
             }
         
         except Exception as e:
@@ -240,7 +291,10 @@ class DataCollectionService:
             
             if limit:
                 symbols_list = symbols_list[:limit]
-                log_step(f"COUNTRY-{country}", f"Limited to {limit} companies (total available: {len(country_df)})")
+                log_step(
+                    f"COUNTRY-{country}",
+                    f"Limited to top {limit} companies by market cap (total available: {len(country_df)})",
+                )
 
             companies_targeted = len(symbols_list)
 
@@ -344,6 +398,8 @@ class DataCollectionService:
             saved = self.repository.save_batch_filings(all_financials, batch_size=self.db_batch_size)
             # Persist missing-status updates when save_batch has no pending commits.
             self.db.commit()
+
+            artifact_stats = self._persist_m4_artifacts(all_financials)
             
             self.progress.end()
             self.progress.update("data_saved", len(saved))
@@ -364,7 +420,7 @@ class DataCollectionService:
                 "status": "success",
                 "country": country,
                 "records_saved": len(saved),
-                "summary": self.progress.get_summary(),
+                "summary": {**self.progress.get_summary(), "artifact_stats": artifact_stats},
                 "sync_metrics": {
                     "total_symbols_discovered": total_symbols_discovered,
                     "skipped_existing": skipped_existing,

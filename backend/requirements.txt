@@ -45,5 +45,6 @@ scikit-learn
 xgboost
 joblib
 openai==1.54.0
-yfinance==0.2.32
+yfinance==1.2.0
 stripe==11.1.1
+celery
