@@ -77,6 +77,7 @@ const Navbar = () => {
     login: isRouteActive('/login'),
     signup: isRouteActive('/signup'),
     admin: isRouteActive('/admin'),
+    insights: isRouteActive('/insights'),
   };
 
   const intelligenceActive =
@@ -349,6 +350,9 @@ const Navbar = () => {
                   <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
                     Pricing
                   </NavButton>
+                  <NavButton active={navActiveState.insights} icon={FaBook} path="/insights">
+                    Insights
+                  </NavButton>
                 </>
               ) : (
                 <>
@@ -367,6 +371,9 @@ const Navbar = () => {
                   </NavButton>
                   <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
                     Pricing
+                  </NavButton>
+                  <NavButton active={navActiveState.insights} icon={FaBook} path="/insights">
+                    Insights
                   </NavButton>
                 </>
               )}
@@ -585,6 +592,14 @@ const Navbar = () => {
                       className={mobileButtonClass(navActiveState.portfolio)}
                     >
                       <FaBriefcase /> Portfolio Lab
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => closeAndRouteTo('/insights')}
+                      aria-current={navActiveState.insights ? 'page' : undefined}
+                      className={mobileButtonClass(navActiveState.insights)}
+                    >
+                      <FaBook /> Insights
                     </Button>
                   </div>
 

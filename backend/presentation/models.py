@@ -537,3 +537,66 @@ class CustomStressScenarioRequest(BaseModel):
 
 class CustomStressScenarioDeleteRequest(BaseModel):
     scenario_id: str
+
+
+# ============================================================================
+# Content / Articles models
+# ============================================================================
+
+class ArticleCreateRequest(BaseModel):
+    title: str
+    slug: Optional[str] = None
+    excerpt: Optional[str] = None
+    body_html: str
+    cover_image: Optional[str] = None
+    author_name: str = "SafeCapitAI Team"
+    meta_title: Optional[str] = None
+    meta_desc: Optional[str] = None
+    keywords: List[str] = Field(default_factory=list)
+    category: str = "general"
+    tags: List[str] = Field(default_factory=list)
+    status: str = "draft"
+    language: str = "en"
+
+
+class ArticleUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    slug: Optional[str] = None
+    excerpt: Optional[str] = None
+    body_html: Optional[str] = None
+    cover_image: Optional[str] = None
+    author_name: Optional[str] = None
+    meta_title: Optional[str] = None
+    meta_desc: Optional[str] = None
+    keywords: Optional[List[str]] = None
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    status: Optional[str] = None
+    language: Optional[str] = None
+
+
+class ArticleResponse(BaseModel):
+    article_id: int
+    slug: str
+    title: str
+    excerpt: Optional[str] = None
+    body_html: Optional[str] = None
+    cover_image: Optional[str] = None
+    author_name: str
+    meta_title: Optional[str] = None
+    meta_desc: Optional[str] = None
+    keywords: List[str] = Field(default_factory=list)
+    category: str
+    tags: List[str] = Field(default_factory=list)
+    status: str
+    published_at: Optional[str] = None
+    language: str = "en"
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class ArticleListResponse(BaseModel):
+    articles: List[ArticleResponse]
+    total: int
+    page: int
+    per_page: int

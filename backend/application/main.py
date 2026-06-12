@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 import asyncio
 import re
 from presentation import routes
+from presentation import blog_routes
 from psycopg2.extras import RealDictCursor
 import httpx
 from database.scripts import influencer_commission
@@ -2150,6 +2151,12 @@ async def get_preference_list(
 app.include_router(routes.router, prefix="/v1")
 # Compatibility mount for clients that call /api/v1/*
 app.include_router(routes.router, prefix="/api/v1")
+
+# Blog / Insights routes
+app.include_router(blog_routes.router, prefix="/v1")
+app.include_router(blog_routes.router, prefix="/api/v1")
+# Render routes (server-rendered HTML for SEO, proxied by Nginx)
+app.include_router(blog_routes.router)
 
 def _enrich_reddit_posts(posts: list) -> list:
     """Score each post with sentiment — runs in a thread pool (blocking NLP call)."""
