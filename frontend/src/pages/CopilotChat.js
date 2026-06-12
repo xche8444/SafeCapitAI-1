@@ -180,7 +180,7 @@ export default function CopilotChat() {
         const result = await apiService.getMarketSummaryWithIndicators(
           activeAsset.symbol.replace('/', ''),
           activeAsset.market === 'stocks' ? 'stock' : activeAsset.market,
-          12
+          90
         );
         if (cancelled || !result?.success) return;
         const data = result.data || result;
@@ -206,7 +206,7 @@ export default function CopilotChat() {
           const result = await apiService.getMarketSummaryWithIndicators(
             activeAsset.symbol.replace('/', ''),
             activeAsset.market === 'stocks' ? 'stock' : activeAsset.market,
-            12
+            90
           );
           if (result?.success && latestAnswer?.turn_id) {
             patchLatestPriceCard(latestAnswer.turn_id, result.data || result);

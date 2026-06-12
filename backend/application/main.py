@@ -775,7 +775,7 @@ async def correlation_summary(correlation_data: Dict[str, Any] = Body(...)):
 async def get_market_summary_with_technical_indicators(
     ticker: str = Query(..., description="Ticker symbol (e.g., BTC, AAPL, EUR/USD)"),
     market: str = Query(..., description="Market type: crypto, stock, forex, futures"),
-    days: int = Query(12, ge=5, le=30, description="Number of days for historical data (5-30)")
+    days: int = Query(12, ge=5, le=400, description="Number of days for historical data (5-400)")
 ):
     """
     Get market summary with technical indicators for the last N days
@@ -944,14 +944,14 @@ async def chat_with_ai(request: ChatMessagesRequest):
 async def _chat_turn_fetch_price(ticker: str, market: str) -> Dict[str, Any]:
     market_key = "stock" if market == "stocks" else market
     normalized_ticker = _normalize_market_summary_ticker(ticker, market_key)
-    cache_key = f"market_summary:{normalized_ticker}:{market_key}:12"
+    cache_key = f"market_summary:{normalized_ticker}:{market_key}:90"
     asset_type = _MARKET_TO_ASSET_TYPE.get(market_key, "default")
 
     async def _fetch():
         return await market_data_service.get_market_summary_with_indicators(
             ticker=normalized_ticker or ticker,
             market=market_key,
-            days=12,
+            days=90,
         )
 
     _register_refresh(cache_key, asset_type, _fetch)
