@@ -67,7 +67,7 @@ function AppShell() {
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
   const isMessageIntelPage = path === '/message-intel';
-  const isFragilityMonitorPage = path === '/analysis/fragility-monitor';
+  const isFragilityMonitorPage = path === '/analysis/balance-sheet' || path === '/analysis/fragility-monitor';
   const isFullBleedPage = isLandingChatPage || isAuthPage || isPortfolioNeoPage || isMessageIntelPage || isFragilityMonitorPage;
   
   // Logic to hide AI Chatbot button on certain pages
@@ -137,7 +137,8 @@ function AppShell() {
           <Route path="/ai-chat" element={<AIChatOllama />} />
           <Route path="/analysis/ticker" element={<TickerAnalyze />} />
           <Route path="/analysis/futures" element={<FuturesAnalyze />} />
-          <Route path="/analysis/fragility-monitor" element={<FragilityMonitorPage />} />
+          <Route path="/analysis/balance-sheet" element={<FragilityMonitorPage />} />
+          <Route path="/analysis/fragility-monitor" element={<Navigate to="/analysis/balance-sheet" replace />} />
           <Route path="/analysis/market-shake" element={<MarketShakePage />} />
           <Route
             path="/analysis/messages"

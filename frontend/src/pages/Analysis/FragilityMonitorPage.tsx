@@ -251,7 +251,7 @@ const DEFAULT_LANGUAGE_OPTIONS: LanguageOption[] = [
 
 const UI_COPY: Record<string, Record<string, string>> = {
   en: {
-    monitor: 'AI Fragility Monitor',
+    monitor: 'AI Balance Sheet',
     backendWarmup: 'Backend Warmup',
     startingServices: 'Starting Dashboard Services',
     preparingServices: 'Preparing dashboard services...',
@@ -361,7 +361,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: 'Retained earnings',
   },
   tr: {
-    monitor: 'AI Kırılganlık Monitörü',
+    monitor: 'AI Bilanço',
     backendWarmup: 'Backend Isınması',
     startingServices: 'Panel Servisleri Başlatılıyor',
     preparingServices: 'Panel servisleri hazırlanıyor...',
@@ -466,7 +466,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: 'Dağıtılmamış kârlar',
   },
   zh: {
-    monitor: 'AI 脆弱性监控',
+    monitor: 'AI 资产负债表',
     backendWarmup: '后端预热',
     startingServices: '正在启动仪表盘服务',
     preparingServices: '正在准备仪表盘服务...',
@@ -571,7 +571,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: '留存收益',
   },
   ar: {
-    monitor: 'مراقب الهشاشة بالذكاء الاصطناعي',
+    monitor: 'الميزانية العمومية بالذكاء الاصطناعي',
     tagline: 'واجهة أوامر لاكتشاف الشذوذ، واستعراض الدول، وتحليل هشاشة الشركات.',
     darkMode: 'وضع الطرفية الداكن',
     language: 'اللغة',
@@ -594,7 +594,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     selectCompany: 'اختر شركة',
   },
   ru: {
-    monitor: 'AI-монитор хрупкости',
+    monitor: 'AI-баланс',
     tagline: 'Командная панель для поиска аномалий, анализа стран и оценки хрупкости компаний.',
     darkMode: 'Темный терминальный режим',
     language: 'Язык',
@@ -617,7 +617,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     selectCompany: 'Выберите компанию',
   },
   de: {
-    monitor: 'AI-Fragilitätsmonitor',
+    monitor: 'AI-Bilanz',
     tagline: 'Kommandooberfläche für Anomalieerkennung, Länder-Drilldown und Fragilitätsanalyse.',
     darkMode: 'Dunkler Terminalmodus',
     language: 'Sprache',
@@ -640,7 +640,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     selectCompany: 'Unternehmen auswählen',
   },
   es: {
-    monitor: 'Monitor de Fragilidad con AI',
+    monitor: 'Balance Sheet con AI',
     tagline: 'Superficie de comando para descubrir anomalías, explorar países y razonar sobre fragilidad empresarial.',
     darkMode: 'Modo terminal oscuro',
     language: 'Idioma',
@@ -663,7 +663,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     selectCompany: 'Seleccione una empresa',
   },
   pt: {
-    monitor: 'Monitor de Fragilidade com AI',
+    monitor: 'Balanco Patrimonial com AI',
     tagline: 'Superfície de comando para descoberta de anomalias, análise por país e raciocínio por empresa.',
     darkMode: 'Modo terminal escuro',
     language: 'Idioma',
@@ -2273,7 +2273,7 @@ function App() {
       ? `${copy.startupStep} ${Math.min(status.completedSteps + (status.ready ? 0 : 1), status.totalSteps)} / ${status.totalSteps}`
       : `${copy.startupStep} 1 / 1`
     return (
-      <div className="grid min-h-screen place-items-center px-5">
+      <div className="grid min-h-screen place-items-center px-5 pt-24">
         <div className="w-full max-w-xl rounded-2xl border border-cyan-300/20 bg-slate-950/70 p-6 shadow-[0_18px_45px_rgba(4,20,35,0.55)]">
           <p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">{copy.backendWarmup}</p>
           <h2 className="mt-2 text-2xl font-semibold text-slate-100">{copy.startingServices}</h2>
@@ -2303,7 +2303,7 @@ function App() {
     <>
       <canvas ref={dustCanvasRef} className="pointer-events-none fixed inset-0 -z-10 opacity-70" aria-hidden="true" />
 
-      <div className="mx-auto w-[min(1500px,calc(100%-1.5rem))] py-5" dir={selectedLanguage === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="mx-auto w-[min(1500px,calc(100%-1.5rem))] pb-5 pt-24" dir={selectedLanguage === 'ar' ? 'rtl' : 'ltr'}>
         <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="mt-1 rounded-xl border border-cyan-300/30 bg-slate-950/70 p-2">
@@ -2320,7 +2320,7 @@ function App() {
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">{copy.monitor}</p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-5xl">Safeguard</h1>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-5xl">Balance Sheet</h1>
               <p className="mt-1 max-w-2xl text-sm text-slate-300">
                 {copy.tagline}
               </p>
@@ -2354,7 +2354,7 @@ function App() {
           </div>
         </header>
 
-        <section className="relative z-[90] grid gap-4 lg:grid-cols-[1.03fr_1.08fr]">
+        <section className="relative z-10 grid gap-4 lg:grid-cols-[1.03fr_1.08fr]">
           <Card className="border-cyan-300/20 bg-slate-950/40 backdrop-blur">
             <CardHeader>
               <p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">{copy.discover}</p>
@@ -2366,7 +2366,7 @@ function App() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div ref={heroSearchRef} className="relative z-[70] mb-3 isolate">
+              <div ref={heroSearchRef} className="relative z-20 mb-3 isolate">
                 <div className="flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/70 p-2 pl-4">
                   <Input
                     value={searchDraft}
@@ -2387,7 +2387,7 @@ function App() {
                   </Button>
                 </div>
                 {searchDropdownOpen === 'hero' && searchDraft.trim() && !hasPendingSearchDraft && (
-                  <div className="absolute left-0 right-0 top-[calc(100%+0.45rem)] z-[80] max-h-72 overflow-auto rounded-xl border border-cyan-300/20 bg-slate-950/95 p-1 shadow-xl">
+                  <div className="absolute left-0 right-0 top-[calc(100%+0.45rem)] z-30 max-h-72 overflow-auto rounded-xl border border-cyan-300/20 bg-slate-950/95 p-1 shadow-xl">
                     {isSearchLoading && (
                       <div className="px-3 py-2.5">
                         <ListProgressIndicator label={copy.refreshingList} progress={listProgress} compact />
@@ -2483,9 +2483,9 @@ function App() {
           </Card>
         </section>
 
-        <Card className="relative z-[40] mt-5 border-cyan-300/15 bg-slate-950/45 p-4">
+        <Card className="relative z-10 mt-5 border-cyan-300/15 bg-slate-950/45 p-4">
           <div className="grid gap-3 lg:grid-cols-[1.2fr_3fr]">
-            <div ref={filterSearchRef} className="relative z-[70] isolate">
+            <div ref={filterSearchRef} className="relative z-20 isolate">
               <div className="flex items-center gap-2">
                 <Input
                   value={searchDraft}
@@ -2506,7 +2506,7 @@ function App() {
                 </Button>
               </div>
               {searchDropdownOpen === 'filter' && searchDraft.trim() && !hasPendingSearchDraft && (
-                <div className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-[80] max-h-72 overflow-auto rounded-xl border border-cyan-300/20 bg-slate-950/95 p-1 shadow-xl">
+                <div className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 max-h-72 overflow-auto rounded-xl border border-cyan-300/20 bg-slate-950/95 p-1 shadow-xl">
                   {isSearchLoading && (
                     <div className="px-3 py-2.5">
                       <ListProgressIndicator label={copy.refreshingList} progress={listProgress} compact />
@@ -3026,7 +3026,7 @@ function App() {
         ref={drawerRef}
         dir={selectedLanguage === 'ar' ? 'rtl' : 'ltr'}
         className={cn(
-          'fixed right-0 top-0 z-[200] h-full w-full max-w-md overflow-auto border-l border-cyan-300/15 bg-slate-950/95 p-5 transition-transform duration-300 ease-out',
+          'fixed right-0 top-20 z-40 h-[calc(100%-5rem)] w-full max-w-md overflow-auto border-l border-cyan-300/15 bg-slate-950/95 p-5 transition-transform duration-300 ease-out',
           drawerOpen ? 'translate-x-0' : 'translate-x-full',
         )}
       >
