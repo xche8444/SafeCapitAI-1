@@ -126,11 +126,21 @@ def flatten_item(item: Dict[str, Any]) -> Dict[str, Any]:
     return flat
 
 
-def fetch_from_newsdata() -> List[Dict[str, Any]]:
+# Multi-asset query set for the legacy fallback ingester — no longer hardcoded
+# to "crypto" so stocks/forex/futures get covered too.
+LEGACY_QUERIES = [
+    "stock market OR earnings OR Federal Reserve",
+    "crypto OR bitcoin OR ethereum OR blockchain",
+    "forex OR currency OR exchange rate OR central bank",
+    "commodities OR gold OR oil OR futures",
+]
+
+
+def fetch_from_newsdata(query: str = "stock market OR crypto OR forex") -> List[Dict[str, Any]]:
     try:
         resp = requests.get(
-            "https://newsdata.io/api/1/news",
-            params={"apikey": NEWSDATA_API_KEY, "q": "crypto", "language": "en"},
+            "https://newsdata.io/api/1/latest",
+            params={"apikey": NEWSDATA_API_KEY, "q": query, "language": "en"},
             timeout=10
         )
         resp.raise_for_status()
@@ -140,11 +150,11 @@ def fetch_from_newsdata() -> List[Dict[str, Any]]:
         return []
 
 
-def fetch_from_newsapi() -> List[Dict[str, Any]]:
+def fetch_from_newsapi(query: str = "stock market OR crypto OR forex") -> List[Dict[str, Any]]:
     try:
         resp = requests.get(
             "https://newsapi.org/v2/everything",
-            params={"apiKey": NEWSAPI_API_KEY, "q": "crypto", "pageSize": 100, "sortBy": "publishedAt"},
+            params={"apiKey": NEWSAPI_API_KEY, "q": query, "pageSize": 100, "sortBy": "publishedAt"},
             timeout=10
         )
         resp.raise_for_status()
@@ -154,20 +164,20 @@ def fetch_from_newsapi() -> List[Dict[str, Any]]:
         return []
 
 
-def fetch_from_gnews() -> List[Dict[str, Any]]:
+def fetch_from_gnews(query: str = "stock market") -> List[Dict[str, Any]]:
     try:
-        articles = _gnews.get_news('crypto')
+        articles = _gnews.get_news(query)
         return [{"title": a['title'], "url": a['url'], "publishedAt": a.get('published date')} for a in articles]
     except Exception as e:
         logging.error(f"gnews fetch error: {e}")
         return []
 
 
-def fetch_from_mediastack() -> List[Dict[str, Any]]:
+def fetch_from_mediastack(query: str = "stock market,crypto,forex") -> List[Dict[str, Any]]:
     try:
         resp = requests.get(
             "http://api.mediastack.com/v1/news",
-            params={"access_key": MEDIASTACK_API_KEY, "keywords": "crypto", "languages": "en", "limit": 100},
+            params={"access_key": MEDIASTACK_API_KEY, "keywords": query, "languages": "en", "limit": 100},
             timeout=10
         )
         resp.raise_for_status()
