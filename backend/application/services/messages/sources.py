@@ -599,7 +599,24 @@ def _extract_with_fundus(_url: str) -> Optional[str]:
     return None
 
 
-def extract_article_text(url: str, timeout: int = 15) -> str:
+# Hard-paywall / anti-scrape domains: extraction always fails AND hangs the
+# worker (trafilatura.fetch_url uses a ~30s internal timeout). Skip them fast
+# so one bad domain can't starve the article-extraction queue (the nasdaq
+# scrape-storm that intermittently froze the event loop).
+_EXTRACT_BLOCKLIST_HOSTS = (
+    "nasdaq.com", "wsj.com", "barrons.com", "bloomberg.com", "ft.com",
+    "marketwatch.com", "investors.com", "economist.com",
+)
+
+
+def extract_article_text(url: str, timeout: int = 8) -> str:
+    try:
+        host = urlparse(url).netloc.lower()
+    except Exception:
+        host = ""
+    if any(blocked in host for blocked in _EXTRACT_BLOCKLIST_HOSTS):
+        return ""
+
     fundus_text = _extract_with_fundus(url)
     if fundus_text:
         return fundus_text
@@ -607,14 +624,20 @@ def extract_article_text(url: str, timeout: int = 15) -> str:
     if trafilatura is None:  # pragma: no cover
         return ""
 
+    # Download ourselves with a real, bounded timeout (trafilatura.fetch_url
+    # ignores the timeout arg), then extract from the HTML.
     try:
-        downloaded = trafilatura.fetch_url(url)
-        if not downloaded:
+        resp = requests.get(
+            url, timeout=timeout,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; SafeCapitAI/1.0)"},
+            verify=False,
+        )
+        if resp.status_code != 200 or not resp.text:
             return ""
-        extracted = trafilatura.extract(downloaded, include_comments=False, include_links=False)
+        extracted = trafilatura.extract(resp.text, include_comments=False, include_links=False)
         return extracted or ""
     except Exception as exc:  # pragma: no cover
-        logger.debug("Trafilatura extraction failed for %s: %s", url, exc)
+        logger.debug("Article extraction failed for %s: %s", url, exc)
         return ""
 
 
