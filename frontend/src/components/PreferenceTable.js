@@ -93,6 +93,8 @@ const PreferenceTable = ({
   openOnHover = true,
 }) => {
   const { user } = useAuth();
+  // Anonymous visitors share the demo 'guest' workspace (full functionality).
+  const workspaceUsername = user?.username || 'guest';
   const navigate = useNavigate();
   const isManaged = allowManage ?? assetsOverride === null;
 
@@ -115,14 +117,14 @@ const PreferenceTable = ({
       return;
     }
 
-    if (!user?.username) {
+    if (!workspaceUsername) {
       setAssetData([]);
       setLoading(false);
       return;
     }
 
     let cancelled = false;
-    const cacheKey = getWatchlistCacheKey(user.username);
+    const cacheKey = getWatchlistCacheKey(workspaceUsername);
 
     const hydrate = async () => {
       setLoading(true);
@@ -139,7 +141,7 @@ const PreferenceTable = ({
       }
 
       try {
-        const response = await apiService.getUserPreferenceAssets(user.username);
+        const response = await apiService.getUserPreferenceAssets(workspaceUsername);
         if (cancelled) return;
         const normalized = dedupeAssets(response.assets || []);
         setAssetData(normalized);
@@ -160,7 +162,7 @@ const PreferenceTable = ({
     return () => {
       cancelled = true;
     };
-  }, [assetsOverride, onAssetsChange, user?.username]);
+  }, [assetsOverride, onAssetsChange, workspaceUsername]);
 
   useEffect(() => {
     if (!isManaged) return;
@@ -296,8 +298,8 @@ const PreferenceTable = ({
   const syncAssetData = (nextAssets) => {
     const normalized = dedupeAssets(nextAssets);
     setAssetData(normalized);
-    if (user?.username && isManaged) {
-      localStorage.setItem(getWatchlistCacheKey(user.username), JSON.stringify(normalized));
+    if (workspaceUsername && isManaged) {
+      localStorage.setItem(getWatchlistCacheKey(workspaceUsername), JSON.stringify(normalized));
     }
     onAssetsChange?.(normalized);
   };
@@ -319,12 +321,12 @@ const PreferenceTable = ({
   };
 
   const handleAddAsset = async (asset) => {
-    if (!user?.username || !isManaged) return;
+    if (!workspaceUsername || !isManaged) return;
     const normalized = normalizeAsset(asset);
     const key = getAssetKey(normalized);
     setMutatingKey(key);
     try {
-      const response = await apiService.addWatchlistAsset(user.username, {
+      const response = await apiService.addWatchlistAsset(workspaceUsername, {
         ticker: normalized.ticker,
         category: normalized.category,
         name: normalized.name,
@@ -345,12 +347,12 @@ const PreferenceTable = ({
 
   const handleRemoveAsset = async (asset, event) => {
     event?.stopPropagation?.();
-    if (!user?.username || !isManaged) return;
+    if (!workspaceUsername || !isManaged) return;
     const normalized = normalizeAsset(asset);
     const key = getAssetKey(normalized);
     setMutatingKey(key);
     try {
-      await apiService.removeWatchlistAsset(user.username, {
+      await apiService.removeWatchlistAsset(workspaceUsername, {
         ticker: normalized.ticker,
         category: normalized.category,
         name: normalized.name,
@@ -380,13 +382,6 @@ const PreferenceTable = ({
     );
   }
 
-  if (!user && !Array.isArray(assetsOverride)) {
-    return (
-      <div className="flex min-h-[240px] flex-col items-center justify-center space-y-3">
-        <p className="text-sm text-muted-foreground">Please log in to manage your watchlist.</p>
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-0 flex-col gap-3">

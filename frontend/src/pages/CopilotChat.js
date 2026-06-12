@@ -15,7 +15,8 @@ import PriceChart from '../components/chat/PriceChart';
 
 const MODULE_SHORTCUTS = [
   { label: 'Dashboard', route: '/dashboard' },
-  { label: 'Message Intelligence', route: '/message-intel' },
+  // Message Intelligence temporarily hidden from the UI (route/code kept)
+  // { label: 'Message Intelligence', route: '/message-intel' },
   { label: 'Market Shake', route: '/analysis/market-shake' },
   { label: 'Government Macro', route: '/government' },
   { label: 'Portfolio', route: '/portfolio-neo' },
@@ -165,6 +166,17 @@ export default function CopilotChat() {
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, sending]);
+
+  // Consume a prompt handed off from the guided landing chat (sessionStorage,
+  // set by LandingChat_new before navigating here). Key is removed first so
+  // this fires at most once.
+  useEffect(() => {
+    if (authLoading) return;
+    const pending = window.sessionStorage.getItem('safecapitai:smart-pending-prompt');
+    if (!pending) return;
+    window.sessionStorage.removeItem('safecapitai:smart-pending-prompt');
+    submitMessage(pending);
+  }, [authLoading, submitMessage]);
 
   // Live price poll for the active asset — only while the tab is visible.
   useEffect(() => {

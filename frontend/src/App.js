@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { CryptoDataProvider } from './context/CryptoDataContext'; 
 import { ThemeProvider } from './components/theme-provider';
 import Navbar from './components/Navbar';
@@ -24,6 +24,7 @@ import MessagePipelinePage from './pages/Analysis/MessagePipelinePage';
 import CalendarPage from './pages/CalendarPage';
 import Userguide from './pages/Userguide';
 import CopilotChat from './pages/CopilotChat';
+import LandingChat_new from './pages/LandingChat_new';
 import PaymentSuccess from './pages/PaymentSuccess.jsx';
 import PaymentCancel from './pages/PaymentCancel.jsx';
 import AdminPanel from './pages/AdminPanel.jsx';
@@ -49,6 +50,25 @@ function LegacyMessagePipelineRedirect() {
   return <Navigate to="/admin/message-pipeline" replace />;
 }
 
+// Copilot split: logged-out visitors get the guided (rule-based) landing chat;
+// signed-in users get the smart Market Copilot.
+function CopilotGate() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    // Visible loading state — a bare dark div reads as a "black screen" if the
+    // session-restore request is slow.
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#05060a]">
+        <div className="flex items-center gap-3 text-sm text-slate-400">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-600 border-t-cyan-400" />
+          Loading workspace…
+        </div>
+      </div>
+    );
+  }
+  return user ? <CopilotChat /> : <LandingChat_new />;
+}
+
 function AppShell() {
   const location = useLocation();
   const path = location?.pathname || '/';
@@ -58,7 +78,7 @@ function AppShell() {
   path.startsWith('/faq') ||
   path.startsWith('/privacy-policy') ||
   path.startsWith('/contact');
-  const isLandingChatPage = path === '/' || path === '/chat';
+  const isLandingChatPage = path === '/' || path === '/chat' || path === '/landing-chat' || path === '/landing-chat-smart';
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
   const isMessageIntelPage = path === '/message-intel';
@@ -80,12 +100,12 @@ function AppShell() {
       <Navbar />
       <main className={`flex-1 ${isFullBleedPage ? 'p-0' : 'px-4 pt-32 pb-8'} ${isPortfolioNeoPage || isMessageIntelPage ? 'bg-[#07080a]' : ''}`}>
         <Routes>
-          {/* Market Copilot — the unified AI chat. Public; anonymous trial + login wall. */}
-          <Route path="/" element={<CopilotChat />} />
-          <Route path="/chat" element={<CopilotChat />} />
-          {/* Legacy chat routes → redirect to the unified page */}
-          <Route path="/landing-chat" element={<Navigate to="/" replace />} />
-          <Route path="/landing-chat-smart" element={<Navigate to="/" replace />} />
+          {/* Copilot — logged-out: guided landing chat; logged-in: smart Market Copilot */}
+          <Route path="/" element={<CopilotGate />} />
+          <Route path="/chat" element={<CopilotGate />} />
+          {/* Guided (rule-based) chat, always reachable at its legacy URL */}
+          <Route path="/landing-chat" element={<LandingChat_new />} />
+          <Route path="/landing-chat-smart" element={<Navigate to="/chat" replace />} />
           <Route path="/chat-next" element={<Navigate to="/" replace />} />
           {/* <Route path="/" element={<ComprehensiveTable isLandingPage={true} />} /> */}
           <Route path="/dashboard-table" element={<ComprehensiveTable />} />
@@ -93,30 +113,11 @@ function AppShell() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/checkout" element={<Checkout />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portfolio"
-            element={
-              <ProtectedRoute>
-                <PortfolioPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portfolio-neo"
-            element={
-              <ProtectedRoute>
-                <PortfolioNeoPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* Open to anonymous visitors — only the smart chat ("/", "/chat" when
+              logged in) and account/admin pages stay behind login. */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/portfolio" element={<PortfolioPage />} />
+          <Route path="/portfolio-neo" element={<PortfolioNeoPage />} />
           <Route
             path="/preferences"
             element={
@@ -155,12 +156,7 @@ function AppShell() {
           />
           <Route path="/market-shake" element={<MarketShakePage />} />
           <Route path="/government" element={<GovernmentPage />} />
-          <Route path="/calendar" element={
-            <ProtectedRoute>
-              <CalendarPage />
-            </ProtectedRoute>
-          }
-        />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/userguide" element={<Userguide />} />
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route path="/payment/cancel" element={<PaymentCancel />} />

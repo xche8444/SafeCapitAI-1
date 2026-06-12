@@ -518,6 +518,35 @@ class ApiService {
     return this.makeRequest(`/calendar/events?${params.toString()}`, { method: 'GET' }, '/v1');
   }
 
+  async chatLanding(messages) {
+    // Normalize messages to [{role, content}, ...]
+    const normalizedMessages = Array.isArray(messages)
+      ? messages
+          .filter((m) => m && typeof m.content === 'string')
+          .map((m) => ({
+            role: m.role || 'user',
+            content: m.content,
+          }))
+      : [{ role: 'user', content: String(messages || '') }];
+
+    const body = {
+      model: 'gpt-3.5-turbo',
+      messages: normalizedMessages,
+      max_tokens: 250,
+      temperature: 0.7,
+    };
+
+    // Scripted (rule-based) landing chat flow for logged-out visitors
+    return this.makeRequest(
+      '/ai/landing-chat',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      '/api'
+    );
+  }
+
 }
 
 

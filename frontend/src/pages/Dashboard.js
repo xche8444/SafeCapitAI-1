@@ -24,6 +24,8 @@ import { getApiBaseUrl, joinUrl } from '../services/apiBaseUrl';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
+  // Anonymous visitors share the demo 'guest' workspace (full functionality).
+  const workspaceUsername = user?.username || 'guest';
   const [activeTab, setActiveTab] = useState('user');
   const [userPreferredCoins, setUserPreferredCoins] = useState([]);
   const [selectedCoin, setSelectedCoin] = useState(null);
@@ -61,8 +63,8 @@ const Dashboard = () => {
     if (left.crypto_id && right.crypto_id) return left.crypto_id === right.crypto_id;
     return `${left.category || ''}:${left.ticker || ''}`.toLowerCase() === `${right.category || ''}:${right.ticker || ''}`.toLowerCase();
   }, []);
-  const watchlistCacheKey = user?.username ? `watchlist_assets:${user.username}` : null;
-  const selectedAssetCacheKey = user?.username ? `watchlist_selected:${user.username}` : null;
+  const watchlistCacheKey = workspaceUsername ? `watchlist_assets:${workspaceUsername}` : null;
+  const selectedAssetCacheKey = workspaceUsername ? `watchlist_selected:${workspaceUsername}` : null;
 
 
   // Helper functions for ticker data
@@ -151,7 +153,7 @@ const Dashboard = () => {
   }, [selectedAsset, getDateRange, transformToChartData, preferenceAssets]);
 
   useEffect(() => {
-    if (!user?.username) {
+    if (!workspaceUsername) {
       setPreferenceAssets([]);
       setSelectedAsset(null);
       return;
@@ -170,7 +172,7 @@ const Dashboard = () => {
       console.warn('Unable to hydrate dashboard watchlist cache:', error);
     }
 
-    apiService.getUserPreferenceAssets(user.username)
+    apiService.getUserPreferenceAssets(workspaceUsername)
       .then(response => {
         setPreferenceAssets(response.assets || []);
       })
@@ -178,19 +180,19 @@ const Dashboard = () => {
         console.error('Error fetching preference assets:', error);
         setPreferenceAssets([]);
       });
-  }, [selectedAssetCacheKey, user?.username, watchlistCacheKey]);
+  }, [selectedAssetCacheKey, workspaceUsername, watchlistCacheKey]);
 
   useEffect(() => {
-    if (!user?.username || !watchlistCacheKey) return;
+    if (!workspaceUsername || !watchlistCacheKey) return;
     try {
       localStorage.setItem(watchlistCacheKey, JSON.stringify(preferenceAssets || []));
     } catch (error) {
       console.warn('Unable to persist watchlist cache:', error);
     }
-  }, [preferenceAssets, user?.username, watchlistCacheKey]);
+  }, [preferenceAssets, workspaceUsername, watchlistCacheKey]);
 
   useEffect(() => {
-    if (!user?.username) return;
+    if (!workspaceUsername) return;
 
     setSelectedAsset((current) => {
       if (!preferenceAssets.length) return null;
@@ -211,16 +213,16 @@ const Dashboard = () => {
 
       return preferenceAssets[0];
     });
-  }, [assetMatches, preferenceAssets, selectedAssetCacheKey, user?.username]);
+  }, [assetMatches, preferenceAssets, selectedAssetCacheKey, workspaceUsername]);
 
   useEffect(() => {
-    if (!user?.username || !selectedAssetCacheKey || !selectedAsset) return;
+    if (!workspaceUsername || !selectedAssetCacheKey || !selectedAsset) return;
     try {
       localStorage.setItem(selectedAssetCacheKey, JSON.stringify(selectedAsset));
     } catch (error) {
       console.warn('Unable to persist selected asset cache:', error);
     }
-  }, [selectedAsset, selectedAssetCacheKey, user?.username]);
+  }, [selectedAsset, selectedAssetCacheKey, workspaceUsername]);
 
   const handleWatchlistAssetsChange = useCallback((nextAssets) => {
     setPreferenceAssets(nextAssets || []);
@@ -332,7 +334,8 @@ const Dashboard = () => {
       .catch(() => setSentimentLabel(null));
   }, [selectedCoin]);
 
-  if (loading || !user) {
+  // Anonymous visitors may view the dashboard; only block while auth is restoring.
+  if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
         <div>Loading your dashboard...</div>
@@ -368,9 +371,10 @@ const Dashboard = () => {
 
   return (
     <div className="py-12">
+      {/* Dev-only billing test button — hidden from the product UI
       <button onClick={testCommissionPurchase}>
         Test Purchase (Commission)
-      </button>
+      </button> */}
 
       <div className="mx-auto w-full">
         {activeTab === 'user' ? (

@@ -159,6 +159,12 @@ const MODULE_LIBRARY = [
   },
 ];
 
+// Message Intelligence is temporarily hidden from all UI entry points (top nav,
+// workspace ranking cards, next-move actions). The module code, routes and
+// backend stay intact — empty this set to bring it back.
+const HIDDEN_MODULE_KEYS = new Set(['message-news', 'message-social', 'message-government']);
+const VISIBLE_MODULES = MODULE_LIBRARY.filter((module) => !HIDDEN_MODULE_KEYS.has(module.key));
+
 const getFlexibleAliasMatches = (value) => {
   const normalized = toLowerText(value).replace(/[._-]+/g, ' ');
   if (!normalized) return [];
@@ -260,6 +266,9 @@ export const buildAnalysisRoute = (asset) => {
 };
 
 export const buildMessageIntelligenceActions = (asset) => {
+  // Message Intelligence is hidden from the UI for now — return no actions so
+  // every consumer (MessageStreamPanel etc.) renders nothing.
+  if (HIDDEN_MODULE_KEYS.has('message-news')) return [];
   const normalizedAsset = normalizeLandingAsset(asset);
   return [
     {
@@ -417,7 +426,7 @@ export const inferPromptInsights = (prompt, context = {}) => {
   const lastPrimaryKey = toLowerText(context.lastPrimaryKey);
   const scores = new Map();
 
-  MODULE_LIBRARY.forEach((module) => {
+  VISIBLE_MODULES.forEach((module) => {
     let score = 0;
     module.keywords.forEach((keyword) => {
       if (text.includes(keyword)) score += keyword.includes(' ') ? 3 : 1.6;
@@ -491,14 +500,14 @@ export const inferPromptInsights = (prompt, context = {}) => {
     }
   }
 
-  const ranked = MODULE_LIBRARY
+  const ranked = VISIBLE_MODULES
     .map((module) => ({
       ...module,
       score: scores.get(module.key) || 0,
     }))
     .sort((left, right) => right.score - left.score || left.title.localeCompare(right.title));
 
-  const primary = ranked[0]?.score > 0 ? ranked[0] : MODULE_LIBRARY[0];
+  const primary = ranked[0]?.score > 0 ? ranked[0] : VISIBLE_MODULES[0];
   return {
     primary,
     ranked,

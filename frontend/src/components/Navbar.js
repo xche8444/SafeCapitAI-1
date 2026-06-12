@@ -339,9 +339,10 @@ const Navbar = () => {
                   <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
                     Dashboard
                   </NavButton>
+                  {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                   <NavButton active={navActiveState.messages} icon={FaEnvelopeOpenText} path="/message-intel" tone="primary">
                     Message Intelligence
-                  </NavButton>
+                  </NavButton> */}
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
                   </NavButton>
@@ -354,9 +355,13 @@ const Navbar = () => {
                   <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
+                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
+                    Dashboard
+                  </NavButton>
+                  {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                   <NavButton active={navActiveState.messages} icon={FaEnvelopeOpenText} path="/message-intel" tone="primary">
                     Message Intelligence
-                  </NavButton>
+                  </NavButton> */}
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
                   </NavButton>
@@ -556,16 +561,15 @@ const Navbar = () => {
                     >
                       <FaComments /> Copilot
                     </Button>
-                    {user ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => closeAndRouteTo('/dashboard')}
-                        aria-current={navActiveState.dashboard ? 'page' : undefined}
-                        className={mobileButtonClass(navActiveState.dashboard)}
-                      >
-                        <FaTachometerAlt /> Dashboard
-                      </Button>
-                    ) : null}
+                    <Button
+                      variant="secondary"
+                      onClick={() => closeAndRouteTo('/dashboard')}
+                      aria-current={navActiveState.dashboard ? 'page' : undefined}
+                      className={mobileButtonClass(navActiveState.dashboard)}
+                    >
+                      <FaTachometerAlt /> Dashboard
+                    </Button>
+                    {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                     <Button
                       variant="secondary"
                       onClick={() => closeAndRouteTo('/message-intel')}
@@ -573,7 +577,7 @@ const Navbar = () => {
                       className={mobileButtonClass(navActiveState.messages)}
                     >
                       <FaEnvelopeOpenText /> Message Intelligence
-                    </Button>
+                    </Button> */}
                     <Button
                       variant="secondary"
                       onClick={() => closeAndRouteTo('/portfolio-neo')}

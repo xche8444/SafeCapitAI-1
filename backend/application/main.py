@@ -22,7 +22,7 @@ from application.helper.logging import setup_logging, log_request, log_response,
 from database.db_pool import close_pool, init_pool
 from application.clients.correlation import CorrelationAnalyzer
 from application.clients.chatgpt_client import ChatGPTClient, ChatGPTRequest, ChatMessagesRequest
-from application.clients.chat_logic import generate_chat_reply_new
+from application.clients.chat_logic import generate_chat_reply_new, handle_landing_chat
 from application.clients.deepseek_client import DeepSeekClient
 from application.clients.whale_tracking import BlockCypherClient
 from application.clients.news_sentiment import NewsSentimentClient
@@ -934,9 +934,40 @@ async def chat_with_ai(request: ChatMessagesRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/ai/landing-chat", tags=["Chat AI Models"])
+async def landing_chat(request: ChatMessagesRequest):
+    """
+    Scripted (rule-based) landing chat flow for logged-out visitors.
+    Business logic is delegated to application.clients.chat_logic.
+    """
+    endpoint = "POST /api/ai/landing-chat"
+    params = {
+        "model": request.model,
+        "messages_count": len(request.messages),
+        "max_tokens": request.max_tokens,
+        "temperature": request.temperature,
+    }
+    log_request(logger, endpoint, params)
+
+    try:
+        messages_dict = [{"role": msg.role, "content": msg.content} for msg in request.messages]
+        result = await handle_landing_chat(
+            messages=messages_dict,
+            model=request.model,
+            max_tokens=request.max_tokens,
+            temperature=request.temperature,
+        )
+        log_response(logger, endpoint, result, success=result.get("success", True))
+        return result
+    except Exception as e:
+        log_error(logger, endpoint, e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # Market Copilot — POST /api/chat/turn (aggregation engine)
-# Supersedes the old /api/ai/landing-chat scripted flow (removed).
+# The logged-in smart chat; the scripted /api/ai/landing-chat flow above
+# serves logged-out visitors.
 # Orchestration lives in application/services/chat_turn; this block only wires
 # the existing service instances into ChatTurnDeps and exposes the route.
 # ═══════════════════════════════════════════════════════════════════════════

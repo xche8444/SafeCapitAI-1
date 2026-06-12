@@ -632,3 +632,45 @@ def get_current_user_from_cookie(request: Request) -> dict:
 def get_current_user_id_from_cookie(request: Request) -> str:
     token = get_access_token_from_request(request)
     return get_user_id_from_token(token)
+
+
+# ─── Shared guest workspace (anonymous visitors) ─────────────────────────────
+# Anonymous visitors get full product functionality through one shared demo
+# account. Workspace routes accept username == GUEST_USERNAME without a cookie.
+
+GUEST_USERNAME = "guest"
+GUEST_EMAIL = "guest@safecapitai.local"
+
+
+def _get_or_create_guest_user() -> Dict[str, Any]:
+    with get_cursor() as cursor:
+        cursor.execute(
+            "SELECT user_id, email, username FROM auth.users WHERE username = %s",
+            (GUEST_USERNAME,),
+        )
+        row = cursor.fetchone()
+        if row:
+            return {"user_id": row[0], "email": row[1], "username": row[2]}
+
+        # Random password: the guest account is never logged into directly.
+        hashed_password = bcrypt.hashpw(os.urandom(24).hex().encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        cursor.execute(
+            """
+            INSERT INTO auth.users (
+                full_name, username, email, hashed_password, last_login_at, role, user_type
+            )
+            VALUES (%s, %s, %s, %s, NOW(), 'user', 'normal')
+            RETURNING user_id
+            """,
+            ("Guest Workspace", GUEST_USERNAME, GUEST_EMAIL, hashed_password),
+        )
+        return {"user_id": cursor.fetchone()[0], "email": GUEST_EMAIL, "username": GUEST_USERNAME}
+
+
+def get_guest_access_token() -> str:
+    """Mint a short-lived token for the shared guest workspace."""
+    guest = _get_or_create_guest_user()
+    return create_access_token(
+        data={"sub": str(guest["user_id"]), "email": guest["email"], "username": guest["username"]},
+        expires_delta=timedelta(minutes=30),
+    )

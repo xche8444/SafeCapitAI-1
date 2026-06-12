@@ -3,7 +3,11 @@ FROM node:20-bookworm-slim AS base
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --legacy-peer-deps
+# `npm ci` can skip the platform-specific rollup native package on this lockfile
+# (npm/cli#4828), breaking `vite build` with "Cannot find module
+# @rollup/rollup-linux-*". Drop the lock and let npm resolve native deps for the
+# container's own platform (linux) instead of the host's (darwin).
+RUN rm -f package-lock.json && npm install --legacy-peer-deps
 
 FROM base AS dev
 

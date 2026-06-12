@@ -3,7 +3,9 @@ import { buildConversationPayload, chatTurn } from '../services/chatService';
 
 const STORAGE_KEY = 'safecapitai:copilot-chat:v1';
 const LEGACY_KEYS = ['safecapitai:landing-chat-smart:v2'];
-const LEGACY_SESSION_KEYS = ['safecapitai:smart-pending-prompt'];
+// NOTE: 'safecapitai:smart-pending-prompt' is NOT legacy — the guided landing
+// chat (logged-out page) uses it to hand a prompt off to CopilotChat.
+const LEGACY_SESSION_KEYS = [];
 const MAX_MESSAGES = 40;
 
 function loadStored() {
