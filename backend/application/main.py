@@ -20,6 +20,7 @@ import time
 import uuid
 import os
 from application.helper.logging import setup_logging, log_request, log_response, log_error
+from application.services.chart_pattern_summary import get_chart_pattern_summary
 from database.db_pool import close_pool, init_pool
 from application.clients.correlation import CorrelationAnalyzer
 from application.clients.chatgpt_client import ChatGPTClient, ChatGPTRequest, ChatMessagesRequest
@@ -820,6 +821,51 @@ async def get_market_summary_with_technical_indicators(
         log_error(logger, endpoint, str(e))
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/chart-pattern/summary")
+async def chart_pattern_summary(
+    symbol: str = Query(..., description="Ticker symbol, e.g. AAPL"),
+    interval: str = Query("1d", description="Pattern interval: 1h, 1d, or 1wk"),
+):
+    endpoint = "GET /api/chart-pattern/summary"
+    params = {"symbol": symbol, "interval": interval}
+    log_request(logger, endpoint, params)
+
+    try:
+        result = await asyncio.to_thread(
+            get_chart_pattern_summary,
+            symbol=symbol,
+            interval=interval,
+        )
+
+        if result is None:
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "message": "no cached chart pattern data",
+                    "symbol": symbol,
+                    "interval": interval,
+                },
+            )
+
+        log_response(
+            logger,
+            endpoint,
+            {
+                "symbol": result.get("symbol"),
+                "overallSignal": result.get("overallSignal"),
+                "score": result.get("score"),
+            },
+            success=True,
+        )
+        return result
+
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        log_error(logger, endpoint, exc)
+        raise HTTPException(status_code=500, detail=str(exc))
 
 @app.get("/api/assets/search")
 async def search_assets(
