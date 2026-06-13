@@ -247,6 +247,8 @@ function renderFactorImpactList(items = [], limit = 3) {
 
 export default function PortfolioPage() {
   const { user } = useAuth();
+  // Anonymous visitors share the demo 'guest' workspace (full functionality).
+  const workspaceUsername = user?.username || 'guest';
   const [pageData, setPageData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -265,11 +267,15 @@ export default function PortfolioPage() {
   const [stressScenarioDeletingId, setStressScenarioDeletingId] = useState(null);
 
   const loadPage = async () => {
-    if (!user?.username) return;
+    if (!workspaceUsername) {
+      // Anonymous visitor: show the empty page state instead of an endless loader.
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError('');
-      const response = await portfolioService.getPortfolioPage(user.username, 400);
+      const response = await portfolioService.getPortfolioPage(workspaceUsername, 400);
       setPageData(response);
       setStressScenarioOptimization(null);
       const defaultMove = response?.performance?.major_move_days?.[0]?.date || null;
@@ -283,7 +289,7 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     loadPage();
-  }, [user?.username]);
+  }, [workspaceUsername]);
 
   const customStressFactorDefinitions = pageData?.stress?.custom_factor_definitions || FALLBACK_CUSTOM_STRESS_FACTOR_DEFINITIONS;
   const savedCustomStressScenarios = pageData?.stress?.custom_scenarios || [];
@@ -306,10 +312,10 @@ export default function PortfolioPage() {
   }, [customStressFactorDefinitions]);
 
   const handleSavePortfolio = async (payload) => {
-    if (!user?.username) return;
+    if (!workspaceUsername) return;
     try {
       setSaving(true);
-      await portfolioService.savePortfolio(user.username, payload);
+      await portfolioService.savePortfolio(workspaceUsername, payload);
       setEditorOpen(false);
       await loadPage();
     } catch (saveError) {
@@ -345,7 +351,7 @@ export default function PortfolioPage() {
   };
 
   const handlePreviewStressScenario = async () => {
-    if (!user?.username || !stressScenarioDraft?.name?.trim()) {
+    if (!workspaceUsername || !stressScenarioDraft?.name?.trim()) {
       setError('Please add a scenario name before running a custom stress test.');
       return;
     }
@@ -353,7 +359,7 @@ export default function PortfolioPage() {
     try {
       setStressScenarioRunning(true);
       setError('');
-      const response = await portfolioService.previewCustomStressScenario(user.username, {
+      const response = await portfolioService.previewCustomStressScenario(workspaceUsername, {
         ...stressScenarioDraft,
         factors: Object.fromEntries(
           Object.entries(stressScenarioDraft.factors || {}).map(([key, value]) => [key, value === '' ? 0 : Number(value)])
@@ -370,7 +376,7 @@ export default function PortfolioPage() {
   };
 
   const handleSaveStressScenario = async () => {
-    if (!user?.username || !stressScenarioDraft?.name?.trim()) {
+    if (!workspaceUsername || !stressScenarioDraft?.name?.trim()) {
       setError('Please add a scenario name before saving your custom stress scenario.');
       return;
     }
@@ -378,7 +384,7 @@ export default function PortfolioPage() {
     try {
       setStressScenarioSaving(true);
       setError('');
-      const response = await portfolioService.saveCustomStressScenario(user.username, {
+      const response = await portfolioService.saveCustomStressScenario(workspaceUsername, {
         ...stressScenarioDraft,
         factors: Object.fromEntries(
           Object.entries(stressScenarioDraft.factors || {}).map(([key, value]) => [key, value === '' ? 0 : Number(value)])
@@ -397,12 +403,12 @@ export default function PortfolioPage() {
   };
 
   const handleDeleteStressScenario = async (scenarioId) => {
-    if (!user?.username || !scenarioId) return;
+    if (!workspaceUsername || !scenarioId) return;
 
     try {
       setStressScenarioDeletingId(scenarioId);
       setError('');
-      await portfolioService.deleteCustomStressScenario(user.username, scenarioId);
+      await portfolioService.deleteCustomStressScenario(workspaceUsername, scenarioId);
       if (stressScenarioDraft?.scenario_id === scenarioId) {
         resetStressScenarioDraft();
       }

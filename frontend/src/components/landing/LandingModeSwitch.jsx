@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 
 const OPTIONS = [
   { key: 'guided', label: 'Guided', path: '/landing-chat' },
-  { key: 'smart', label: 'Smart Copilot', path: '/landing-chat-smart' },
+  { key: 'smart', label: 'Smart Copilot', path: '/chat' },
 ];
 
 export default function LandingModeSwitch({ active = 'guided', className = '' }) {

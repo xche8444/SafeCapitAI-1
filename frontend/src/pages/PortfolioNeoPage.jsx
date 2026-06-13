@@ -1525,6 +1525,8 @@ function FrontierMarker({ cx, cy, fill, payload }) {
 export default function PortfolioNeoPage() {
   const { t } = useI18n();
   const { user } = useAuth();
+  // Anonymous visitors share the demo 'guest' workspace (full functionality).
+  const workspaceUsername = user?.username || 'guest';
   const [pageData, setPageData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -1558,11 +1560,15 @@ export default function PortfolioNeoPage() {
   const [stressScenarioDetails, setStressScenarioDetails] = useState({});
 
   const loadPage = useCallback(async ({ silent = false, forceRefresh = false, portfolioId = null } = {}) => {
-    if (!user?.username) return;
+    if (!workspaceUsername) {
+      // Anonymous visitor: show the empty page state instead of an endless loader.
+      setLoading(false);
+      return;
+    }
     try {
       if (!silent) {
         if (!forceRefresh) {
-          const cached = readPortfolioPageCache(user.username, portfolioId) || (!portfolioId ? readPortfolioPageCache(user.username, 'last') : null);
+          const cached = readPortfolioPageCache(workspaceUsername, portfolioId) || (!portfolioId ? readPortfolioPageCache(workspaceUsername, 'last') : null);
           if (cached?.data?.success) {
             setPageData(cached.data);
             const cachedMove = cached.data?.performance?.major_move_days?.[0]?.date || null;
@@ -1576,9 +1582,9 @@ export default function PortfolioNeoPage() {
         }
       }
       setError('');
-      const response = await portfolioService.getPortfolioPage(user.username, PORTFOLIO_LOOKBACK_DAYS, { forceRefresh });
+      const response = await portfolioService.getPortfolioPage(workspaceUsername, PORTFOLIO_LOOKBACK_DAYS, { forceRefresh });
       setPageData(response);
-      writePortfolioPageCache(user.username, response);
+      writePortfolioPageCache(workspaceUsername, response);
       setStressScenarioOptimization(null);
       setExpandedStressScenarioKey('');
       setStressScenarioDetails({});
@@ -1589,7 +1595,7 @@ export default function PortfolioNeoPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [user?.username]);
+  }, [workspaceUsername]);
 
   useEffect(() => {
     loadPage();
@@ -1626,7 +1632,7 @@ export default function PortfolioNeoPage() {
   }, [customStressFactorDefinitions]);
 
   const handleSavePortfolio = async (payload) => {
-    if (!user?.username) return;
+    if (!workspaceUsername) return;
     if (!payload?.portfolio_id && !(payload?.holdings || []).length) {
       setEditorOpen(false);
       setEditingPortfolio(null);
@@ -1634,10 +1640,10 @@ export default function PortfolioNeoPage() {
     }
     try {
       setSaving(true);
-      const response = await portfolioService.savePortfolio(user.username, payload);
+      const response = await portfolioService.savePortfolio(workspaceUsername, payload);
       const savedPortfolioId = response?.portfolio?.portfolio_id || payload?.portfolio_id || null;
       if (savedPortfolioId) {
-        removePortfolioPageCache(user.username, savedPortfolioId);
+        removePortfolioPageCache(workspaceUsername, savedPortfolioId);
       }
       setEditorOpen(false);
       setEditingPortfolio(null);
@@ -1650,7 +1656,7 @@ export default function PortfolioNeoPage() {
   };
 
   const handleSwitchPortfolio = async (portfolioId) => {
-    if (!user?.username || !portfolioId || portfolioId === pageData?.active_portfolio_id) return;
+    if (!workspaceUsername || !portfolioId || portfolioId === pageData?.active_portfolio_id) return;
     const previousPageData = pageData;
     const switchStartedAt = Date.now();
     try {
@@ -1659,7 +1665,7 @@ export default function PortfolioNeoPage() {
       setError('');
       setExpandedStressScenarioKey('');
       setStressScenarioDetails({});
-      const cached = readPortfolioPageCache(user.username, portfolioId);
+      const cached = readPortfolioPageCache(workspaceUsername, portfolioId);
       if (cached?.data?.success) {
         setPageData({
           ...cached.data,
@@ -1668,7 +1674,7 @@ export default function PortfolioNeoPage() {
         const cachedMove = cached.data?.performance?.major_move_days?.[0]?.date || null;
         setSelectedMoveDate(cachedMove);
       }
-      await portfolioService.savePortfolio(user.username, {
+      await portfolioService.savePortfolio(workspaceUsername, {
         portfolio_id: portfolioId,
         active_portfolio_id: portfolioId,
         switch_only: true,
@@ -1712,7 +1718,7 @@ export default function PortfolioNeoPage() {
   };
 
   const handleDeletePortfolio = async (targetPortfolio) => {
-    if (!user?.username || !targetPortfolio?.portfolio_id) return;
+    if (!workspaceUsername || !targetPortfolio?.portfolio_id) return;
     if ((portfolioSummaries?.length || 0) <= 1) {
       setError('At least one portfolio is required.');
       return;
@@ -1722,11 +1728,11 @@ export default function PortfolioNeoPage() {
     try {
       setDeletingPortfolio(true);
       setError('');
-      const response = await portfolioService.savePortfolio(user.username, {
+      const response = await portfolioService.savePortfolio(workspaceUsername, {
         portfolio_id: targetPortfolio.portfolio_id,
         delete_only: true,
       });
-      removePortfolioPageCache(user.username, targetPortfolio.portfolio_id);
+      removePortfolioPageCache(workspaceUsername, targetPortfolio.portfolio_id);
       setEditorOpen(false);
       setEditingPortfolio(null);
       await loadPage({
@@ -1785,7 +1791,7 @@ export default function PortfolioNeoPage() {
   };
 
   const handlePreviewStressScenario = async () => {
-    if (!user?.username || !stressScenarioDraft?.name?.trim()) {
+    if (!workspaceUsername || !stressScenarioDraft?.name?.trim()) {
       setError('Please add a scenario name before running a custom stress test.');
       return;
     }
@@ -1793,7 +1799,7 @@ export default function PortfolioNeoPage() {
     try {
       setStressScenarioRunning(true);
       setError('');
-      const response = await portfolioService.previewCustomStressScenario(user.username, {
+      const response = await portfolioService.previewCustomStressScenario(workspaceUsername, {
         ...stressScenarioDraft,
         factors: Object.fromEntries(
           Object.entries(stressScenarioDraft.factors || {}).map(([key, value]) => [key, value === '' ? 0 : Number(value)])
@@ -1809,7 +1815,7 @@ export default function PortfolioNeoPage() {
   };
 
   const handleSaveStressScenario = async () => {
-    if (!user?.username || !stressScenarioDraft?.name?.trim()) {
+    if (!workspaceUsername || !stressScenarioDraft?.name?.trim()) {
       setError('Please add a scenario name before saving your custom stress scenario.');
       return;
     }
@@ -1817,7 +1823,7 @@ export default function PortfolioNeoPage() {
     try {
       setStressScenarioSaving(true);
       setError('');
-      const response = await portfolioService.saveCustomStressScenario(user.username, {
+      const response = await portfolioService.saveCustomStressScenario(workspaceUsername, {
         ...stressScenarioDraft,
         factors: Object.fromEntries(
           Object.entries(stressScenarioDraft.factors || {}).map(([key, value]) => [key, value === '' ? 0 : Number(value)])
@@ -1837,12 +1843,12 @@ export default function PortfolioNeoPage() {
   };
 
   const handleDeleteStressScenario = async (scenarioId) => {
-    if (!user?.username || !scenarioId) return;
+    if (!workspaceUsername || !scenarioId) return;
 
     try {
       setStressScenarioDeletingId(scenarioId);
       setError('');
-      await portfolioService.deleteCustomStressScenario(user.username, scenarioId);
+      await portfolioService.deleteCustomStressScenario(workspaceUsername, scenarioId);
       if (stressScenarioDraft?.scenario_id === scenarioId) {
         resetStressScenarioDraft();
       }
@@ -1856,7 +1862,7 @@ export default function PortfolioNeoPage() {
   };
 
   const handleToggleStressScenarioDetail = useCallback(async (scenario) => {
-    if (!user?.username || !scenario) return;
+    if (!workspaceUsername || !scenario) return;
     const scenarioKey = getScenarioIdentity(scenario);
     if (!scenarioKey) return;
 
@@ -1883,7 +1889,7 @@ export default function PortfolioNeoPage() {
     }));
 
     try {
-      const response = await portfolioService.getStressScenarioDetail(user.username, scenarioKey, PORTFOLIO_LOOKBACK_DAYS);
+      const response = await portfolioService.getStressScenarioDetail(workspaceUsername, scenarioKey, PORTFOLIO_LOOKBACK_DAYS);
       setStressScenarioDetails((current) => ({
         ...current,
         [scenarioKey]: { status: 'success', data: response, error: '' },
@@ -1898,7 +1904,7 @@ export default function PortfolioNeoPage() {
         },
       }));
     }
-  }, [expandedStressScenarioKey, stressScenarioDetails, user?.username]);
+  }, [expandedStressScenarioKey, stressScenarioDetails, workspaceUsername]);
 
   const referenceCurves = useMemo(() => {
     const curves = pageData?.performance?.reference_curves || [];

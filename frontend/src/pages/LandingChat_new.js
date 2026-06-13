@@ -364,13 +364,8 @@ export default function LandingChat_new() {
   };
 
   const guardedNavigate = (path) => {
-    if (!user) {
-      setLoginPrompt({
-        title: 'Log in to open this workspace',
-        body: 'The guided chat can preview the route, but dashboards, Market Hub, Portfolio Lab and Message Intelligence need a signed-in workspace.',
-      });
-      return;
-    }
+    // All workspaces are open to anonymous visitors now — only the smart chat
+    // requires login, which is enforced by CopilotGate / the chat itself.
     navigate(path);
   };
 
@@ -380,17 +375,10 @@ export default function LandingChat_new() {
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('safecapitai:smart-pending-prompt', cleanPrompt);
     }
-    navigate('/landing-chat-smart', { state: { initialPrompt: cleanPrompt } });
+    navigate('/chat', { state: { initialPrompt: cleanPrompt } });
   };
 
   const handleGoToDashboard = () => {
-    if (!user) {
-      setLoginPrompt({
-        title: 'Log in to open Dashboard',
-        body: 'Your dashboard is tied to your saved watchlist, portfolio and preferences.',
-      });
-      return;
-    }
     if (user?.role === 'admin') {
       navigate('/admin');
       return;
@@ -906,9 +894,9 @@ export default function LandingChat_new() {
 
             <div className="mb-8 max-w-2xl rounded-2xl border border-cyan-400/20 bg-cyan-400/5 px-5 py-4 text-left">
               <div className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200/80">Guided Mode</div>
-              <div className="mt-1 text-base font-semibold text-white">Start in chat, then jump straight into Message Intelligence</div>
+              <div className="mt-1 text-base font-semibold text-white">Start in chat, then jump straight into the right workspace</div>
               <div className="mt-2 text-sm leading-6 text-white/65">
-                Ask about an asset, get the guided read, then open the deeper workspace for news, social media, or government-sensitive signals.
+                Ask about an asset, get the guided read, then open the deeper workspace that fits your question.
               </div>
             </div>
 
@@ -1094,6 +1082,7 @@ export default function LandingChat_new() {
                             })}
                           </ul>
                         )}
+                        {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                         {msg.messageIntelligenceCta && (
                           <div className="mt-3">
                             <MessageIntelligenceShortcutCard
@@ -1103,7 +1092,7 @@ export default function LandingChat_new() {
                               onNavigate={(path) => guardedNavigate(path)}
                             />
                           </div>
-                        )}
+                        )} */}
                         {msg.chips && (
                           <div className="mt-4 flex flex-nowrap gap-2 w-full overflow-x-auto pb-1">
                             {msg.chips.map((chip, chipIdx) => {

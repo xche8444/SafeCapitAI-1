@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { apiService } from "../services/api";
 import { useI18n } from "../i18n/i18nContext";
+import { useAuth } from "../context/AuthContext";
 
 const DISCLAIMER_VERSION = "v1.1";
-const DISCLAIMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const DISCLAIMER_ACCEPTANCE_KEY = `disclaimerAcceptance:${DISCLAIMER_VERSION}`;
-const DISCLAIMER_SESSION_KEY = `disclaimerAcceptanceSession:${DISCLAIMER_VERSION}`;
+
+// Per-user, permanent acknowledgement: once a signed-in user agrees, the gate
+// never appears again for that user (no TTL). Anonymous users never see it.
+function acceptanceKey(user) {
+  const id = user?.username || user?.email || user?.user_id || "unknown";
+  return `disclaimerAccepted:${DISCLAIMER_VERSION}:${id}`;
+}
 
 const LEGAL_DISCLAIMER_LINES = [
   { text: "LEGAL DISCLAIMER & USER ACKNOWLEDGEMENT", heading: true },
@@ -70,42 +75,27 @@ function getSessionId() {
   return id;
 }
 
-function readAcceptanceRecord() {
+function hasAccepted(user) {
   try {
-    const raw = localStorage.getItem(DISCLAIMER_ACCEPTANCE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.version !== DISCLAIMER_VERSION) {
-      localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-      return null;
-    }
-    if (!parsed.expiresAt || Date.now() >= parsed.expiresAt) {
-      localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-      sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
-      return null;
-    }
-    return parsed;
+    return Boolean(localStorage.getItem(acceptanceKey(user)));
   } catch {
-    localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-    sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
-    return null;
+    return false;
   }
 }
 
-function persistAcceptance(country) {
-  const acceptedAt = Date.now();
-  const record = {
-    version: DISCLAIMER_VERSION,
-    country: country || "GLOBAL",
-    acceptedAt,
-    expiresAt: acceptedAt + DISCLAIMER_TTL_MS,
-  };
-  localStorage.setItem(DISCLAIMER_ACCEPTANCE_KEY, JSON.stringify(record));
-  sessionStorage.setItem(DISCLAIMER_SESSION_KEY, "true");
-  return record;
+function persistAcceptance(user, country) {
+  try {
+    localStorage.setItem(
+      acceptanceKey(user),
+      JSON.stringify({ version: DISCLAIMER_VERSION, country: country || "GLOBAL", acceptedAt: Date.now() })
+    );
+  } catch {
+    /* storage unavailable — non-fatal */
+  }
 }
 
 export default function LegalAccessGate() {
+  const { user } = useAuth();
   const [visible, setVisible] = useState(false);
   const [checked, setChecked] = useState(false);
   const [country, setCountry] = useState("GLOBAL");
@@ -113,25 +103,27 @@ export default function LegalAccessGate() {
 
   useEffect(() => {
     let cancelled = false;
-    const existingAcceptance = sessionStorage.getItem(DISCLAIMER_SESSION_KEY) ? { country: "GLOBAL" } : null;
-    if (existingAcceptance) {
-      setCountry(existingAcceptance.country || "GLOBAL");
-      localStorage.removeItem("disclaimerDenied");
+
+    // Sign-in-only: anonymous users never see the disclaimer.
+    if (!user) {
       setVisible(false);
-      sessionStorage.setItem(DISCLAIMER_SESSION_KEY, "true");
+      return undefined;
+    }
+    // Per-user permanent acknowledgement: shown once, never again.
+    if (hasAccepted(user)) {
+      setVisible(false);
       return undefined;
     }
 
     const showTimer = setTimeout(() => {
       if (!cancelled) setVisible(true);
-    }, 400);
+    }, 300);
 
     fetch("https://ipapi.co/json/")
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
-        const c = data && data.country ? data.country : "GLOBAL";
-        setCountry(c);
+        setCountry(data && data.country ? data.country : "GLOBAL");
       })
       .catch(() => {
         if (!cancelled) setCountry("GLOBAL");
@@ -141,78 +133,37 @@ export default function LegalAccessGate() {
       cancelled = true;
       clearTimeout(showTimer);
     };
-  }, []);
+  }, [user]);
 
-//  const onAgree = async () => {
-//    const sessionId = getSessionId();
-//
-//    persistAcceptance(country);
-//    localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
-//    localStorage.setItem("disclaimerCountry", country);
-//    localStorage.removeItem("disclaimerDenied");
-//
-//    try {
-//      await apiService.makeRequest("/disclaimer/accept", {
-//        method: "POST",
-//        body: JSON.stringify({
-//          session_id: sessionId,
-//          disclaimer_version: DISCLAIMER_VERSION,
-//          country: country || "GLOBAL",
-//          disclaimer_text: DISCLAIMER_TEXT,
-//        }),
-//      });
-//    } catch {
-//      //localStorage.removeItem(DISCLAIMER_ACCEPTANCE_KEY);
-//      //sessionStorage.removeItem(DISCLAIMER_SESSION_KEY);
-//      //alert(t("Unable to verify acceptance. Please try again."));
-//      console.warn("Disclaimer acceptance API failed:", error);
-//        }
-//      return;
-//    }
-//
-//    setChecked(false);
-//    setVisible(false);
-//  };
-const onAgree = async () => {
-  const sessionId = getSessionId();
+  const onAgree = async () => {
+    const sessionId = getSessionId();
 
-  persistAcceptance(country);
-  localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
-  localStorage.setItem("disclaimerCountry", country);
-  localStorage.removeItem("disclaimerDenied");
+    // Permanent per-user acknowledgement → never shown again for this user.
+    persistAcceptance(user, country);
+    localStorage.setItem("disclaimerVersion", DISCLAIMER_VERSION);
+    localStorage.setItem("disclaimerCountry", country);
 
-  try {
-    await apiService.makeRequest("/disclaimer/accept", {
-      method: "POST",
-      body: JSON.stringify({
-        session_id: sessionId,
-        disclaimer_version: DISCLAIMER_VERSION,
-        country: country || "GLOBAL",
-        disclaimer_text: DISCLAIMER_TEXT,
-      }),
-    });
-  } catch (error) {
-    console.warn("Disclaimer acceptance API failed:", error);
-  }
+    try {
+      await apiService.makeRequest("/disclaimer/accept", {
+        method: "POST",
+        body: JSON.stringify({
+          session_id: sessionId,
+          disclaimer_version: DISCLAIMER_VERSION,
+          country: country || "GLOBAL",
+          disclaimer_text: DISCLAIMER_TEXT,
+        }),
+      });
+    } catch (error) {
+      console.warn("Disclaimer acceptance API failed:", error);
+    }
 
-  setChecked(false);
-  setVisible(false);
-};
-
-  const onExit = () => {
-    localStorage.setItem("disclaimerDenied", "true");
-    window.location.href = "about:blank";
+    setChecked(false);
+    setVisible(false);
   };
 
-  useEffect(() => {
-    if (readAcceptanceRecord()) {
-      localStorage.removeItem("disclaimerDenied");
-      return;
-    }
-    if (localStorage.getItem("disclaimerDenied") === "true") {
-      setVisible(true);
-    }
-  }, []);
+  const onExit = () => {
+    window.location.href = "about:blank";
+  };
 
   if (!visible) return null;
 
