@@ -293,6 +293,8 @@ const FilterDropdown = ({ filters, setFilters }) => {
 
 export default function CalendarPage() {
     const { user } = useAuth();
+    // Anonymous visitors share the demo 'guest' workspace.
+    const workspaceUsername = user?.username || 'guest';
     const [preferenceAssets, setPreferenceAssets] = useState([]);
     const [preferenceEvents, setPreferenceEvents] = useState([]);
     const [financialEvents, setFinancialEvents] = useState([]);
@@ -306,7 +308,7 @@ export default function CalendarPage() {
     useEffect(() => {
         let cancelled = false;
 
-        if (!user?.username) {
+        if (!workspaceUsername) {
             setPreferenceAssets([]);
             setPreferenceLoading(false);
             return () => {
@@ -315,7 +317,7 @@ export default function CalendarPage() {
         }
 
         setPreferenceLoading(true);
-        apiService.getUserPreferenceAssets(user.username)
+        apiService.getUserPreferenceAssets(workspaceUsername)
             .then((res) => {
                 if (!cancelled) {
                     setPreferenceAssets(Array.isArray(res?.assets) ? res.assets : []);
@@ -335,7 +337,7 @@ export default function CalendarPage() {
         return () => {
             cancelled = true;
         };
-    }, [user?.username]);
+    }, [workspaceUsername]);
 
     const isRelatedToPreferences = useCallback((item, assets) => {
         if (!assets || assets.length === 0) return false;
@@ -461,7 +463,7 @@ export default function CalendarPage() {
     useEffect(() => {
         let cancelled = false;
 
-        if (!user?.username) {
+        if (!workspaceUsername) {
             setFinancialEvents([]);
             setFinancialLoading(false);
             return () => {
@@ -513,7 +515,7 @@ export default function CalendarPage() {
         return () => {
             cancelled = true;
         };
-    }, [user?.username]);
+    }, [workspaceUsername]);
 
     const events = useMemo(() => {
         const combined = [...preferenceEvents, ...financialEvents];

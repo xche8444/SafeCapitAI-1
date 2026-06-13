@@ -44,7 +44,7 @@ services:
     command: ["python", "-m", "database.scripts.run_create"]
 
   backend:
-    image: portfolio2-backend
+    image: safecapitalai-backend
     build:
       context: ./backend
       dockerfile: Dockerfile

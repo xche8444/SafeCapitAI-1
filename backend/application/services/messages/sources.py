@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import logging
+import os
 import re
 from typing import Optional
 from urllib.parse import parse_qs, quote_plus, unquote, urljoin, urlparse
@@ -599,7 +600,24 @@ def _extract_with_fundus(_url: str) -> Optional[str]:
     return None
 
 
-def extract_article_text(url: str, timeout: int = 15) -> str:
+# Hard-paywall / anti-scrape domains: extraction always fails AND hangs the
+# worker (trafilatura.fetch_url uses a ~30s internal timeout). Skip them fast
+# so one bad domain can't starve the article-extraction queue (the nasdaq
+# scrape-storm that intermittently froze the event loop).
+_EXTRACT_BLOCKLIST_HOSTS = (
+    "nasdaq.com", "wsj.com", "barrons.com", "bloomberg.com", "ft.com",
+    "marketwatch.com", "investors.com", "economist.com",
+)
+
+
+def extract_article_text(url: str, timeout: int = 8) -> str:
+    try:
+        host = urlparse(url).netloc.lower()
+    except Exception:
+        host = ""
+    if any(blocked in host for blocked in _EXTRACT_BLOCKLIST_HOSTS):
+        return ""
+
     fundus_text = _extract_with_fundus(url)
     if fundus_text:
         return fundus_text
@@ -607,14 +625,20 @@ def extract_article_text(url: str, timeout: int = 15) -> str:
     if trafilatura is None:  # pragma: no cover
         return ""
 
+    # Download ourselves with a real, bounded timeout (trafilatura.fetch_url
+    # ignores the timeout arg), then extract from the HTML.
     try:
-        downloaded = trafilatura.fetch_url(url)
-        if not downloaded:
+        resp = requests.get(
+            url, timeout=timeout,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; SafeCapitAI/1.0)"},
+            verify=False,
+        )
+        if resp.status_code != 200 or not resp.text:
             return ""
-        extracted = trafilatura.extract(downloaded, include_comments=False, include_links=False)
+        extracted = trafilatura.extract(resp.text, include_comments=False, include_links=False)
         return extracted or ""
     except Exception as exc:  # pragma: no cover
-        logger.debug("Trafilatura extraction failed for %s: %s", url, exc)
+        logger.debug("Article extraction failed for %s: %s", url, exc)
         return ""
 
 
@@ -754,6 +778,134 @@ def _iter_publishers(asset: CanonicalAsset) -> list[PublisherConfig]:
     return applicable
 
 
+# ── Per-asset general news APIs ───────────────────────────────────────────
+# High-volume, multi-asset coverage queried by the asset's own name so stocks
+# / forex / futures get the same depth as crypto (fixes the crypto bias). Keys
+# already live in .env. Free tiers are limited, so failures degrade silently.
+_NEWSAPI_KEY = os.getenv("NEWSAPI_API_KEY")
+_NEWSDATA_KEY = os.getenv("NEWSDATA_API_KEY")
+
+_NEWSAPI_QUALIFIER = {
+    "stock": "(stock OR shares OR earnings OR analyst)",
+    "crypto": "(crypto OR token OR blockchain OR price)",
+    "forex": "(forex OR currency OR exchange rate OR central bank)",
+    "futures": "(commodity OR futures OR price OR supply)",
+}
+
+
+def _asset_news_query(asset: CanonicalAsset) -> str:
+    display = (asset.display_name or asset.symbol or "").strip()
+    symbol = (asset.symbol or display or "").strip()
+    if not display:
+        return ""
+    if asset.asset_type == "market":
+        return "stock market OR economy OR Federal Reserve OR earnings OR inflation"
+    names = [f'"{display}"']
+    if symbol and symbol.lower() != display.lower() and len(symbol) >= 2:
+        names.append(f'"{symbol}"')
+    base = "(" + " OR ".join(names) + ")"
+    qualifier = _NEWSAPI_QUALIFIER.get(asset.asset_type or "", "")
+    return f"{base} {qualifier}".strip()
+
+
+def _parse_api_datetime(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    text = str(value).strip().replace("Z", "+00:00").replace(" ", "T", 1)
+    try:
+        dt = datetime.fromisoformat(text)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _fetch_newsapi_for_asset(asset: CanonicalAsset, *, max_items: int, cutoff: datetime) -> ProviderRunResult:
+    provider = ProviderRunResult(name="NewsAPI", status="failed", discovered_via="api")
+    query = _asset_news_query(asset)
+    if not _NEWSAPI_KEY or not query:
+        provider.errors.append("NewsAPI key or query unavailable")
+        return provider
+    try:
+        resp = requests.get(
+            "https://newsapi.org/v2/everything",
+            params={
+                "q": query, "language": "en", "sortBy": "publishedAt",
+                "pageSize": min(50, max(12, max_items * 3)),
+                "from": cutoff.strftime("%Y-%m-%d"), "apiKey": _NEWSAPI_KEY,
+            },
+            timeout=10, headers={"User-Agent": _DEFAULT_USER_AGENT},
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+    except Exception as exc:
+        provider.errors.append(f"newsapi: {str(exc)[:140]}")
+        return provider
+    if payload.get("status") != "ok":
+        provider.errors.append(f"newsapi: {str(payload.get('message'))[:140]}")
+        return provider
+    seen: set[str] = set()
+    for art in payload.get("articles", []):
+        url, title = art.get("url") or "", art.get("title") or ""
+        if not url or not title or url in seen:
+            continue
+        seen.add(url)
+        published_at = _parse_api_datetime(art.get("publishedAt"))
+        summary = art.get("description") or ""
+        provider.items.append(DiscoveredArticle(
+            source_name=f"NewsAPI · {((art.get('source') or {}).get('name')) or 'web'}",
+            source_homepage=url, title=title, url=url, summary=summary,
+            published_at=published_at, discovered_via="api",
+            raw_payload={"title": title, "summary": summary, "url": url,
+                         "published_at": published_at.isoformat() if published_at else None, "provider": "newsapi"},
+        ))
+    provider.status = "ok" if provider.items else "failed"
+    if not provider.items:
+        provider.errors.append("NewsAPI returned no usable articles")
+    return provider
+
+
+def _fetch_newsdata_for_asset(asset: CanonicalAsset, *, max_items: int, cutoff: datetime) -> ProviderRunResult:
+    provider = ProviderRunResult(name="NewsData", status="failed", discovered_via="api")
+    query = _asset_news_query(asset)
+    if not _NEWSDATA_KEY or not query:
+        provider.errors.append("NewsData key or query unavailable")
+        return provider
+    try:
+        resp = requests.get(
+            "https://newsdata.io/api/1/latest",
+            params={"apikey": _NEWSDATA_KEY, "q": query, "language": "en"},
+            timeout=10, headers={"User-Agent": _DEFAULT_USER_AGENT},
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+    except Exception as exc:
+        provider.errors.append(f"newsdata: {str(exc)[:140]}")
+        return provider
+    if payload.get("status") != "success":
+        provider.errors.append(f"newsdata: {str(payload)[:120]}")
+        return provider
+    seen: set[str] = set()
+    for art in payload.get("results", []) or []:
+        url, title = art.get("link") or "", art.get("title") or ""
+        if not url or not title or url in seen:
+            continue
+        seen.add(url)
+        published_at = _parse_api_datetime(art.get("pubDate"))
+        summary = art.get("description") or ""
+        src = ", ".join(art.get("source_id", [])) if isinstance(art.get("source_id"), list) else (art.get("source_id") or "web")
+        provider.items.append(DiscoveredArticle(
+            source_name=f"NewsData · {src}",
+            source_homepage=url, title=title, url=url, summary=summary,
+            published_at=published_at, discovered_via="api",
+            raw_payload={"title": title, "summary": summary, "url": url,
+                         "published_at": published_at.isoformat() if published_at else None, "provider": "newsdata"},
+        ))
+    provider.status = "ok" if provider.items else "failed"
+    if not provider.items:
+        provider.errors.append("NewsData returned no usable articles")
+    return provider
+
+
 def fetch_news_from_publishers(
     asset: CanonicalAsset,
     *,
@@ -838,6 +990,13 @@ def fetch_news_from_publishers(
 
     if marketaux_client.is_enabled():
         results.append(_fetch_marketaux_asset_news(asset, max_items=max_items_per_provider, cutoff=cutoff))
+
+    # Per-asset general news APIs (NewsAPI + NewsData) — queried by the asset's
+    # own name so stocks/forex/futures get the same depth as crypto.
+    if _NEWSAPI_KEY:
+        results.append(_fetch_newsapi_for_asset(asset, max_items=max_items_per_provider, cutoff=cutoff))
+    if _NEWSDATA_KEY:
+        results.append(_fetch_newsdata_for_asset(asset, max_items=max_items_per_provider, cutoff=cutoff))
 
     if _needs_targeted_discovery(asset, results, max_items_per_provider=max_items_per_provider):
         results.append(_fetch_targeted_google_news(asset, max_items=max_items_per_provider, cutoff=cutoff))

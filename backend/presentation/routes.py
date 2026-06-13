@@ -72,6 +72,22 @@ def _build_cache_key(prefix: str, params: Dict[str, Any]) -> str:
     return f"{prefix}:{digest}"
 
 
+
+GUEST_WORKSPACE_USERNAME = user_auth.GUEST_USERNAME
+
+
+def _workspace_access_token(username: str, request: Request) -> str:
+    """Access token for user-keyed workspace routes (watchlist, preferences,
+    portfolio). Logged-in users must match the path username; the shared
+    'guest' workspace is open to anonymous visitors."""
+    if username == GUEST_WORKSPACE_USERNAME:
+        return user_auth.get_guest_access_token()
+    current_user = user_auth.get_current_user_from_cookie(request)
+    if current_user["username"] != username:
+        raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
+    return user_auth.get_access_token_from_request(request)
+
+
 @router.post("/disclaimer/accept", tags=["Legal"])
 async def accept_disclaimer(payload: models.DisclaimerAcceptRequest, request: Request):
     """
@@ -860,14 +876,10 @@ async def update_user_preference(
 @router.get("/users/{username}/preference", tags=["Users"], response_model=models.UserPreferenceGetResponse)
 async def get_user_preference(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = user_preference.get_user_preferences(access_token)
 
         if result["success"]:
@@ -895,14 +907,10 @@ async def get_user_preference(
 @router.get("/users/{username}/preference-assets", tags=["Users"])
 async def get_user_preference_assets(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = user_preference.get_user_preference_assets(access_token)
         if not result.get("success"):
             raise HTTPException(status_code=500, detail=result.get("message", "Failed to load preference assets"))
@@ -923,14 +931,10 @@ async def get_user_preference_assets(
 async def add_watchlist_asset(
     username: str,
     payload: models.WatchlistAssetMutationRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = user_preference.add_watchlist_asset(
             access_token,
             ticker=payload.ticker,
@@ -955,14 +959,10 @@ async def add_watchlist_asset(
 async def delete_watchlist_asset(
     username: str,
     payload: models.WatchlistAssetMutationRequest = Body(...),
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = user_preference.remove_watchlist_asset(
             access_token,
             ticker=payload.ticker,
@@ -982,14 +982,10 @@ async def delete_watchlist_asset(
 @router.get("/users/{username}/portfolio", tags=["Users"])
 async def get_portfolio_definition(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.get_portfolio(access_token)
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to load portfolio definition"))
@@ -1004,14 +1000,10 @@ async def get_portfolio_definition(
 async def upsert_portfolio_definition(
     username: str,
     payload: models.PortfolioDefinitionRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.save_portfolio(access_token, payload.model_dump())
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to save portfolio definition"))
@@ -1027,14 +1019,10 @@ async def get_portfolio_page(
     username: str,
     lookback_days: int = Query(400, ge=120, le=800),
     refresh: bool = Query(False),
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         return await portfolio_service.build_portfolio_page(access_token, lookback_days=lookback_days, force_refresh=refresh)
     except HTTPException:
         raise
@@ -1045,14 +1033,10 @@ async def get_portfolio_page(
 @router.get("/users/{username}/portfolio/stress/custom-scenarios", tags=["Users"])
 async def get_portfolio_custom_stress_scenarios(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.get_custom_stress_scenarios(access_token)
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to load custom stress scenarios"))
@@ -1069,14 +1053,10 @@ async def get_portfolio_stress_scenario_detail(
     scenario_key: str,
     lookback_days: int = Query(400, ge=120, le=800),
     refresh: bool = Query(False),
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.build_stress_scenario_detail(
             access_token,
             scenario_key,
@@ -1096,14 +1076,10 @@ async def get_portfolio_stress_scenario_detail(
 async def preview_portfolio_custom_stress_scenario(
     username: str,
     payload: models.CustomStressScenarioRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.preview_custom_stress_scenario(access_token, payload.model_dump())
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to preview custom stress scenario"))
@@ -1118,14 +1094,10 @@ async def preview_portfolio_custom_stress_scenario(
 async def upsert_portfolio_custom_stress_scenario(
     username: str,
     payload: models.CustomStressScenarioRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.save_custom_stress_scenario(access_token, payload.model_dump())
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to save custom stress scenario"))
@@ -1140,14 +1112,10 @@ async def upsert_portfolio_custom_stress_scenario(
 async def delete_portfolio_custom_stress_scenario(
     username: str,
     payload: models.CustomStressScenarioDeleteRequest = Body(...),
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
         result = await portfolio_service.delete_custom_stress_scenario(access_token, payload.scenario_id)
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("message", "Failed to delete custom stress scenario"))
@@ -1162,14 +1130,10 @@ async def delete_portfolio_custom_stress_scenario(
 async def upsert_dashboard_preference(
     username: str,
     pref: models.DashboardPreferenceRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
 
         result = user_preference.upsert_dashboard_preference(
             access_token=access_token,
@@ -1189,14 +1153,10 @@ async def upsert_dashboard_preference(
 @router.get("/users/{username}/dashboard-preference", tags=["Users"], response_model=models.DashboardPreferenceGetResponse)
 async def get_dashboard_preference(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = user_auth.get_access_token_from_request(request)
+        access_token = _workspace_access_token(username, request)
 
         result = user_preference.get_dashboard_preference(access_token)
         if not result["success"]:
@@ -1220,16 +1180,10 @@ async def get_dashboard_preference(
 async def upsert_component_preferences(
     username: str,
     pref_req: models.ComponentPreferenceUpsertRequest,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = request.cookies.get("access_token")
-        if not access_token:
-            raise HTTPException(status_code=401, detail="No access token found")
+        access_token = _workspace_access_token(username, request)
 
         items = [i.dict() for i in pref_req.items]
         result = user_preference.upsert_component_preferences(access_token=access_token, items=items)
@@ -1245,16 +1199,10 @@ async def upsert_component_preferences(
 @router.get("/users/{username}/component-preferences", tags=["Users"], response_model=models.ComponentPreferenceGetResponse)
 async def get_component_preferences(
     username: str,
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
     request: Request = None,
 ):
     try:
-        if current_user["username"] != username:
-            raise HTTPException(status_code=403, detail="Forbidden: username mismatch")
-
-        access_token = request.cookies.get("access_token")
-        if not access_token:
-            raise HTTPException(status_code=401, detail="No access token found")
+        access_token = _workspace_access_token(username, request)
 
         result = user_preference.get_component_preferences(access_token)
         if not result["success"]:
@@ -3005,6 +2953,14 @@ async def get_economic_events_calendar(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _optional_user_from_cookie(request: Request) -> Optional[dict]:
+    """Resolve the logged-in user if present, else None (anonymous allowed)."""
+    try:
+        return user_auth.get_current_user_from_cookie(request)
+    except HTTPException:
+        return None
+
+
 @router.get("/calendar/events", tags=["Calendar"])
 async def get_calendar_events(
     start_date: Optional[str] = Query(None),
@@ -3012,7 +2968,7 @@ async def get_calendar_events(
     event_types: Optional[str] = Query(None),
     symbols: Optional[str] = Query(None),
     importance: Optional[str] = Query(None),
-    current_user: dict = Depends(user_auth.get_current_user_from_cookie),
+    current_user: Optional[dict] = Depends(_optional_user_from_cookie),
 ):
     """
     Get a unified earnings and economic calendar.
