@@ -1,0 +1,437 @@
+@page {
+  size: A4;
+  margin: 9mm 8mm 10mm;
+}
+
+body {
+  background: #ffffff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.report-shell {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.report-header {
+  box-shadow: none;
+  break-inside: avoid;
+}
+
+.panel {
+  box-shadow: none;
+}
+
+.report-watermark {
+  opacity: 0.03;
+}
+
+.timeline-item,
+.regulatory-item,
+.similar-item,
+.similar-section,
+.similar-panel,
+.similar-layout,
+.similar-chart,
+.similar-list,
+.domain-table tr,
+.score-card,
+.metric-list div,
+.heading-with-icon,
+.score-card-header {
+  break-inside: avoid;
+}
+
+.timeline-image {
+  max-height: 38mm;
+}
+
+.page-break-before {
+  break-before: page;
+  page-break-before: always;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+html[data-pdf-layout="dense"] body {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+html[data-pdf-layout="dense"] .report-shell {
+  width: 100%;
+}
+
+html[data-pdf-layout="dense"] .report-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+}
+
+html[data-pdf-layout="dense"] .brand-block {
+  gap: 10px;
+}
+
+html[data-pdf-layout="dense"] .brand-mark {
+  width: 38px;
+  flex-basis: 38px;
+}
+
+html[data-pdf-layout="dense"] h1 {
+  font-size: 25px;
+}
+
+html[data-pdf-layout="dense"] h2 {
+  font-size: 16px;
+  line-height: 1.18;
+}
+
+html[data-pdf-layout="dense"] h3 {
+  font-size: 12px;
+}
+
+html[data-pdf-layout="dense"] .eyebrow {
+  margin-bottom: 5px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+html[data-pdf-layout="dense"] .subtle {
+  font-size: 11px;
+}
+
+html[data-pdf-layout="dense"] .header-meta {
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+
+html[data-pdf-layout="dense"] .header-meta span {
+  font-size: 9px;
+}
+
+html[data-pdf-layout="dense"] .header-meta strong {
+  font-size: 10px;
+}
+
+html[data-pdf-layout="dense"] .section {
+  margin-top: 8px;
+}
+
+html[data-pdf-layout="dense"] .executive-grid,
+html[data-pdf-layout="dense"] .metrics-grid,
+html[data-pdf-layout="dense"] .signal-grid {
+  display: grid;
+  gap: 8px;
+}
+
+html[data-pdf-layout="dense"] .executive-grid {
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+}
+
+html[data-pdf-layout="dense"] .metrics-grid,
+html[data-pdf-layout="dense"] .signal-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-pdf-layout="dense"] .panel {
+  padding: 12px 13px;
+  border-radius: 8px;
+  break-inside: auto;
+}
+
+html[data-pdf-layout="dense"] .heading-with-icon {
+  gap: 7px;
+}
+
+html[data-pdf-layout="dense"] .section-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+html[data-pdf-layout="dense"] .score-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+html[data-pdf-layout="dense"] .summary-copy,
+html[data-pdf-layout="dense"] .support-copy,
+html[data-pdf-layout="dense"] .section-note,
+html[data-pdf-layout="dense"] .impact-line {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+html[data-pdf-layout="dense"] .summary-copy {
+  margin-top: 8px;
+}
+
+html[data-pdf-layout="dense"] .support-copy {
+  margin-top: 7px;
+}
+
+html[data-pdf-layout="dense"] .chip-row {
+  gap: 5px;
+  margin-top: 8px;
+}
+
+html[data-pdf-layout="dense"] .chip {
+  min-height: 19px;
+  padding: 0 8px;
+  font-size: 9px;
+}
+
+html[data-pdf-layout="dense"] .score-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+html[data-pdf-layout="dense"] .score-card {
+  min-height: 0;
+  padding: 8px 9px;
+  border-radius: 7px;
+}
+
+html[data-pdf-layout="dense"] .score-card:first-child {
+  grid-column: span 2;
+}
+
+html[data-pdf-layout="dense"] .score-card-header {
+  gap: 6px;
+}
+
+html[data-pdf-layout="dense"] .score-label,
+html[data-pdf-layout="dense"] .metric-list dt {
+  font-size: 9px;
+  letter-spacing: 0.055em;
+}
+
+html[data-pdf-layout="dense"] .score-value {
+  margin-top: 5px;
+  font-size: 25px;
+}
+
+html[data-pdf-layout="dense"] .score-tag,
+html[data-pdf-layout="dense"] .score-support {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+html[data-pdf-layout="dense"] .metric-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
+}
+
+html[data-pdf-layout="dense"] .metric-list div {
+  padding: 8px 9px;
+  border-radius: 7px;
+}
+
+html[data-pdf-layout="dense"] .metric-list dd {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+html[data-pdf-layout="dense"] .metric-list div:nth-child(6) {
+  grid-column: span 2;
+}
+
+html[data-pdf-layout="dense"] .section-head {
+  gap: 12px;
+}
+
+html[data-pdf-layout="dense"] .trend-legend {
+  gap: 9px;
+  margin-top: 9px;
+  font-size: 9px;
+}
+
+html[data-pdf-layout="dense"] .legend-swatch {
+  width: 12px;
+  height: 7px;
+  margin-right: 5px;
+}
+
+html[data-pdf-layout="dense"] .trend-shell,
+html[data-pdf-layout="dense"] .similar-chart,
+html[data-pdf-layout="dense"] .similar-radar {
+  margin-top: 9px;
+  padding: 7px;
+  border-radius: 7px;
+}
+
+html[data-pdf-layout="dense"] .timeline::before {
+  left: 86px;
+}
+
+html[data-pdf-layout="dense"] .domain-table-wrap {
+  margin-top: 8px;
+  border-radius: 7px;
+}
+
+html[data-pdf-layout="dense"] .domain-table {
+  table-layout: fixed;
+}
+
+html[data-pdf-layout="dense"] .domain-table th,
+html[data-pdf-layout="dense"] .domain-table td {
+  padding: 6px 7px;
+}
+
+html[data-pdf-layout="dense"] .domain-table th {
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+html[data-pdf-layout="dense"] .domain-table td {
+  font-size: 10.8px;
+  line-height: 1.32;
+}
+
+html[data-pdf-layout="dense"] .domain-table strong {
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
+html[data-pdf-layout="dense"] .domain-evidence {
+  margin-top: 4px;
+}
+
+html[data-pdf-layout="dense"] .domain-pill {
+  min-height: 17px;
+  padding: 0 6px;
+  font-size: 8px;
+}
+
+html[data-pdf-layout="dense"] .similar-layout {
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+html[data-pdf-layout="dense"] .similar-section,
+html[data-pdf-layout="dense"] .similar-panel,
+html[data-pdf-layout="dense"] .similar-layout {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+html[data-pdf-layout="dense"] .similar-chart,
+html[data-pdf-layout="dense"] .similar-radar {
+  justify-self: start;
+  width: 245px;
+  margin-top: 0;
+  padding: 4px;
+}
+
+html[data-pdf-layout="dense"] .similar-chart-svg,
+html[data-pdf-layout="dense"] .radar-svg {
+  width: 100%;
+}
+
+html[data-pdf-layout="dense"] .radar-label,
+html[data-pdf-layout="dense"] .peer-legend,
+html[data-pdf-layout="dense"] .peer-axis-label,
+html[data-pdf-layout="dense"] .peer-axis-title,
+html[data-pdf-layout="dense"] .peer-point-label,
+html[data-pdf-layout="dense"] .peer-bar-label,
+html[data-pdf-layout="dense"] .peer-bar-value {
+  font-size: 10px;
+}
+
+html[data-pdf-layout="dense"] .similar-list {
+  gap: 5px;
+}
+
+html[data-pdf-layout="dense"] .timeline-item {
+  grid-template-columns: 72px 18px minmax(0, 1fr);
+  gap: 7px;
+  padding-bottom: 8px;
+}
+
+html[data-pdf-layout="dense"] .timeline-card,
+html[data-pdf-layout="dense"] .regulatory-item,
+html[data-pdf-layout="dense"] .similar-item {
+  padding: 8px;
+  border-radius: 7px;
+}
+
+html[data-pdf-layout="dense"] .similar-item {
+  grid-template-columns: 58px 68px minmax(0, 1fr);
+  gap: 7px;
+  padding: 6px 7px;
+}
+
+html[data-pdf-layout="dense"] .similar-name,
+html[data-pdf-layout="dense"] .similar-risk,
+html[data-pdf-layout="dense"] .similar-rationale,
+html[data-pdf-layout="dense"] .similar-scores {
+  font-size: 9.5px;
+  line-height: 1.28;
+}
+
+html[data-pdf-layout="dense"] .similar-scores {
+  margin-top: 3px;
+}
+
+html[data-pdf-layout="dense"] .timeline-meta {
+  gap: 7px;
+  margin-bottom: 5px;
+  font-size: 9px;
+}
+
+html[data-pdf-layout="dense"] .timeline-badge {
+  min-height: 18px;
+  padding: 0 7px;
+}
+
+html[data-pdf-layout="dense"] .timeline-content-with-image {
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 9px;
+}
+
+html[data-pdf-layout="dense"] .timeline-image {
+  width: 112px;
+  max-height: 27mm;
+}
+
+html[data-pdf-layout="dense"] .source-list {
+  margin-top: 8px;
+  padding-left: 16px;
+}
+
+html[data-pdf-layout="dense"] .source-list li + li {
+  margin-top: 5px;
+}
+
+html[data-pdf-layout="dense"] .credits-section {
+  margin-top: 0;
+}
+
+html[data-pdf-layout="dense"] .trend-section .panel {
+  break-inside: avoid;
+}
+
+html[data-pdf-layout="dense"] .page-break-before {
+  break-before: auto;
+  page-break-before: auto;
+}
+
+html[data-pdf-layout="dense"] .credits-note {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}

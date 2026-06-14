@@ -1,0 +1,152 @@
+{
+  "source_patterns_count": 166023,
+  "assumptions": {
+    "coverage_basis": "pattern-level coverage over present_input_patterns.json",
+    "mapping_scope": "conservative canonical alias map with a few new canonical fields to support fallback rules",
+    "new_canonical_fields": [
+      "working_capital_used",
+      "inventory",
+      "prepaid_assets",
+      "free_cash_flow_runrate",
+      "change_in_working_capital_runrate",
+      "change_in_receivables_runrate",
+      "change_in_payables_runrate",
+      "total_assets",
+      "stockholders_equity",
+      "tangible_book_value",
+      "liquid_resources_short_term",
+      "net_debt_funding_runrate"
+    ],
+    "legacy_rules_included": true,
+    "subsumption_notes": [
+      "rule_1_liquidity is coverage-subsumed by rule_5_liquidity_working_capital_core because any pattern that satisfies rule_1 also contains current_assets and current_liabilities.",
+      "rule_2_debt_service is coverage-subsumed by rule_11_debt_interest_coverage_light because any pattern that satisfies rule_2 also contains ebit_runrate and interest_expense_runrate.",
+      "rule_3_refinancing is coverage-subsumed by rule_12_refinancing_maturity_wall and usually also by rule_13_refinancing_liquid_resources_to_current_debt because any pattern that satisfies rule_3 contains current_debt and total_debt, and liquid_resources_short_term can be derived from cash plus current_marketable_securities."
+    ]
+  },
+  "legacy_rules": {
+    "rule_1_liquidity": 61781,
+    "rule_2_debt_service": 0,
+    "rule_3_refinancing": 63295,
+    "union_count": 63376,
+    "union_pct": 38.173
+  },
+  "fallback_rules": {
+    "rule_5_liquidity_working_capital_core": {
+      "count": 70377,
+      "pct": 42.3899
+    },
+    "rule_6_liquidity_inventory_pressure": {
+      "count": 52521,
+      "pct": 31.6348
+    },
+    "rule_7_liquidity_cash_generation": {
+      "count": 70449,
+      "pct": 42.4333
+    },
+    "rule_8_liquidity_working_capital_drain": {
+      "count": 57857,
+      "pct": 34.8488
+    },
+    "rule_9_debt_balance_sheet_leverage": {
+      "count": 67863,
+      "pct": 40.8757
+    },
+    "rule_10_debt_cashflow_burden": {
+      "count": 49603,
+      "pct": 29.8772
+    },
+    "rule_11_debt_interest_coverage_light": {
+      "count": 16251,
+      "pct": 9.7884
+    },
+    "rule_12_refinancing_maturity_wall": {
+      "count": 63462,
+      "pct": 38.2248
+    },
+    "rule_13_refinancing_liquid_resources_to_current_debt": {
+      "count": 63402,
+      "pct": 38.1887
+    },
+    "rule_14_refinancing_rollover_dependence": {
+      "count": 49604,
+      "pct": 29.8778
+    }
+  },
+  "all_rules": {
+    "rule_1_liquidity": {
+      "count": 61781,
+      "pct": 37.2123
+    },
+    "rule_2_debt_service": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "rule_3_refinancing": {
+      "count": 63295,
+      "pct": 38.1242
+    },
+    "rule_5_liquidity_working_capital_core": {
+      "count": 70377,
+      "pct": 42.3899
+    },
+    "rule_6_liquidity_inventory_pressure": {
+      "count": 52521,
+      "pct": 31.6348
+    },
+    "rule_7_liquidity_cash_generation": {
+      "count": 70449,
+      "pct": 42.4333
+    },
+    "rule_8_liquidity_working_capital_drain": {
+      "count": 57857,
+      "pct": 34.8488
+    },
+    "rule_9_debt_balance_sheet_leverage": {
+      "count": 67863,
+      "pct": 40.8757
+    },
+    "rule_10_debt_cashflow_burden": {
+      "count": 49603,
+      "pct": 29.8772
+    },
+    "rule_11_debt_interest_coverage_light": {
+      "count": 16251,
+      "pct": 9.7884
+    },
+    "rule_12_refinancing_maturity_wall": {
+      "count": 63462,
+      "pct": 38.2248
+    },
+    "rule_13_refinancing_liquid_resources_to_current_debt": {
+      "count": 63402,
+      "pct": 38.1887
+    },
+    "rule_14_refinancing_rollover_dependence": {
+      "count": 49604,
+      "pct": 29.8778
+    }
+  },
+  "all_rules_union": {
+    "count": 160019,
+    "pct": 96.3836,
+    "note": "Unchanged versus fallback-only union because the three legacy rules are strict subsets of the fallback coverage set."
+  },
+  "category_union": {
+    "liquidity": {
+      "count": 140827,
+      "pct": 84.8238,
+      "note": "Unchanged after adding rule_1_liquidity because rule_5_liquidity_working_capital_core already covers every rule_1-applicable pattern."
+    },
+    "debt": {
+      "count": 133822,
+      "pct": 80.6045,
+      "note": "Unchanged after adding rule_2_debt_service because rule_11_debt_interest_coverage_light already covers every rule_2-applicable pattern."
+    },
+    "refinancing": {
+      "count": 113166,
+      "pct": 68.1628,
+      "note": "Unchanged after adding rule_3_refinancing because rule_12_refinancing_maturity_wall covers every rule_3-applicable pattern."
+    }
+  }
+}

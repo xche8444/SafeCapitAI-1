@@ -71,6 +71,7 @@ const Navbar = () => {
     calendar: isRouteActive('/calendar'),
     dashboard: isRouteActive('/dashboard'),
     portfolio: isRouteActive('/portfolio', '/portfolio-neo'),
+    fragilityMonitor: isRouteActive('/analysis/balance-sheet', '/analysis/fragility-monitor'),
     marketShake: isRouteActive('/analysis/market-shake', '/market-shake'),
     messages: isRouteActive('/message-intel', '/analysis/messages'),
     government: isRouteActive('/government'),
@@ -347,6 +348,9 @@ const Navbar = () => {
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
                   </NavButton>
+                  <NavButton active={navActiveState.fragilityMonitor} icon={FaCompass} path="/analysis/balance-sheet">
+                    Balance Sheet
+                  </NavButton>
                   <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
                     Pricing
                   </NavButton>
@@ -368,6 +372,9 @@ const Navbar = () => {
                   </NavButton> */}
                   <NavButton active={navActiveState.portfolio} icon={FaBriefcase} path="/portfolio-neo">
                     Portfolio Lab
+                  </NavButton>
+                  <NavButton active={navActiveState.fragilityMonitor} icon={FaCompass} path="/analysis/balance-sheet">
+                    Balance Sheet
                   </NavButton>
                   <NavButton active={navActiveState.pricing} icon={FaCreditCard} path="/pricing" tone="primary">
                     Pricing
@@ -592,6 +599,14 @@ const Navbar = () => {
                       className={mobileButtonClass(navActiveState.portfolio)}
                     >
                       <FaBriefcase /> Portfolio Lab
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => closeAndRouteTo('/analysis/balance-sheet')}
+                      aria-current={navActiveState.fragilityMonitor ? 'page' : undefined}
+                      className={mobileButtonClass(navActiveState.fragilityMonitor)}
+                    >
+                      <FaCompass /> Balance Sheet
                     </Button>
                     <Button
                       variant="secondary"

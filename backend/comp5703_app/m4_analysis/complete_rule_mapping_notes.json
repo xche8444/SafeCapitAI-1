@@ -1,0 +1,156 @@
+{
+  "canonical_alias_map": {
+    "cash": [
+      "CashAndCashEquivalents",
+      "CashEquivalents",
+      "CashFinancial",
+      "EndCashPosition"
+    ],
+    "current_assets": [
+      "CurrentAssets"
+    ],
+    "current_liabilities": [
+      "CurrentLiabilities"
+    ],
+    "working_capital_used": [
+      "WorkingCapital",
+      "derived: current_assets - current_liabilities"
+    ],
+    "inventory": [
+      "Inventory",
+      "RawMaterials",
+      "WorkInProcess",
+      "FinishedGoods",
+      "OtherInventories"
+    ],
+    "prepaid_assets": [
+      "PrepaidAssets"
+    ],
+    "current_debt": [
+      "CurrentDebt",
+      "CurrentDebtAndCapitalLeaseObligation",
+      "CurrentNotesPayable"
+    ],
+    "current_marketable_securities": [
+      "AvailableForSaleSecurities",
+      "TradingSecurities",
+      "HeldToMaturitySecurities",
+      "OtherShortTermInvestments"
+    ],
+    "liquid_resources_short_term": [
+      "CashCashEquivalentsAndShortTermInvestments",
+      "derived: cash + current_marketable_securities"
+    ],
+    "receivables": [
+      "Receivables",
+      "AccountsReceivable",
+      "GrossAccountsReceivable",
+      "OtherReceivables"
+    ],
+    "payables": [
+      "Payables",
+      "AccountsPayable",
+      "PayablesAndAccruedExpenses",
+      "OtherPayable"
+    ],
+    "total_debt": [
+      "TotalDebt",
+      "derived: long_term_debt + current_debt"
+    ],
+    "long_term_debt": [
+      "LongTermDebt",
+      "LongTermDebtAndCapitalLeaseObligation"
+    ],
+    "net_debt": [
+      "NetDebt"
+    ],
+    "total_assets": [
+      "TotalAssets"
+    ],
+    "stockholders_equity": [
+      "StockholdersEquity",
+      "CommonStockEquity",
+      "TotalEquityGrossMinorityInterest"
+    ],
+    "tangible_book_value": [
+      "TangibleBookValue",
+      "NetTangibleAssets"
+    ],
+    "ebit_runrate": [
+      "EBIT",
+      "OperatingIncome"
+    ],
+    "interest_expense_runrate": [
+      "InterestExpense",
+      "InterestExpenseNonOperating"
+    ],
+    "operating_cash_flow_runrate": [
+      "OperatingCashFlow",
+      "CashFlowFromContinuingOperatingActivities"
+    ],
+    "free_cash_flow_runrate": [
+      "FreeCashFlow"
+    ],
+    "principal_repayments_runrate": [
+      "RepaymentOfDebt",
+      "LongTermDebtPayments",
+      "ShortTermDebtPayments"
+    ],
+    "net_debt_funding_runrate": [
+      "NetLongTermDebtIssuance",
+      "NetIssuancePaymentsOfDebt",
+      "NetShortTermDebtIssuance"
+    ],
+    "change_in_working_capital_runrate": [
+      "ChangeInWorkingCapital"
+    ],
+    "change_in_receivables_runrate": [
+      "ChangeInReceivables",
+      "ChangesInAccountReceivables"
+    ],
+    "change_in_payables_runrate": [
+      "ChangeInPayable",
+      "ChangeInPayablesAndAccruedExpense",
+      "ChangeInAccountPayable"
+    ]
+  },
+  "legacy_rules_included": [
+    "rule_1_liquidity",
+    "rule_2_debt_service",
+    "rule_3_refinancing"
+  ],
+  "combined_rule_sets": {
+    "original": [
+      "rule_1_liquidity",
+      "rule_2_debt_service",
+      "rule_3_refinancing"
+    ],
+    "fallback": [
+      "rule_5_liquidity_working_capital_core",
+      "rule_6_liquidity_inventory_pressure",
+      "rule_7_liquidity_cash_generation",
+      "rule_8_liquidity_working_capital_drain",
+      "rule_9_debt_balance_sheet_leverage",
+      "rule_10_debt_cashflow_burden",
+      "rule_11_debt_interest_coverage_light",
+      "rule_12_refinancing_maturity_wall",
+      "rule_13_refinancing_liquid_resources_to_current_debt",
+      "rule_14_refinancing_rollover_dependence"
+    ],
+    "all": [
+      "rule_1_liquidity",
+      "rule_2_debt_service",
+      "rule_3_refinancing",
+      "rule_5_liquidity_working_capital_core",
+      "rule_6_liquidity_inventory_pressure",
+      "rule_7_liquidity_cash_generation",
+      "rule_8_liquidity_working_capital_drain",
+      "rule_9_debt_balance_sheet_leverage",
+      "rule_10_debt_cashflow_burden",
+      "rule_11_debt_interest_coverage_light",
+      "rule_12_refinancing_maturity_wall",
+      "rule_13_refinancing_liquid_resources_to_current_debt",
+      "rule_14_refinancing_rollover_dependence"
+    ]
+  }
+}

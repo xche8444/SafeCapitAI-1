@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Financial Ontology Layer Demo</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Financial ontology layer demo</h1>
+    <p>
+      A dependency-free mini app showing the core idea: free-form user language is resolved to typed financial objects,
+      validated against allowed object properties, routed to the right mock data, converted into an evidence pack, and then
+      answered with simple visualisations.
+    </p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Concept pipeline</h2>
+      <div class="pipeline" aria-label="Concept pipeline">
+        <div class="step"><strong>User query</strong><span>“Why is BTC risky?”</span></div>
+        <div class="step"><strong>Entity resolver</strong><span>BTC ≠ BTC/USD</span></div>
+        <div class="step"><strong>Ontology validation</strong><span>object → valid attributes</span></div>
+        <div class="step"><strong>Evidence pack</strong><span>facts, links, lineage</span></div>
+        <div class="step"><strong>Model signal</strong><span>risk, confidence, drivers</span></div>
+        <div class="step"><strong>Answer/action</strong><span>grounded response</span></div>
+      </div>
+      <p id="asOf" class="footer-note"></p>
+    </section>
+
+    <section class="grid layout" style="margin-top:18px;">
+      <aside class="grid">
+        <div class="card">
+          <h2>Try a query</h2>
+          <textarea id="query" aria-label="Query input"></textarea>
+          <button id="run" class="primary">Run ontology flow</button>
+          <div class="hr"></div>
+          <h3>Example prompts</h3>
+          <div id="examples"></div>
+        </div>
+
+        <div class="card output-card">
+          <h2>1. LLM-like extraction</h2>
+          <div id="extraction"></div>
+        </div>
+
+        <div class="card output-card">
+          <h2>2. Validation + query plan</h2>
+          <div id="validation"></div>
+        </div>
+      </aside>
+
+      <section class="grid">
+        <div class="card">
+          <div class="chart-title">
+            <h2>Ontology object graph</h2>
+            <span class="badge">highlighted by current query</span>
+          </div>
+          <div id="ontologyGraph"></div>
+        </div>
+
+        <div class="grid two-col">
+          <div class="card">
+            <div class="chart-title">
+              <h2>Risk signal visualisation</h2>
+              <span class="badge">mock signal store</span>
+            </div>
+            <div id="riskChart"></div>
+          </div>
+
+          <div class="card">
+            <div class="chart-title">
+              <h2>Balance-sheet visualisation</h2>
+              <span class="badge">company-linked facts</span>
+            </div>
+            <div id="balanceChart"></div>
+          </div>
+        </div>
+
+        <div class="card output-card">
+          <h2>3. Evidence pack</h2>
+          <div id="evidence"></div>
+        </div>
+
+        <div class="card output-card">
+          <h2>4. Answer generated from validated evidence</h2>
+          <div id="answer"></div>
+        </div>
+
+        <div class="card output-card">
+          <h2>Model runs used</h2>
+          <div id="modelTable"></div>
+        </div>
+
+        <div class="card output-card">
+          <h2>Raw evidence pack JSON</h2>
+          <pre id="jsonOutput"></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="src/mock_data.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

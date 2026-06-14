@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+  {% macro icon_heading(icon_markup, title) -%}
+    <span class="heading-with-icon">
+      <span class="section-icon" aria-hidden="true">{{ icon_markup | safe }}</span>
+      <span>{{ title }}</span>
+    </span>
+  {%- endmacro %}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ context.company.ticker_name }} Fragility Report</title>
+    <style>{{ report_css }}</style>
+    <style media="print">{{ print_css }}</style>
+  </head>
+  <body>
+    <div class="report-watermark" aria-hidden="true">{{ shield_svg | safe }}</div>
+    <main class="report-shell">
+      <header class="report-header">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">{{ shield_svg | safe }}</div>
+          <div>
+            <p class="eyebrow">Safeguard Fragility Report</p>
+            <h1>{{ context.company.ticker_name }}</h1>
+            <p class="subtle">
+              {% if context.company.display_name and context.company.display_name != context.company.ticker_name %}{{ context.company.display_name }} | {% endif %}{{ context.company.country }} | {{ context.company.sector }} | Fiscal year {{ context.company.fiscal_year }}
+            </p>
+          </div>
+        </div>
+        <div class="header-meta">
+          <div><span>Generated</span><strong>{{ context.generated_at }}</strong></div>
+          <div><span>Lookback window</span><strong>{{ context.lookback_days }} days</strong></div>
+          <div><span>Risk state</span><strong>{{ context.risk_state }}</strong></div>
+        </div>
+      </header>
+
+      <section class="section executive-grid">
+        <div class="panel narrative-panel">
+          <p class="eyebrow">Executive Summary</p>
+          <h2>{{ icon_heading(section_icons["summary"], "Current fragility view") }}</h2>
+          <p class="summary-copy">{{ context.ai_explanation }}</p>
+          <p class="support-copy">{{ context.external_signal_summary }}</p>
+          {% if context.top_risk_drivers %}
+            <div class="chip-row">
+              {% for item in context.top_risk_drivers[:4] %}
+                <span class="chip">{{ item.label }}{% if item.value %}: {{ item.value }}{% endif %}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+        <div class="panel score-panel">
+          <p class="eyebrow">Score Breakdown</p>
+          <h2>{{ icon_heading(section_icons["scores"], "Composite and category scores") }}</h2>
+          <div class="score-grid">
+            {% for card in score_cards %}
+              <article class="score-card score-tone-{{ card.tone }}">
+                <div class="score-card-header">
+                  <span class="score-icon" aria-hidden="true">{{ score_icons.get(card.key, section_icons["scores"]) | safe }}</span>
+                  <span class="score-label">{{ card.label }}</span>
+                </div>
+                <div class="score-value">{{ card.display_value }}</div>
+                {% if card.label_text %}
+                  <p class="score-tag">{{ card.label_text }}</p>
+                {% endif %}
+                {% if card.supporting_value %}
+                  <p class="score-support">{{ card.supporting_value }}</p>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="section metrics-grid">
+        <div class="panel">
+          <p class="eyebrow">Latest Financial Snapshot</p>
+          <h2>{{ icon_heading(section_icons["snapshot"], "Core financial indicators") }}</h2>
+          <dl class="metric-list">
+            <div><dt>Assets</dt><dd>${{ "%.1f"|format(context.detail_snapshot.assets or 0) }}B</dd></div>
+            <div><dt>Total debt</dt><dd>${{ "%.1f"|format(context.detail_snapshot.totalDebt or 0) }}B</dd></div>
+            <div><dt>Current ratio</dt><dd>{{ "%.2f"|format(context.detail_snapshot.currentRatio or 0) }}</dd></div>
+            <div><dt>Leverage</dt><dd>{{ "%.2f"|format(context.detail_snapshot.leverage or 0) }}</dd></div>
+            <div><dt>Confidence level</dt><dd>{{ context.confidence_level }}</dd></div>
+            <div><dt>Reason tags</dt><dd>{% if context.reason_tags %}{{ context.reason_tags | map(attribute='label') | join(", ") }}{% else %}--{% endif %}</dd></div>
+          </dl>
+        </div>
+        <div class="panel">
+          <p class="eyebrow">Balance Sheet Totals</p>
+          <h2>{{ icon_heading(section_icons["snapshot"], "Capital structure reference") }}</h2>
+          <dl class="metric-list">
+            <div><dt>Assets</dt><dd>${{ "%.1f"|format(context.balance_sheet.assets or 0) }}B</dd></div>
+            <div><dt>Liabilities</dt><dd>${{ "%.1f"|format(context.balance_sheet.liabilities or 0) }}B</dd></div>
+            <div><dt>Equity</dt><dd>${{ "%.1f"|format(context.balance_sheet.equity or 0) }}B</dd></div>
+            <div><dt>Cash</dt><dd>${{ "%.1f"|format(context.balance_sheet.assetsBreakdown.cash or 0) }}B</dd></div>
+            <div><dt>Short-term debt</dt><dd>${{ "%.1f"|format(context.balance_sheet.liabilitiesBreakdown.shortTermDebt or 0) }}B</dd></div>
+            <div><dt>Long-term debt</dt><dd>${{ "%.1f"|format(context.balance_sheet.liabilitiesBreakdown.longTermDebt or 0) }}B</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section trend-section">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Trend</p>
+              <h2>{{ icon_heading(section_icons["trend"], "Fragility and component trajectory") }}</h2>
+            </div>
+            <p class="section-note">
+              {% if context.trend_mode == "chart" %}
+                Composite fragility is shown alongside liquidity, debt, and refinancing category scores.
+              {% else %}
+                Fewer than three fiscal years are available, so the trend is shown as a table.
+              {% endif %}
+            </p>
+          </div>
+          {% if context.trend_mode == "chart" %}
+            <div class="trend-legend">
+              <span><i class="legend-swatch swatch-fragility"></i>Composite</span>
+              <span><i class="legend-swatch swatch-liquidity"></i>Liquidity</span>
+              <span><i class="legend-swatch swatch-debt"></i>Debt</span>
+              <span><i class="legend-swatch swatch-refinancing"></i>Refinancing</span>
+            </div>
+            <div class="trend-shell">{{ trend_svg | safe }}</div>
+          {% else %}
+            <div class="trend-table-wrap">
+              <table class="trend-table">
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th>Composite</th>
+                    <th>Liquidity</th>
+                    <th>Debt</th>
+                    <th>Refinancing</th>
+                    <th>Total debt</th>
+                    <th>Current ratio</th>
+                    <th>Leverage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in context.history %}
+                    <tr>
+                      <td>{{ row.year }}</td>
+                      <td>{{ row.fragility_score | spark_bar | safe }}</td>
+                      <td>{{ row.liquidity_score | spark_bar | safe }}</td>
+                      <td>{{ row.debt_score | spark_bar | safe }}</td>
+                      <td>{{ row.refinancing_score | spark_bar | safe }}</td>
+                      <td>${{ "%.1f"|format(row.total_debt) }}B</td>
+                      <td>{{ "%.2f"|format(row.current_ratio) }}</td>
+                      <td>{{ "%.2f"|format(row.leverage) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="section signal-grid">
+        <div class="panel">
+          <p class="eyebrow">External Signals</p>
+          <h2>{{ icon_heading(section_icons["signals"], "Live news and public-discourse scan") }}</h2>
+          <p class="summary-copy">{{ context.external_signal_summary }}</p>
+          <p class="section-note">Events are sourced through live web search and normalized into a print-ready timeline.</p>
+        </div>
+        <div class="panel">
+          <p class="eyebrow">Regulatory Watch</p>
+          <h2>{{ icon_heading(section_icons["regulatory"], "Relevant policy and compliance changes") }}</h2>
+          {% if context.regulatory_events %}
+            <div class="regulatory-list">
+              {% for item in context.regulatory_events %}
+                <article class="regulatory-item">
+                  <div class="regulatory-date">{{ item.event_date }}</div>
+                  <div>
+                    <h3>{{ item.title }}</h3>
+                    <p>{{ item.summary }}</p>
+                    <p class="impact-line">{{ item.impact_note }}</p>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="empty-copy">No material regulatory items were returned for the selected lookback window.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if context.domain_fragility_signals %}
+        <section class="section domain-section">
+          <div class="panel">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Fragility Domains</p>
+                <h2>{{ icon_heading(section_icons["domains"], "Online intelligence fragility scan") }}</h2>
+              </div>
+            </div>
+            <div class="domain-table-wrap">
+              <table class="domain-table">
+                <thead>
+                  <tr>
+                    <th>Domain</th>
+                    <th>What to watch</th>
+                    <th>Current signal</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in context.domain_fragility_signals %}
+                    <tr>
+                      <td>
+                        <strong>{{ item.domain }}</strong>
+                        <span class="domain-pill domain-severity-{{ item.severity }}">{{ item.severity }}</span>
+                      </td>
+                      <td>{{ item.focus }}</td>
+                      <td>
+                        <p>{{ item.summary }}</p>
+                        {% if item.evidence %}
+                          <p class="domain-evidence">{{ item.evidence }}</p>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if item.source_url %}
+                          <a href="{{ item.source_url }}" target="_blank" rel="noreferrer">{{ item.source_name or "Source" }}</a>
+                        {% else %}
+                          <span class="source-name">--</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if radar_companies %}
+        <section class="section similar-section">
+          <div class="panel similar-panel">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Similar Company</p>
+                <h2>{{ icon_heading(section_icons["peers"], similar_chart_title) }}</h2>
+              </div>
+              <p class="section-note">Scores come from the artifact database. The section only shows peers with the same available category scores as the selected company.</p>
+            </div>
+            <div class="similar-layout">
+              <div class="similar-chart similar-chart-{{ similar_chart_mode }}">{{ similar_chart_svg | safe }}</div>
+              <div class="similar-list">
+                {% for item in radar_companies %}
+                  <article class="similar-item">
+                    <div>
+                      <h3>{{ item.ticker_name }}</h3>
+                      {% if item.display_name and item.display_name != item.ticker_name %}
+                        <p class="similar-name">{{ item.display_name }}</p>
+                      {% endif %}
+                    </div>
+                    <p class="similar-risk">{{ item.risk_state }}</p>
+                    <div>
+                      <p class="similar-rationale">{{ item.rationale }}</p>
+                      <p class="similar-scores">
+                        {% for axis in similar_axes %}
+                          {{ axis.label }} {{ item[axis.key] if item[axis.key] is not none else "--" }}{% if not loop.last %} | {% endif %}
+                        {% endfor %}
+                      </p>
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+
+      <section class="section">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Timeline</p>
+              <h2>{{ icon_heading(section_icons["timeline"], "News and signal chronology") }}</h2>
+            </div>
+          </div>
+          <div class="timeline">
+            {% for item in context.timeline_events %}
+              <article class="timeline-item timeline-{{ item.category }}">
+                <div class="timeline-date">{{ item.event_date }}</div>
+                <div class="timeline-marker"></div>
+                <div class="timeline-card">
+                  <div class="timeline-meta">
+                    <span class="timeline-badge">{{ item.category.replace("_", " ") }}</span>
+                    <a href="{{ item.source_url }}" target="_blank" rel="noreferrer">{{ item.source_name }}</a>
+                  </div>
+                  <h3>{{ item.title }}</h3>
+                  <div class="timeline-content{% if item.image_url %} timeline-content-with-image{% endif %}">
+                    <div>
+                      <p>{{ item.summary }}</p>
+                      <p class="impact-line">{{ item.impact_note }}</p>
+                    </div>
+                    {% if item.image_url %}
+                      <img class="timeline-image" src="{{ item.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                    {% endif %}
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="panel">
+          <p class="eyebrow">Sources</p>
+          <h2>{{ icon_heading(section_icons["sources"], "Evidence references") }}</h2>
+          <ol class="source-list">
+            {% for source in context.sources %}
+              <li>
+                <span class="source-date">{{ source.event_date }}</span>
+                <span class="source-type">{{ source.category.replace("_", " ") }}</span>
+                <a href="{{ source.source_url }}" target="_blank" rel="noreferrer">{{ source.title }}</a>
+                <span class="source-name">{{ source.source_name }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </section>
+
+      <section class="section credits-section page-break-before">
+        <div class="panel">
+          <p class="eyebrow">Credits</p>
+          <h2>{{ icon_heading(section_icons["credits"], "Asset attribution") }}</h2>
+          <p class="summary-copy">
+            The report reserves a local {{ streamline_set_name }} asset path so exported SVG icons can survive HTML-to-PDF export without rasterization.
+          </p>
+          <p class="support-copy">
+            Attribution:
+            <a class="credits-link" href="{{ streamline_credit_url }}" target="_blank" rel="noreferrer">{{ streamline_credit_label }}</a>.
+            This credit is included in the generated document to satisfy Streamline's free-license guidance for PDFs and reports.
+          </p>
+          <p class="credits-note">
+            The repository currently ships replaceable duo-tone placeholder SVGs at that path. If you swap them for exported Streamline assets or another licensed set, keep this credit block or update it to match your active license terms.
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

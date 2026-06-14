@@ -90,6 +90,12 @@ Behavior notes:
   - futures-focused analysis page
   - uses local `golden_price.json` and backend market data
 
+- `/analysis/fragility-monitor` -> `frontend/src/pages/Analysis/FragilityMonitorPage.tsx`
+  - company-level fragility monitor migrated from `COMP5703-26S1-CS49-1-main/frontend`
+  - full-bleed analysis page with market globe, company filters, risk detail drawer, scoring radar, and peer-risk constellation
+  - related components are grouped under `frontend/src/components/fragility-monitor/`
+  - API client and TypeScript data contracts are grouped under `frontend/src/services/fragilityMonitorApi.ts` and `frontend/src/types/fragilityMonitor.ts`
+
 - `/analysis/market-shake`, `/market-shake` -> `frontend/src/pages/Analysis/MarketShakePage.jsx`
   - event clustering and market-shake analysis UI
 
@@ -203,6 +209,9 @@ These components are the main asset discovery and selection layer.
 - `DashboardTradeChartSingle.js`
 - `DashboardTradeComparison.js`
 - `MarketSummary.js`
+- `components/fragility-monitor/*`
+  - migrated whole-page fragility-monitor visual components
+  - includes score pulse, confidence dial, financial scoring radar, mini sparklines, and peer-risk constellation
 - `MarketShakePlaceholder.jsx`
 - `components/market-shake/MarketShakeChart.jsx`
 - `components/market-shake/MarketShakeEventsTable.jsx`

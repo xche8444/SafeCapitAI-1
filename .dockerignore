@@ -7,6 +7,7 @@
 Thumbs.db
 frontend
 motion
+third_party
 node_modules
 pgdata
 ollama_data

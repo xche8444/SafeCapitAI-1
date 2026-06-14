@@ -1,0 +1,35 @@
+erDiagram
+    COUNTRY_COMPANY_YEARS {
+        int id PK
+        string country
+        string stock_code
+        string stock_name
+        int fiscal_year
+        string financial_table
+        datetime created_at
+    }
+
+    COUNTRY_LINE_ITEMS {
+        int id PK
+        int company_year_id FK
+        string feature
+        float value
+    }
+
+    MISSING_FINANCIAL_STATUS {
+        int id PK
+        string country
+        int fiscal_year
+        string stock_code
+        boolean balance_sheet_missing
+        boolean income_statement_missing
+        boolean cash_flow_missing
+        string status
+        string error_category
+        datetime retry_after
+        datetime created_at
+        datetime updated_at
+    }
+
+    COUNTRY_COMPANY_YEARS ||--o{ COUNTRY_LINE_ITEMS : "contains"
+    MISSING_FINANCIAL_STATUS }o..o{ COUNTRY_COMPANY_YEARS : "same business key (country, year, stock)"

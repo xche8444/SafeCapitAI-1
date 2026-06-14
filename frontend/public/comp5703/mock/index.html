@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safeguard</title>
+  <meta name="description" content="Dark-mode global fragility risk dashboard mockup with interactive globe, country drilldown, and company detail intelligence." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="dustCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo-badge" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="shieldGlow" x1="0%" x2="100%" y1="0%" y2="100%">
+              <stop offset="0%" stop-color="#47C1FF"></stop>
+              <stop offset="100%" stop-color="#745DFF"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M32 4L52 11V28C52 43.2 43 53.8 32 60C21 53.8 12 43.2 12 28V11L32 4Z" fill="rgba(10,17,29,0.75)" stroke="url(#shieldGlow)" stroke-width="2.5"></path>
+          <path d="M19 38L26 31L32 34L41 22L47 26" fill="none" stroke="#8EEFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <circle cx="47" cy="26" r="2.3" fill="#8EEFFF"></circle>
+        </svg>
+        <div class="brand-copy">
+          <p class="eyebrow">AI Fragility Monitor</p>
+          <h1>Safeguard</h1>
+          <p>Mock command surface for anomaly discovery, country drilldown, and company-level fragility reasoning.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="ghost-pill">Dark terminal mode</div>
+        <button class="gradient-btn" id="heroAction">Launch Analyst View</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Discover anomalies</p>
+        <h2 class="hero-title">See fragile balance sheets before they become systemic events.</h2>
+        <p class="hero-kicker">
+          Start with the global surface, rotate the globe, click a market, narrow the company list, then open an AI-backed
+          explanation of why a firm is scoring as stable, elevated, or highly fragile.
+        </p>
+
+        <div class="central-search">
+          <input id="heroSearch" type="text" placeholder="Search company, market, or sector" aria-label="Search company, market, or sector" />
+          <button id="heroSearchBtn">Scan</button>
+        </div>
+        <p class="hero-meta">Illustrative sample data powers this mockup. All interface copy is in English.</p>
+
+        <div class="kpi-ribbon" aria-label="Top KPI ribbon">
+          <div class="kpi">
+            <label>Companies monitored</label>
+            <strong id="kpiCompanies">66</strong>
+            <span id="kpiCompaniesSub">Across the visible market scope</span>
+          </div>
+          <div class="kpi">
+            <label id="kpiHighRiskLabel">High fragility in 2026</label>
+            <strong id="kpiHighRisk">14</strong>
+            <span id="kpiHighRiskSub">Score threshold at 80 and above</span>
+          </div>
+          <div class="kpi">
+            <label>Average systemic confidence</label>
+            <strong id="kpiConfidence">82%</strong>
+            <span id="kpiConfidenceSub">Model certainty from data depth and peer coverage</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="globe-stage">
+        <div class="globe-overlay">
+          <div class="overlay-pill">3D rotatable earth</div>
+          <div class="overlay-pill">Clickable markets</div>
+          <div class="overlay-pill">Neon command theme</div>
+        </div>
+
+        <canvas id="globeCanvas" aria-label="Interactive globe with clickable markets"></canvas>
+        <div class="globe-tooltip" id="globeTooltip"></div>
+
+        <div class="globe-footer">
+          <p class="globe-caption">
+            Drag to rotate. Scroll to zoom. Click a glowing market marker to open the market drawer with company search and filters.
+          </p>
+          <div class="globe-list" id="globeCountryList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Global filters and search">
+      <div class="toolbar-search">
+        <input id="globalSearch" type="text" placeholder="Filter by company, market, or keyword" aria-label="Global search" />
+      </div>
+      <div class="toolbar-controls">
+        <select id="yearFilter" aria-label="Filter by year"></select>
+        <select id="sectorFilter" aria-label="Filter by industry"></select>
+        <select id="assetFilter" aria-label="Filter by asset size"></select>
+        <div class="range-inline">
+          <span>Fragility ≥ <b id="fragilityValue">0</b></span>
+          <input id="fragilityFilter" type="range" min="0" max="100" value="0" aria-label="Minimum fragility score" />
+        </div>
+      </div>
+    </section>
+
+    <section class="master-section" id="masterSection">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Global Risk Dashboard</p>
+          <h2>Master company stream</h2>
+          <p>Each row is a yearly company snapshot with risk color, confidence depth, and a five-year sparkline.</p>
+        </div>
+        <div class="selected-badge" id="selectedCountryPill">All markets</div>
+      </div>
+
+      <div class="master-header" aria-hidden="true">
+        <span>Company</span>
+        <span>Industry</span>
+        <span>Core assets</span>
+        <span>Fragility score</span>
+        <span>Confidence</span>
+        <span>5Y trend</span>
+      </div>
+
+      <div class="master-grid" id="masterGrid"></div>
+    </section>
+
+    <section class="detail-view" id="detailView">
+      <div class="detail-head">
+        <div>
+          <p class="eyebrow">Company Detail View</p>
+          <h2 id="detailCompanyTitle">Select a company</h2>
+          <p id="detailCompanyMeta">Click any row or market company to open the fragility reasoning layer.</p>
+        </div>
+        <div class="detail-year-chip">Viewing year <strong id="activeYearLabel">2026</strong></div>
+      </div>
+
+      <div class="risk-intelligence">
+        <div class="score-column level-watch" id="scoreColumn">
+          <span class="score-label">Fragility Score</span>
+          <div class="score-badge"><span id="scoreValue">--</span><small>/100</small></div>
+          <div class="confidence-line">
+            <span>Confidence Level</span>
+            <strong id="confidenceText">--</strong>
+            <button class="info-dot" type="button" aria-label="Confidence details">i</button>
+            <div class="info-pop">
+              This confidence level is derived from up to 10 years of simulated financial continuity and peer-group comparability.
+              Low coverage or interrupted histories reduce certainty.
+            </div>
+          </div>
+          <div class="confidence-warning hidden" id="confidenceWarning">⚠ Data coverage is limited. Interpret this score with caution.</div>
+        </div>
+
+        <div class="commentary-column">
+          <div class="commentary-head">AI Insight</div>
+          <p id="aiInsight" class="empty-detail">
+            The reasoning commentary appears here after you select a company. Hover over underlined finance terms to see the exact yearly value behind the statement.
+          </p>
+          <div class="reason-keys" id="reasonKeys"></div>
+        </div>
+      </div>
+
+      <div class="time-series-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Time-Series Analysis</p>
+            <h3>10-year fragility trajectory vs leverage pressure</h3>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span class="legend-item"><span class="legend-swatch" style="background:#5cecff;"></span>Fragility Score</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:rgba(122,99,255,0.8);"></span>Total Debt</span>
+          </div>
+        </div>
+
+        <div class="history-shell">
+          <svg id="historyChart" viewBox="0 0 900 320" preserveAspectRatio="none" aria-label="History chart"></svg>
+        </div>
+
+        <div class="year-slider-wrap">
+          <div class="year-slider-label">
+            <span>Historical playback</span>
+            <span id="sliderReadout">2026</span>
+          </div>
+          <input id="yearSlider" type="range" min="2017" max="2026" step="1" value="2026" aria-label="Historical playback year slider" />
+          <div class="slider-ticks" id="sliderTicks"></div>
+        </div>
+      </div>
+
+      <div class="balance-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Balance Sheet Breakdown</p>
+            <h3>Funding structure vs asset deployment</h3>
+          </div>
+          <div class="selected-badge" id="balanceSummary">Awaiting company selection</div>
+        </div>
+
+        <div class="balance-layout">
+          <div class="balance-shell">
+            <svg id="balanceChart" viewBox="0 0 560 240" preserveAspectRatio="none" aria-label="Stacked balance composition chart"></svg>
+          </div>
+          <div class="ledger-wrap" id="ledgerTable"></div>
+        </div>
+      </div>
+
+      <p class="footer-note">Note: This package is a design mockup with illustrative data and interactions.</p>
+    </section>
+  </div>
+
+  <aside class="country-drawer" id="countryDrawer" aria-label="Country market drawer">
+    <button class="drawer-close" id="drawerClose" aria-label="Close country drawer">×</button>
+    <div class="drawer-head">
+      <p class="eyebrow">Country Scope</p>
+      <h3 id="countryTitle">Choose a market</h3>
+      <p id="countrySubtitle">Rotate the globe and click a glowing market marker to reveal the company list for that location.</p>
+    </div>
+
+    <div class="drawer-search">
+      <input id="countryCompanySearch" type="text" placeholder="Search companies in this market" aria-label="Search companies in selected country" />
+    </div>
+
+    <div class="drawer-filters">
+      <select id="countrySectorFilter" aria-label="Filter companies in selected country by sector"></select>
+      <select id="countryAssetFilter" aria-label="Filter companies in selected country by asset size"></select>
+    </div>
+
+    <div class="company-list" id="countryCompanyList"></div>
+  </aside>
+
+  <script src="script.js"></script>
+</body>
+</html>

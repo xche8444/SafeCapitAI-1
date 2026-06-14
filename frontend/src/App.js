@@ -19,6 +19,7 @@ import ComprehensiveTable from './components/ComprehensiveTable';
 import FuturesAnalyze from './pages/Analysis/FuturesAnalyze';
 import TickerAnalyze from './pages/Analysis/TickerAnalyze';
 import MarketShakePage from './pages/Analysis/MarketShakePage';
+import FragilityMonitorPage from './pages/Analysis/FragilityMonitorPage';
 import MessageIntelPage from './pages/Analysis/MessageIntelPage';
 import MessagePipelinePage from './pages/Analysis/MessagePipelinePage';
 import CalendarPage from './pages/CalendarPage';
@@ -85,15 +86,16 @@ function AppShell() {
   const isAuthPage = path === '/login';
   const isPortfolioNeoPage = path === '/portfolio-neo';
   const isMessageIntelPage = path === '/message-intel';
-  const isFullBleedPage = isLandingChatPage || isAuthPage || isPortfolioNeoPage || isMessageIntelPage;
+  const isFragilityMonitorPage = path === '/analysis/balance-sheet' || path === '/analysis/fragility-monitor';
+  const isFullBleedPage = isLandingChatPage || isAuthPage || isPortfolioNeoPage || isMessageIntelPage || isFragilityMonitorPage;
   
   // Logic to hide AI Chatbot button on certain pages
   //const hideAI = path.startsWith('/research') || path.startsWith('/ai-chat');
-  const hideAI = isLandingChatPage || path.startsWith('/ai-chat') || isPortfolioNeoPage || isMessageIntelPage;
+  const hideAI = isLandingChatPage || path.startsWith('/ai-chat') || isPortfolioNeoPage || isMessageIntelPage || isFragilityMonitorPage;
 
   // Logic to hide Footer on full-screen chat pages
   //const hideFooter = path === '/landing-chat' || path === '/ai-chat';
-  const hideFooter = isLandingChatPage || path === '/ai-chat' || isPortfolioNeoPage || isMessageIntelPage;
+  const hideFooter = isLandingChatPage || path === '/ai-chat' || isPortfolioNeoPage || isMessageIntelPage || isFragilityMonitorPage;
 
 
   return (
@@ -132,6 +134,8 @@ function AppShell() {
           <Route path="/ai-chat" element={<AIChatOllama />} />
           <Route path="/analysis/ticker" element={<TickerAnalyze />} />
           <Route path="/analysis/futures" element={<FuturesAnalyze />} />
+          <Route path="/analysis/balance-sheet" element={<FragilityMonitorPage />} />
+          <Route path="/analysis/fragility-monitor" element={<Navigate to="/analysis/balance-sheet" replace />} />
           <Route path="/analysis/market-shake" element={<MarketShakePage />} />
           <Route
             path="/analysis/messages"
