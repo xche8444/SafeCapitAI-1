@@ -40,10 +40,13 @@ STALE_TTL: Dict[str, int] = {
     "futures": 300,
     "news": 900,
     "message_news": 180,
+    "message_news_page": 3600,
     "message_social": 180,
+    "message_social_page": 3600,
     "social": 900,
     "social_sentiment": 600,
     "asset_catalog": 3600,
+    "reddit": 3600,
     "default": 120,
 }
 
