@@ -1584,15 +1584,21 @@ async def get_message_news_page(
     log_request(logger, endpoint, params)
 
     try:
-        result = await asyncio.to_thread(
-            message_intelligence_service.get_news_page,
-            asset=asset,
-            asset_type=asset_type,
-            display_name=display_name,
-            lookback_hours=lookback_hours,
-            limit=limit,
-            auto_refresh=auto_refresh,
-        )
+        cache_key = _build_param_cache_key("messages_news_page_v10", params)
+
+        async def _fetch():
+            return await asyncio.to_thread(
+                message_intelligence_service.get_news_page,
+                asset=asset,
+                asset_type=asset_type,
+                display_name=display_name,
+                lookback_hours=lookback_hours,
+                limit=limit,
+                auto_refresh=auto_refresh,
+            )
+
+        _register_refresh(cache_key, "message_news_page", _fetch)
+        result = await cache_first(cache_key, "message_news_page", _fetch, refresh_queue=refresh_queue)
         log_response(
             logger,
             endpoint,
@@ -1905,15 +1911,21 @@ async def get_message_social_page(
     params = {"asset": asset, "asset_type": asset_type, "display_name": display_name, "lookback_hours": lookback_hours, "limit": limit, "auto_refresh": auto_refresh}
     log_request(logger, endpoint, params)
     try:
-        result = await asyncio.to_thread(
-            message_intelligence_service.get_social_page,
-            asset=asset,
-            asset_type=asset_type,
-            display_name=display_name,
-            lookback_hours=lookback_hours,
-            limit=limit,
-            auto_refresh=auto_refresh,
-        )
+        cache_key = _build_param_cache_key("messages_social_page_v1", params)
+
+        async def _fetch():
+            return await asyncio.to_thread(
+                message_intelligence_service.get_social_page,
+                asset=asset,
+                asset_type=asset_type,
+                display_name=display_name,
+                lookback_hours=lookback_hours,
+                limit=limit,
+                auto_refresh=auto_refresh,
+            )
+
+        _register_refresh(cache_key, "message_social_page", _fetch)
+        result = await cache_first(cache_key, "message_social_page", _fetch, refresh_queue=refresh_queue)
         log_response(logger, endpoint, {"coverage_status": result.get("coverage_status"), "count": result.get("count", 0)}, success=result.get("success", True))
         return result
     except Exception as e:
