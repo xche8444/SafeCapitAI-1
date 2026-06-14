@@ -1,0 +1,3133 @@
+﻿{
+    "AE":  {
+               "country_name":  "United Arab Emirates",
+               "region":  "middle_east",
+               "te_slug":  "united-arab-emirates",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/united-arab-emirates/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/united-arab-emirates/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/united-arab-emirates/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/united-arab-emirates/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/united-arab-emirates/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/united-arab-emirates/government-bond-yield"
+                                                  }
+                           }
+           },
+    "AL":  {
+               "country_name":  "Albania",
+               "region":  "europe",
+               "te_slug":  "albania",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/albania/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/albania/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/albania/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/albania/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/albania/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/albania/government-bond-yield"
+                                                  }
+                           }
+           },
+    "AM":  {
+               "country_name":  "Armenia",
+               "region":  "europe",
+               "te_slug":  "armenia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/armenia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/armenia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/armenia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/armenia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/armenia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/armenia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "AR":  {
+               "country_name":  "Argentina",
+               "region":  "south_america",
+               "te_slug":  "argentina",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/argentina/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/argentina/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/argentina/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/argentina/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/argentina/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/argentina/government-bond-yield"
+                                                  }
+                           }
+           },
+    "AT":  {
+               "country_name":  "Austria",
+               "region":  "europe",
+               "te_slug":  "austria",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/austria/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/austria/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/austria/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/austria/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/austria/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/austria/government-bond-yield"
+                                                  }
+                           }
+           },
+    "AU":  {
+               "country_name":  "Australia",
+               "region":  "oceania",
+               "te_slug":  "australia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/australia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/australia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/australia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/australia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/australia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/australia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BD":  {
+               "country_name":  "Bangladesh",
+               "region":  "south_asia",
+               "te_slug":  "bangladesh",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/bangladesh/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/bangladesh/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/bangladesh/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/bangladesh/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/bangladesh/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/bangladesh/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BE":  {
+               "country_name":  "Belgium",
+               "region":  "europe",
+               "te_slug":  "belgium",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/belgium/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/belgium/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/belgium/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/belgium/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/belgium/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/belgium/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BG":  {
+               "country_name":  "Bulgaria",
+               "region":  "europe",
+               "te_slug":  "bulgaria",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/bulgaria/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/bulgaria/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/bulgaria/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/bulgaria/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/bulgaria/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/bulgaria/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BH":  {
+               "country_name":  "Bahrain",
+               "region":  "middle_east",
+               "te_slug":  "bahrain",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/bahrain/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/bahrain/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/bahrain/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/bahrain/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/bahrain/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/bahrain/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BO":  {
+               "country_name":  "Bolivia",
+               "region":  "south_america",
+               "te_slug":  "bolivia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/bolivia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/bolivia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/bolivia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/bolivia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/bolivia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/bolivia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BR":  {
+               "country_name":  "Brazil",
+               "region":  "south_america",
+               "te_slug":  "brazil",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/brazil/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/brazil/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/brazil/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/brazil/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/brazil/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/brazil/government-bond-yield"
+                                                  }
+                           }
+           },
+    "BW":  {
+               "country_name":  "Botswana",
+               "region":  "africa",
+               "te_slug":  "botswana",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/botswana/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/botswana/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/botswana/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/botswana/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/botswana/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/botswana/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CA":  {
+               "country_name":  "Canada",
+               "region":  "north_america",
+               "te_slug":  "canada",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/canada/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/canada/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/canada/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/canada/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/canada/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/canada/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CH":  {
+               "country_name":  "Switzerland",
+               "region":  "europe",
+               "te_slug":  "switzerland",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/switzerland/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/switzerland/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/switzerland/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/switzerland/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/switzerland/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/switzerland/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CI":  {
+               "country_name":  "Ivory Coast",
+               "region":  "africa",
+               "te_slug":  "ivory-coast",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ivory-coast/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ivory-coast/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ivory-coast/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ivory-coast/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ivory-coast/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ivory-coast/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CL":  {
+               "country_name":  "Chile",
+               "region":  "south_america",
+               "te_slug":  "chile",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/chile/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/chile/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/chile/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/chile/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/chile/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/chile/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CN":  {
+               "country_name":  "China",
+               "region":  "east_asia",
+               "te_slug":  "china",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/china/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/china/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/china/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/china/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/china/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/china/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CO":  {
+               "country_name":  "Colombia",
+               "region":  "south_america",
+               "te_slug":  "colombia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/colombia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/colombia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/colombia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/colombia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/colombia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/colombia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CR":  {
+               "country_name":  "Costa Rica",
+               "region":  "central_america",
+               "te_slug":  "costa-rica",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/costa-rica/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/costa-rica/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/costa-rica/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/costa-rica/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/costa-rica/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/costa-rica/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CY":  {
+               "country_name":  "Cyprus",
+               "region":  "europe",
+               "te_slug":  "cyprus",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/cyprus/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/cyprus/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/cyprus/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/cyprus/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/cyprus/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/cyprus/government-bond-yield"
+                                                  }
+                           }
+           },
+    "CZ":  {
+               "country_name":  "Czech Republic",
+               "region":  "europe",
+               "te_slug":  "czech-republic",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/czech-republic/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/czech-republic/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/czech-republic/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/czech-republic/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/czech-republic/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/czech-republic/government-bond-yield"
+                                                  }
+                           }
+           },
+    "DE":  {
+               "country_name":  "Germany",
+               "region":  "europe",
+               "te_slug":  "germany",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/germany/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/germany/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/germany/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/germany/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/germany/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/germany/government-bond-yield"
+                                                  }
+                           }
+           },
+    "DK":  {
+               "country_name":  "Denmark",
+               "region":  "europe",
+               "te_slug":  "denmark",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/denmark/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/denmark/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/denmark/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/denmark/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/denmark/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/denmark/government-bond-yield"
+                                                  }
+                           }
+           },
+    "DO":  {
+               "country_name":  "Dominican Republic",
+               "region":  "caribbean",
+               "te_slug":  "dominican-republic",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/dominican-republic/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/dominican-republic/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/dominican-republic/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/dominican-republic/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/dominican-republic/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/dominican-republic/government-bond-yield"
+                                                  }
+                           }
+           },
+    "DZ":  {
+               "country_name":  "Algeria",
+               "region":  "africa",
+               "te_slug":  "algeria",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/algeria/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/algeria/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/algeria/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/algeria/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/algeria/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/algeria/government-bond-yield"
+                                                  }
+                           }
+           },
+    "EC":  {
+               "country_name":  "Ecuador",
+               "region":  "south_america",
+               "te_slug":  "ecuador",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ecuador/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ecuador/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ecuador/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ecuador/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ecuador/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ecuador/government-bond-yield"
+                                                  }
+                           }
+           },
+    "EE":  {
+               "country_name":  "Estonia",
+               "region":  "europe",
+               "te_slug":  "estonia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/estonia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/estonia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/estonia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/estonia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/estonia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/estonia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "EG":  {
+               "country_name":  "Egypt",
+               "region":  "africa",
+               "te_slug":  "egypt",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/egypt/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/egypt/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/egypt/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/egypt/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/egypt/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/egypt/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ES":  {
+               "country_name":  "Spain",
+               "region":  "europe",
+               "te_slug":  "spain",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/spain/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/spain/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/spain/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/spain/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/spain/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/spain/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ET":  {
+               "country_name":  "Ethiopia",
+               "region":  "africa",
+               "te_slug":  "ethiopia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ethiopia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ethiopia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ethiopia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ethiopia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ethiopia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ethiopia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "EU":  {
+               "country_name":  "European Union",
+               "region":  "europe",
+               "te_slug":  "euro-area",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/euro-area/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/euro-area/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/euro-area/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/euro-area/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/euro-area/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/euro-area/government-bond-yield"
+                                                  }
+                           }
+           },
+    "FI":  {
+               "country_name":  "Finland",
+               "region":  "europe",
+               "te_slug":  "finland",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/finland/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/finland/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/finland/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/finland/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/finland/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/finland/government-bond-yield"
+                                                  }
+                           }
+           },
+    "FR":  {
+               "country_name":  "France",
+               "region":  "europe",
+               "te_slug":  "france",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/france/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/france/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/france/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/france/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/france/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/france/government-bond-yield"
+                                                  }
+                           }
+           },
+    "GE":  {
+               "country_name":  "Georgia",
+               "region":  "europe",
+               "te_slug":  "georgia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/georgia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/georgia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/georgia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/georgia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/georgia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/georgia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "GH":  {
+               "country_name":  "Ghana",
+               "region":  "africa",
+               "te_slug":  "ghana",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ghana/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ghana/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ghana/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ghana/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ghana/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ghana/government-bond-yield"
+                                                  }
+                           }
+           },
+    "GR":  {
+               "country_name":  "Greece",
+               "region":  "europe",
+               "te_slug":  "greece",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/greece/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/greece/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/greece/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/greece/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/greece/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/greece/government-bond-yield"
+                                                  }
+                           }
+           },
+    "GT":  {
+               "country_name":  "Guatemala",
+               "region":  "central_america",
+               "te_slug":  "guatemala",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/guatemala/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/guatemala/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/guatemala/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/guatemala/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/guatemala/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/guatemala/government-bond-yield"
+                                                  }
+                           }
+           },
+    "HR":  {
+               "country_name":  "Croatia",
+               "region":  "europe",
+               "te_slug":  "croatia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/croatia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/croatia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/croatia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/croatia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/croatia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/croatia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "HU":  {
+               "country_name":  "Hungary",
+               "region":  "europe",
+               "te_slug":  "hungary",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/hungary/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/hungary/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/hungary/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/hungary/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/hungary/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/hungary/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ID":  {
+               "country_name":  "Indonesia",
+               "region":  "southeast_asia",
+               "te_slug":  "indonesia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/indonesia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/indonesia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/indonesia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/indonesia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/indonesia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/indonesia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IE":  {
+               "country_name":  "Ireland",
+               "region":  "europe",
+               "te_slug":  "ireland",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ireland/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ireland/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ireland/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ireland/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ireland/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ireland/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IL":  {
+               "country_name":  "Israel",
+               "region":  "middle_east",
+               "te_slug":  "israel",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/israel/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/israel/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/israel/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/israel/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/israel/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/israel/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IN":  {
+               "country_name":  "India",
+               "region":  "south_asia",
+               "te_slug":  "india",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/india/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/india/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/india/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/india/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/india/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/india/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IQ":  {
+               "country_name":  "Iraq",
+               "region":  "middle_east",
+               "te_slug":  "iraq",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/iraq/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/iraq/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/iraq/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/iraq/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/iraq/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/iraq/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IR":  {
+               "country_name":  "Iran",
+               "region":  "middle_east",
+               "te_slug":  "iran",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/iran/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/iran/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/iran/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/iran/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/iran/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/iran/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IS":  {
+               "country_name":  "Iceland",
+               "region":  "europe",
+               "te_slug":  "iceland",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/iceland/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/iceland/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/iceland/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/iceland/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/iceland/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/iceland/government-bond-yield"
+                                                  }
+                           }
+           },
+    "IT":  {
+               "country_name":  "Italy",
+               "region":  "europe",
+               "te_slug":  "italy",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/italy/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/italy/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/italy/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/italy/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/italy/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/italy/government-bond-yield"
+                                                  }
+                           }
+           },
+    "JO":  {
+               "country_name":  "Jordan",
+               "region":  "middle_east",
+               "te_slug":  "jordan",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/jordan/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/jordan/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/jordan/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/jordan/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/jordan/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/jordan/government-bond-yield"
+                                                  }
+                           }
+           },
+    "JP":  {
+               "country_name":  "Japan",
+               "region":  "east_asia",
+               "te_slug":  "japan",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/japan/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/japan/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/japan/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/japan/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/japan/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/japan/government-bond-yield"
+                                                  }
+                           }
+           },
+    "KE":  {
+               "country_name":  "Kenya",
+               "region":  "africa",
+               "te_slug":  "kenya",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/kenya/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/kenya/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/kenya/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/kenya/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/kenya/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/kenya/government-bond-yield"
+                                                  }
+                           }
+           },
+    "KH":  {
+               "country_name":  "Cambodia",
+               "region":  "southeast_asia",
+               "te_slug":  "cambodia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/cambodia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/cambodia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/cambodia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/cambodia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/cambodia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/cambodia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "KR":  {
+               "country_name":  "South Korea",
+               "region":  "east_asia",
+               "te_slug":  "south-korea",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/south-korea/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/south-korea/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/south-korea/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/south-korea/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/south-korea/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/south-korea/government-bond-yield"
+                                                  }
+                           }
+           },
+    "KW":  {
+               "country_name":  "Kuwait",
+               "region":  "middle_east",
+               "te_slug":  "kuwait",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/kuwait/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/kuwait/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/kuwait/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/kuwait/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/kuwait/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/kuwait/government-bond-yield"
+                                                  }
+                           }
+           },
+    "KZ":  {
+               "country_name":  "Kazakhstan",
+               "region":  "central_asia",
+               "te_slug":  "kazakhstan",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/kazakhstan/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/kazakhstan/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/kazakhstan/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/kazakhstan/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/kazakhstan/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/kazakhstan/government-bond-yield"
+                                                  }
+                           }
+           },
+    "LA":  {
+               "country_name":  "Laos",
+               "region":  "southeast_asia",
+               "te_slug":  "laos",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/laos/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/laos/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/laos/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/laos/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/laos/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/laos/government-bond-yield"
+                                                  }
+                           }
+           },
+    "LK":  {
+               "country_name":  "Sri Lanka",
+               "region":  "south_asia",
+               "te_slug":  "sri-lanka",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/sri-lanka/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/sri-lanka/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/sri-lanka/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/sri-lanka/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/sri-lanka/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/sri-lanka/government-bond-yield"
+                                                  }
+                           }
+           },
+    "LT":  {
+               "country_name":  "Lithuania",
+               "region":  "europe",
+               "te_slug":  "lithuania",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/lithuania/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/lithuania/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/lithuania/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/lithuania/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/lithuania/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/lithuania/government-bond-yield"
+                                                  }
+                           }
+           },
+    "LU":  {
+               "country_name":  "Luxembourg",
+               "region":  "europe",
+               "te_slug":  "luxembourg",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/luxembourg/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/luxembourg/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/luxembourg/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/luxembourg/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/luxembourg/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/luxembourg/government-bond-yield"
+                                                  }
+                           }
+           },
+    "LV":  {
+               "country_name":  "Latvia",
+               "region":  "europe",
+               "te_slug":  "latvia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/latvia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/latvia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/latvia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/latvia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/latvia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/latvia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MA":  {
+               "country_name":  "Morocco",
+               "region":  "africa",
+               "te_slug":  "morocco",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/morocco/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/morocco/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/morocco/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/morocco/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/morocco/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/morocco/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MG":  {
+               "country_name":  "Madagascar",
+               "region":  "africa",
+               "te_slug":  "madagascar",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/madagascar/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/madagascar/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/madagascar/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/madagascar/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/madagascar/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/madagascar/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MK":  {
+               "country_name":  "North Macedonia",
+               "region":  "europe",
+               "te_slug":  "macedonia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/macedonia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/macedonia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/macedonia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/macedonia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/macedonia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/macedonia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MM":  {
+               "country_name":  "Myanmar",
+               "region":  "southeast_asia",
+               "te_slug":  "myanmar",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/myanmar/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/myanmar/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/myanmar/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/myanmar/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/myanmar/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/myanmar/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MN":  {
+               "country_name":  "Mongolia",
+               "region":  "east_asia",
+               "te_slug":  "mongolia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/mongolia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/mongolia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/mongolia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/mongolia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/mongolia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/mongolia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MT":  {
+               "country_name":  "Malta",
+               "region":  "europe",
+               "te_slug":  "malta",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/malta/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/malta/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/malta/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/malta/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/malta/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/malta/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MX":  {
+               "country_name":  "Mexico",
+               "region":  "north_america",
+               "te_slug":  "mexico",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/mexico/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/mexico/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/mexico/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/mexico/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/mexico/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/mexico/government-bond-yield"
+                                                  }
+                           }
+           },
+    "MY":  {
+               "country_name":  "Malaysia",
+               "region":  "southeast_asia",
+               "te_slug":  "malaysia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/malaysia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/malaysia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/malaysia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/malaysia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/malaysia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/malaysia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "NG":  {
+               "country_name":  "Nigeria",
+               "region":  "africa",
+               "te_slug":  "nigeria",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/nigeria/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/nigeria/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/nigeria/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/nigeria/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/nigeria/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/nigeria/government-bond-yield"
+                                                  }
+                           }
+           },
+    "NL":  {
+               "country_name":  "Netherlands",
+               "region":  "europe",
+               "te_slug":  "netherlands",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/netherlands/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/netherlands/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/netherlands/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/netherlands/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/netherlands/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/netherlands/government-bond-yield"
+                                                  }
+                           }
+           },
+    "NO":  {
+               "country_name":  "Norway",
+               "region":  "europe",
+               "te_slug":  "norway",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/norway/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/norway/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/norway/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/norway/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/norway/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/norway/government-bond-yield"
+                                                  }
+                           }
+           },
+    "NP":  {
+               "country_name":  "Nepal",
+               "region":  "south_asia",
+               "te_slug":  "nepal",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/nepal/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/nepal/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/nepal/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/nepal/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/nepal/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/nepal/government-bond-yield"
+                                                  }
+                           }
+           },
+    "NZ":  {
+               "country_name":  "New Zealand",
+               "region":  "oceania",
+               "te_slug":  "new-zealand",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/new-zealand/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/new-zealand/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/new-zealand/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/new-zealand/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/new-zealand/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/new-zealand/government-bond-yield"
+                                                  }
+                           }
+           },
+    "OM":  {
+               "country_name":  "Oman",
+               "region":  "middle_east",
+               "te_slug":  "oman",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/oman/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/oman/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/oman/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/oman/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/oman/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/oman/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PA":  {
+               "country_name":  "Panama",
+               "region":  "central_america",
+               "te_slug":  "panama",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/panama/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/panama/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/panama/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/panama/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/panama/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/panama/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PE":  {
+               "country_name":  "Peru",
+               "region":  "south_america",
+               "te_slug":  "peru",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/peru/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/peru/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/peru/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/peru/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/peru/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/peru/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PH":  {
+               "country_name":  "Philippines",
+               "region":  "southeast_asia",
+               "te_slug":  "philippines",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/philippines/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/philippines/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/philippines/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/philippines/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/philippines/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/philippines/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PK":  {
+               "country_name":  "Pakistan",
+               "region":  "south_asia",
+               "te_slug":  "pakistan",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/pakistan/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/pakistan/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/pakistan/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/pakistan/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/pakistan/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/pakistan/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PL":  {
+               "country_name":  "Poland",
+               "region":  "europe",
+               "te_slug":  "poland",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/poland/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/poland/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/poland/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/poland/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/poland/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/poland/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PT":  {
+               "country_name":  "Portugal",
+               "region":  "europe",
+               "te_slug":  "portugal",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/portugal/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/portugal/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/portugal/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/portugal/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/portugal/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/portugal/government-bond-yield"
+                                                  }
+                           }
+           },
+    "PY":  {
+               "country_name":  "Paraguay",
+               "region":  "south_america",
+               "te_slug":  "paraguay",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/paraguay/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/paraguay/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/paraguay/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/paraguay/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/paraguay/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/paraguay/government-bond-yield"
+                                                  }
+                           }
+           },
+    "QA":  {
+               "country_name":  "Qatar",
+               "region":  "middle_east",
+               "te_slug":  "qatar",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/qatar/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/qatar/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/qatar/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/qatar/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/qatar/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/qatar/government-bond-yield"
+                                                  }
+                           }
+           },
+    "RO":  {
+               "country_name":  "Romania",
+               "region":  "europe",
+               "te_slug":  "romania",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/romania/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/romania/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/romania/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/romania/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/romania/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/romania/government-bond-yield"
+                                                  }
+                           }
+           },
+    "RS":  {
+               "country_name":  "Serbia",
+               "region":  "europe",
+               "te_slug":  "serbia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/serbia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/serbia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/serbia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/serbia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/serbia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/serbia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "SA":  {
+               "country_name":  "Saudi Arabia",
+               "region":  "middle_east",
+               "te_slug":  "saudi-arabia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/saudi-arabia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/saudi-arabia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/saudi-arabia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/saudi-arabia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/saudi-arabia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/saudi-arabia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "SE":  {
+               "country_name":  "Sweden",
+               "region":  "europe",
+               "te_slug":  "sweden",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/sweden/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/sweden/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/sweden/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/sweden/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/sweden/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/sweden/government-bond-yield"
+                                                  }
+                           }
+           },
+    "SG":  {
+               "country_name":  "Singapore",
+               "region":  "southeast_asia",
+               "te_slug":  "singapore",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/singapore/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/singapore/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/singapore/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/singapore/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/singapore/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/singapore/government-bond-yield"
+                                                  }
+                           }
+           },
+    "SI":  {
+               "country_name":  "Slovenia",
+               "region":  "europe",
+               "te_slug":  "slovenia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/slovenia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/slovenia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/slovenia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/slovenia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/slovenia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/slovenia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "SK":  {
+               "country_name":  "Slovakia",
+               "region":  "europe",
+               "te_slug":  "slovakia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/slovakia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/slovakia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/slovakia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/slovakia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/slovakia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/slovakia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "TH":  {
+               "country_name":  "Thailand",
+               "region":  "southeast_asia",
+               "te_slug":  "thailand",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/thailand/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/thailand/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/thailand/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/thailand/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/thailand/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/thailand/government-bond-yield"
+                                                  }
+                           }
+           },
+    "TN":  {
+               "country_name":  "Tunisia",
+               "region":  "africa",
+               "te_slug":  "tunisia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/tunisia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/tunisia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/tunisia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/tunisia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/tunisia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/tunisia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "TR":  {
+               "country_name":  "Turkey",
+               "region":  "middle_east",
+               "te_slug":  "turkey",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/turkey/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/turkey/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/turkey/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/turkey/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/turkey/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/turkey/government-bond-yield"
+                                                  }
+                           }
+           },
+    "UA":  {
+               "country_name":  "Ukraine",
+               "region":  "europe",
+               "te_slug":  "ukraine",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/ukraine/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/ukraine/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/ukraine/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/ukraine/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/ukraine/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/ukraine/government-bond-yield"
+                                                  }
+                           }
+           },
+    "UK":  {
+               "country_name":  "United Kingdom",
+               "region":  "europe",
+               "te_slug":  "united-kingdom",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/united-kingdom/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/united-kingdom/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/united-kingdom/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/united-kingdom/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/united-kingdom/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/united-kingdom/government-bond-yield"
+                                                  }
+                           }
+           },
+    "US":  {
+               "country_name":  "United States",
+               "region":  "north_america",
+               "te_slug":  "united-states",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/united-states/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/united-states/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/united-states/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/united-states/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/united-states/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/united-states/government-bond-yield"
+                                                  }
+                           }
+           },
+    "UY":  {
+               "country_name":  "Uruguay",
+               "region":  "south_america",
+               "te_slug":  "uruguay",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/uruguay/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/uruguay/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/uruguay/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/uruguay/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/uruguay/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/uruguay/government-bond-yield"
+                                                  }
+                           }
+           },
+    "UZ":  {
+               "country_name":  "Uzbekistan",
+               "region":  "central_asia",
+               "te_slug":  "uzbekistan",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/uzbekistan/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/uzbekistan/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/uzbekistan/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/uzbekistan/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/uzbekistan/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/uzbekistan/government-bond-yield"
+                                                  }
+                           }
+           },
+    "VN":  {
+               "country_name":  "Vietnam",
+               "region":  "southeast_asia",
+               "te_slug":  "vietnam",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/vietnam/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/vietnam/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/vietnam/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/vietnam/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/vietnam/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/vietnam/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ZA":  {
+               "country_name":  "South Africa",
+               "region":  "africa",
+               "te_slug":  "south-africa",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/south-africa/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/south-africa/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/south-africa/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/south-africa/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/south-africa/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/south-africa/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ZM":  {
+               "country_name":  "Zambia",
+               "region":  "africa",
+               "te_slug":  "zambia",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/zambia/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/zambia/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/zambia/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/zambia/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/zambia/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/zambia/government-bond-yield"
+                                                  }
+                           }
+           },
+    "ZW":  {
+               "country_name":  "Zimbabwe",
+               "region":  "africa",
+               "te_slug":  "zimbabwe",
+               "metrics":  {
+                               "inflation":  {
+                                                 "title":  "Inflation",
+                                                 "source":  "https://tradingeconomics.com/zimbabwe/inflation-cpi"
+                                             },
+                               "interest_rate":  {
+                                                     "title":  "Interest Rate",
+                                                     "source":  "https://tradingeconomics.com/zimbabwe/interest-rate"
+                                                 },
+                               "employment":  {
+                                                  "title":  "Employment",
+                                                  "source":  "https://tradingeconomics.com/zimbabwe/unemployment-rate"
+                                              },
+                               "gdp":  {
+                                           "title":  "GDP",
+                                           "source":  "https://tradingeconomics.com/zimbabwe/gdp-growth-annual"
+                                       },
+                               "pmi":  {
+                                           "title":  "PMI",
+                                           "source":  "https://tradingeconomics.com/zimbabwe/manufacturing-pmi"
+                                       },
+                               "bond_yield_10y":  {
+                                                      "title":  "Bond Yield 10 Years",
+                                                      "source":  "https://tradingeconomics.com/zimbabwe/government-bond-yield"
+                                                  }
+                           }
+           }
+}

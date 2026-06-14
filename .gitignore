@@ -86,3 +86,6 @@ data/.env
 locales.bak/
 *.bak-*
 .env_full
+
+# Runtime Government daily refresh snapshots
+data/government/*.json

@@ -1,0 +1,292 @@
+{
+  "MA": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank Al-Maghrib showed the maximum conventional interest rate at 13.36% for April 2025 to March 2026",
+      "analysis_note": "The official BAM interest-rate table listed the maximum conventional interest rate at 13.36% for the period from 1 April 2025 to 31 March 2026.",
+      "source": "https://www.bkam.ma/en/Statistics/Interest-rate/Maximum-conventional-interest-rate",
+      "published_at": "2026-03-31",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "MT": [
+    {
+      "metric_name": "inflation",
+      "title": "Malta's HICP inflation moderated to 2.1% in February 2026 while economic sentiment stood at 93.6",
+      "analysis_note": "The Central Bank of Malta said annual HICP inflation eased to 2.1% in February 2026 and the Economic Sentiment Indicator edged down to 93.6 in March.",
+      "source": "https://www.centralbankmalta.org/news/94/2026/11360",
+      "published_at": "2026-03-30",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "ET": [
+    {
+      "metric_name": "inflation",
+      "title": "Ethiopia's MPC said February 2026 inflation fell to 9.7% while 91-day T-bill yields reached 12.4%",
+      "analysis_note": "The National Bank of Ethiopia said broad money growth was 39.3%, private-sector credit growth 36.8%, and real GDP growth for 2025/26 was projected at 8.4%.",
+      "source": "https://nbe.gov.et/mpc6/",
+      "published_at": "2026-03-31",
+      "sentiment_score_hint": -0.06
+    }
+  ],
+  "QA": [
+    {
+      "metric_name": "fx",
+      "title": "Qatar international reserves and foreign currency liquidity reached QR 261.9 billion in January 2026",
+      "analysis_note": "Qatar Central Bank said official reserves rose by about QR 4.7 billion in January to QR 202.8 billion while total international reserves and foreign currency liquidity reached QR 261.9 billion.",
+      "source": "https://www.qcb.gov.qa/en/News/Pages/9feb26.aspx",
+      "published_at": "2026-02-09",
+      "sentiment_score_hint": 0.12
+    }
+  ],
+  "KW": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Central Bank of Kuwait cut the discount rate by 25 basis points to 3.50% in December 2025",
+      "analysis_note": "The official CBK press release said the discount rate was reduced by 25 basis points from 3.75% to 3.50% effective 11 December 2025.",
+      "source": "https://www.cbk.gov.kw/en/cbk-news/announcements-and-press-releases/press-releases/2025/12/202512101500-cbk-cuts-the-discount-rate-by-25-basis-points-to-350",
+      "published_at": "2025-12-10",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "OM": [
+    {
+      "metric_name": "fx",
+      "title": "Oman's April 2026 treasury-bill tender sold OMR 66.8 million of 91-day bills at a 3.154% yield",
+      "analysis_note": "The Central Bank of Oman said OMR 66.8 million of 91-day government treasury bills were allotted at an average accepted price of 99.219 and an average yield of 3.154%.",
+      "source": "https://cbo.gov.om/Uploads/Treasury%20Bills%2091%20day%20issue%20%20No%201506%20issued%20on%2001.04.2026.pdf",
+      "published_at": "2026-04-01",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "JO": [
+    {
+      "metric_name": "fx",
+      "title": "Jordan's foreign reserves exceeded USD 22.8 billion while inflation stayed near 2% in April 2025",
+      "analysis_note": "The Central Bank of Jordan said gross foreign reserves were above USD 22.8 billion, bank deposits reached JOD 47.4 billion, and inflation remained around 2%.",
+      "source": "https://www.cbj.gov.jo/EN/newsdetails/The_Open_Market_Operations_Committee_decides_to_maintain_interest_rates_on_all_monetary_instruments",
+      "published_at": "2025-05-09",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "NP": [
+    {
+      "metric_name": "fx",
+      "title": "Nepal Rastra Bank's official exchange rate for the US dollar was NPR 149.10 buying and NPR 149.70 selling on 17 April 2026",
+      "analysis_note": "The NRB official exchange-rate table published daily central-bank buying and selling rates for major currencies including the US dollar, euro, pound, yuan and rupee.",
+      "source": "https://www.nrb.org.np/forex/",
+      "published_at": "2026-04-17",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "KH": [
+    {
+      "metric_name": "fx",
+      "title": "Cambodia's official exchange rate was 4,016 KHR per USD while the euro reference rate was 4,750 KHR",
+      "analysis_note": "The National Bank of Cambodia exchange-rate page listed the official US dollar rate at 4,016 KHR, the euro at 4,750 KHR and the Australian dollar at 2,646.50 KHR.",
+      "source": "https://web.nbc.gov.kh/english/economic_research/exchange_rate.php",
+      "published_at": "2025-07-07",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "MY": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Malaysia's OPR was 2.75%, the 10-year MGS yield 3.57% and daily FX turnover USD 18.08 billion in April 2026",
+      "analysis_note": "Bank Negara Malaysia's official market-data download showed the OPR at 2.75%, the USD/MYR fixing at 3.9474, the 10-year MGS yield at 3.57% and daily FX turnover near USD 18.08 billion.",
+      "source": "https://financialmarkets.bnm.gov.my/data-download-opr",
+      "published_at": "2026-04-15",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "VN": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Vietnam's May 2025 deposit rates were 3.2%-4.0% for 1-6 months and VND lending rates 6.6%-8.9%",
+      "analysis_note": "The State Bank of Vietnam said average VND deposit rates were 3.2%-4.0% for 1-6 month terms, 4.5%-5.4% for 6-12 months and average VND lending rates were 6.6%-8.9%.",
+      "source": "https://www.sbv.gov.vn/w/developments-of-interest-rates-applied-by-credit-institutions-may-2025-",
+      "published_at": "2025-06-01",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "IR": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Iran's policy-rates table showed a 24% interbank rate, 23% repo cut-off and 17% standing deposit rate on 25 February 2026",
+      "analysis_note": "The Central Bank of Iran policy-rates page listed the interbank rate at 24.00%, the repo auction cut-off rate at 23.00%, the standing facility deposit rate at 17.00% and the lending facility rate at 24.00%.",
+      "source": "https://cbi.ir/PolicyRates/policyrates_en.aspx",
+      "published_at": "2026-02-25",
+      "sentiment_score_hint": -0.04
+    }
+  ],
+  "BG": [
+    {
+      "metric_name": "gdp",
+      "title": "BNB projected Bulgaria's GDP growth at 3.2% in 2025 and 3.1% in 2026",
+      "analysis_note": "The Bulgarian National Bank's January 2026 macroeconomic forecast also saw annual inflation at 3.5% in 2025 and 2.5% in 2026 while household lending growth stayed near 13%.",
+      "source": "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20260113_EN",
+      "published_at": "2026-01-13",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "LU": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Luxembourg's central-bank rates were 3.15% for main refinancing, 3.00% for deposits and 3.40% for marginal lending in March 2026",
+      "analysis_note": "Banque centrale du Luxembourg published the Eurosystem standing-facility rates for March 2026, with the deposit facility at 3.00%, main refinancing operations at 3.15% and marginal lending at 3.40%.",
+      "source": "https://www.bcl.lu/en/Media-and-News/Press-releases/2026/03/Interest-rates/index.html",
+      "published_at": "2026-03-05",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "LV": [
+    {
+      "metric_name": "gdp",
+      "title": "Latvia projected GDP growth of 2.8% and inflation of 3.2% for 2026 in revised forecasts",
+      "analysis_note": "Latvijas Banka said inflation was expected at 3.2% in 2026 and 2.4% in 2027, with GDP growth forecast at 2.8% in 2026 and 2.5% in 2027.",
+      "source": "https://www.bank.lv/en/news-and-events/news-and-articles/news/17433-latvijas-banka-has-revised-its-macroeconomic-forecasts",
+      "published_at": "2025-12-19",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "PE": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Peru kept the reference rate at 4.25% in February 2026 while annual inflation rose to 1.7%",
+      "analysis_note": "The Central Reserve Bank of Peru said year-on-year inflation increased from 1.5% to 1.7%, the core inflation indicator was 1.9%, and twelve-month inflation expectations remained at 2.4%.",
+      "source": "https://www.bcrp.gob.pe/eng-docs/Monetary-Policy/Informative-Notes/2026/informative-note-february-2026.pdf",
+      "published_at": "2026-02-13",
+      "sentiment_score_hint": 0.05
+    }
+  ],
+  "ZW": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Zimbabwe's March 2026 MPC left the bank policy rate at 35% and the medium-term accommodation rate at 30%",
+      "analysis_note": "The Reserve Bank of Zimbabwe said month-on-month inflation stayed below 1%, annual ZiG inflation was 2.5%, and the MPC kept the bank policy rate at 35% with the medium-term accommodation rate at 30%.",
+      "source": "https://www.rbz.co.zw/documents/press/2026/Resolutions_of_the_MPC_Meeting_held_24_March_2026-1.pdf",
+      "published_at": "2026-03-24",
+      "sentiment_score_hint": -0.08
+    }
+  ],
+  "DK": [
+    {
+      "metric_name": "fx",
+      "title": "Denmark's foreign-exchange reserve fell DKK 5.8 billion to DKK 739.5 billion in January 2026",
+      "analysis_note": "Danmarks Nationalbank said the foreign-exchange reserve decreased by DKK 5.8 billion in January to DKK 739.5 billion and the balance-sheet total fell by DKK 5.7 billion to DKK 832.3 billion.",
+      "source": "https://www.nationalbanken.dk/en/news-and-knowledge/press/archive/2026/foreign-exchange-and-liquidity-and-monthly-balance-sheet-january-2026-03-02-2026",
+      "published_at": "2026-02-03",
+      "sentiment_score_hint": -0.03
+    }
+  ],
+  "PT": [
+    {
+      "metric_name": "gdp",
+      "title": "Portugal's March 2025 Economic Bulletin projected GDP growth of 2.3% for 2025 and inflation of 2.3%",
+      "analysis_note": "Banco de Portugal said GDP growth would ease to 2.3% in 2025 and 2.1% in 2026, while inflation was forecast at 2.3% in 2025 and 2.1% in 2026.",
+      "source": "https://www.bportugal.pt/en/page/economic-bulletin-march-2025",
+      "published_at": "2025-03-26",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "CZ": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Czech National Bank kept the 2-week repo rate at 3.75%, discount rate at 2.75% and lombard rate at 4.75%",
+      "analysis_note": "The CNB Bank Board left the 2-week repo rate unchanged at 3.75%, with the discount rate at 2.75% and the lombard rate at 4.75% at its March 2026 meeting.",
+      "source": "https://www.cnb.cz/en/cnb-news/press-releases/CNB-kept-interest-rates-unchanged/",
+      "published_at": "2026-03-26",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "HU": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Hungary kept the base rate at 6.25%, overnight deposit at 5.25% and overnight collateralised loan at 7.25% in March 2026",
+      "analysis_note": "The Magyar Nemzeti Bank said the Monetary Council left the base rate unchanged at 6.25%, with the overnight deposit rate at 5.25% and the overnight collateralised lending rate at 7.25%.",
+      "source": "https://www.mnb.hu/en/monetary-policy/the-monetary-council/press-releases/2026/press-release-on-the-monetary-council-meeting-of-24-march-2026",
+      "published_at": "2026-03-25",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "DZ": [
+    {
+      "metric_name": "gdp",
+      "title": "Algeria's 2026 budget policy statement set budget revenue at DZD 8,523 billion and expenditure at DZD 17,374 billion",
+      "analysis_note": "The official Algerian budget policy statement for 2026 projected a budget deficit of DZD 8,851 billion, with hydrocarbon tax revenue around DZD 3,455 billion and ordinary budget revenue about DZD 5,069 billion.",
+      "source": "https://dgb.mf.gov.dz/wp-content/uploads/2026/01/LF-2026.pdf",
+      "published_at": "2026-01-08",
+      "sentiment_score_hint": -0.08
+    }
+  ],
+  "LA": [
+    {
+      "metric_name": "fx",
+      "title": "Bank of the Lao PDR's official exchange rate fixed the US dollar at LAK 21,586 on 17 April 2026",
+      "analysis_note": "The Bank of the Lao PDR exchange-rate page published the official buying and selling benchmarks for the US dollar, Thai baht, yuan and euro as the current FX signal set.",
+      "source": "https://www.bol.gov.la/en/referencerate",
+      "published_at": "2026-04-17",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "MX": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Banco de Mexico cut the target rate by 50 basis points to 9.50% in February 2026",
+      "analysis_note": "Banxico's February 2026 monetary-policy announcement lowered the interbank target rate by 50 basis points to 9.50% while keeping inflation convergence under close watch.",
+      "source": "https://www.banxico.org.mx/publicaciones-y-prensa/anuncios-de-las-decisiones-de-politica-monetaria/%7B318D71D0-F37D-869C-E8B4-8E58FD9D3648%7D.pdf",
+      "published_at": "2026-02-05",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "NL": [
+    {
+      "metric_name": "gdp",
+      "title": "Dutch central bank projected Netherlands GDP growth at 1.1% in 2025 and inflation at 3.2%",
+      "analysis_note": "De Nederlandsche Bank said trade tensions and uncertainty were weighing on activity, while inflation was expected at 3.2% in 2025 before easing toward 2.3% in 2026.",
+      "source": "https://www.dnb.nl/en/general-news/press-release-2025/uncertainty-and-trade-tensions-weigh-on-economic-growth/",
+      "published_at": "2025-06-06",
+      "sentiment_score_hint": -0.06
+    }
+  ],
+  "SA": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Saudi Arabia kept the official repo rate at 5.00% and reverse repo at 4.50% in March 2026",
+      "analysis_note": "SAMA's official policy-rates page listed the repo rate at 5.00% and the reverse repo rate at 4.50% as the standing monetary-policy corridor for March 2026.",
+      "source": "https://www.sama.gov.sa/en-US/MonetaryOperations/Pages/OfficialRepoRate.aspx?PageFirstRow=1&View=40a60b3c-e3f5-4bd0-bada-d3263d8b9143&p_SAMAPublishDate=20200303+21%3A00%3A00",
+      "published_at": "2026-03-03",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "TR": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Turkey held the one-week repo auction rate at 38.0% in December 2025",
+      "analysis_note": "The Central Bank of the Republic of Turkey's Monetary Policy Committee kept the one-week repo rate at 38.0% and said tight monetary conditions would continue until price stability is secured.",
+      "source": "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB%20EN/Main%20Menu/Announcements/Press%20Releases/2025/ANO2025-53",
+      "published_at": "2025-12-11",
+      "sentiment_score_hint": -0.10
+    }
+  ],
+  "ZA": [
+    {
+      "metric_name": "interest_rate",
+      "title": "South Africa kept the repo rate at 7.00% and forecast GDP growth of 1.2% for 2025",
+      "analysis_note": "The South African Reserve Bank's September 2025 MPC statement left the repo rate at 7.00% while projecting inflation around 3.3% and GDP growth near 1.2% for 2025.",
+      "source": "https://www.resbank.co.za/en/home/publications/publication-detail-pages/statements/monetary-policy-statements/2025/september",
+      "published_at": "2025-09-18",
+      "sentiment_score_hint": 0.02
+    }
+  ],
+  "ZM": [
+    {
+      "metric_name": "fx",
+      "title": "Zambia's April 2026 government-securities market adjusted treasury-bill and bond issuance volumes",
+      "analysis_note": "The Bank of Zambia's government-securities update set the April 2026 primary-market offer at ZMW 2.6 billion, combining treasury-bill and government-bond issuance windows.",
+      "source": "https://www.boz.zm/news-detail/7ff5500b-757e-41c0-a1d5-8e152b00dfa4",
+      "published_at": "2026-04-01",
+      "sentiment_score_hint": 0.03
+    }
+  ]
+}
