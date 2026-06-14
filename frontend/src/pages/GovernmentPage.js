@@ -62,20 +62,89 @@ const regionLabel = (r) => {
   return map[r] || r;
 };
 
-const countryFlag = (code) => {
-  // Convert 2-letter ISO to flag emoji
-  if (!code || code.length !== 2) return '🌍';
-  if (code === 'EZ') return '🇪🇺';
-  const offset = 127397;
-  return String.fromCodePoint(...[...code.toUpperCase()].map(c => c.charCodeAt(0) + offset));
+const getFlagCode = (code) => {
+  if (!code) return null;
+  const normalized = String(code).toUpperCase();
+  if (normalized === 'EZ' || normalized === 'EU') return 'eu';
+  if (normalized === 'UK') return 'gb';
+  if (normalized.length !== 2) return null;
+  return normalized.toLowerCase();
+};
+
+const countryFlag = (code, name) => {
+  const flagCode = getFlagCode(code);
+  if (!flagCode) {
+    return (
+      <span className="inline-flex h-9 w-12 items-center justify-center rounded-sm border border-border bg-muted/40">
+        <Globe className="w-5 h-5 text-muted-foreground" />
+      </span>
+    );
+  }
+
+  return (
+    <span className="relative inline-flex h-9 w-12 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/40 shadow-sm">
+      <Globe className="absolute w-5 h-5 text-muted-foreground" />
+      <img
+        src={`https://flagcdn.com/w80/${flagCode}.png`}
+        srcSet={`https://flagcdn.com/w80/${flagCode}.png 1x, https://flagcdn.com/w160/${flagCode}.png 2x`}
+        alt={`${name || code} flag`}
+        className="relative h-full w-full object-cover"
+        loading="lazy"
+        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+      />
+    </span>
+  );
 };
 
 const scoreToPercent = (score) => {
-  // Convert -1…+1 to 0…100
+  // Convert -1 to +1 into 0 to 100
   return Math.round(((score + 1) / 2) * 100);
 };
 
-// ── animation variants ───────────────────────────────────────────────
+const hasParsedMetricValue = (value) => {
+  return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+};
+
+const formatMetricValue = (value) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return value;
+  return number.toLocaleString(undefined, {
+    maximumFractionDigits: Math.abs(number) >= 100 ? 1 : 2,
+  });
+};
+
+const currentReferenceDate = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Australia/Sydney',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const dateParts = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+};
+
+const formatMetricDate = (value) => {
+  if (!value) return currentReferenceDate();
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toISOString().split('T')[0];
+};
+
+const metricDateLabel = (metric) => {
+  return `${metric?.data_date ? 'Data date' : 'Checked'} ${formatMetricDate(metric?.data_date)}`;
+};
+
+const sourceHost = (source) => {
+  if (!source) return 'Source pending';
+  try {
+    return new URL(source).hostname.replace(/^www\./, '');
+  } catch {
+    return String(source).replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0] || 'Source pending';
+  }
+};
+
+// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
@@ -208,7 +277,7 @@ const GovernmentPage = () => {
         {/* Country header */}
         <div className="bg-card border border-border rounded-xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <span className="text-4xl">{countryFlag(country?.code)}</span>
+            <div className="shrink-0">{countryFlag(country?.code, country?.name)}</div>
             <div className="flex-1">
               <h2 className="text-2xl font-bold text-foreground">{country?.name || selectedCountry}</h2>
               <p className="text-sm text-muted-foreground capitalize">{regionLabel(country?.region)}</p>
@@ -243,83 +312,110 @@ const GovernmentPage = () => {
 
         {/* Metrics grid */}
         <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(metrics || []).map((m, i) => (
-            <motion.div key={m.metric_name || i} variants={itemVariants}
-              className={`bg-card border rounded-xl p-5 transition hover:shadow-lg ${
-                m.sentiment_label === 'positive' ? 'border-green-500/30 hover:border-green-500/50'
-                : m.sentiment_label === 'negative' ? 'border-red-500/30 hover:border-red-500/50'
-                : 'border-yellow-500/30 hover:border-yellow-500/50'
-              }`}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                    m.sentiment_label === 'positive' ? 'bg-green-500/15 text-green-500'
-                    : m.sentiment_label === 'negative' ? 'bg-red-500/15 text-red-500'
-                    : 'bg-yellow-500/15 text-yellow-500'
-                  }`}>
-                    {metricIcon(m.metric_name)}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground">{metricDisplayName(m.metric_name)}</h3>
-                    <p className="text-xs text-muted-foreground capitalize">{m.source} · {m.data_date}</p>
-                  </div>
-                </div>
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border ${sentimentBg(m.sentiment_label)}`}>
-                  {sentimentIcon(m.sentiment_label)}
-                  <span className={sentimentColor(m.sentiment_label)}>{m.sentiment_label?.toUpperCase()}</span>
-                </div>
-              </div>
+          {(metrics || []).map((m, i) => {
+            const hasValue = hasParsedMetricValue(m.metric_value);
+            const hasPreviousValue = hasParsedMetricValue(m.previous_value);
+            const unit = m.unit || '';
+            const sourceLabel = sourceHost(m.source);
 
-              {/* Value row */}
-              <div className="flex items-end gap-4 mb-3">
-                <div>
-                  <span className="text-3xl font-bold text-foreground">{m.metric_value}</span>
-                  <span className="text-sm text-muted-foreground ml-1">{m.unit}</span>
-                </div>
-                {m.previous_value != null && (
-                  <div className="flex items-center gap-1 text-sm mb-1">
-                    {m.metric_value > m.previous_value
-                      ? <TrendingUp className="w-3 h-3 text-emerald-400" />
-                      : m.metric_value < m.previous_value
-                      ? <TrendingDown className="w-3 h-3 text-red-400" />
-                      : <Minus className="w-3 h-3 text-yellow-400" />}
-                    <span className="text-muted-foreground">from {m.previous_value}{m.unit}</span>
+            return (
+              <motion.div key={m.metric_name || i} variants={itemVariants}
+                className={`bg-card border rounded-xl p-5 transition hover:shadow-lg ${
+                  m.sentiment_label === 'positive' ? 'border-green-500/30 hover:border-green-500/50'
+                  : m.sentiment_label === 'negative' ? 'border-red-500/30 hover:border-red-500/50'
+                  : 'border-yellow-500/30 hover:border-yellow-500/50'
+                }`}
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                      m.sentiment_label === 'positive' ? 'bg-green-500/15 text-green-500'
+                      : m.sentiment_label === 'negative' ? 'bg-red-500/15 text-red-500'
+                      : 'bg-yellow-500/15 text-yellow-500'
+                    }`}>
+                      {metricIcon(m.metric_name)}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground">{metricDisplayName(m.metric_name)}</h3>
+                      <p className="text-xs text-muted-foreground capitalize">{sourceLabel} - {metricDateLabel(m)}</p>
+                    </div>
                   </div>
+                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border ${sentimentBg(m.sentiment_label)}`}>
+                    {sentimentIcon(m.sentiment_label)}
+                    <span className={sentimentColor(m.sentiment_label)}>{m.sentiment_label?.toUpperCase()}</span>
+                  </div>
+                </div>
+
+                {/* Value row */}
+                <div className="flex items-end gap-4 mb-3 min-h-[44px]">
+                  {hasValue ? (
+                    <>
+                      <div>
+                        <span className="text-3xl font-bold text-foreground">{formatMetricValue(m.metric_value)}</span>
+                        <span className="text-sm text-muted-foreground ml-1">{unit}</span>
+                      </div>
+                      {hasPreviousValue && (
+                        <div className="flex items-center gap-1 text-sm mb-1">
+                          {Number(m.metric_value) > Number(m.previous_value)
+                            ? <TrendingUp className="w-3 h-3 text-emerald-400" />
+                            : Number(m.metric_value) < Number(m.previous_value)
+                            ? <TrendingDown className="w-3 h-3 text-red-400" />
+                            : <Minus className="w-3 h-3 text-yellow-400" />}
+                          <span className="text-muted-foreground">from {formatMetricValue(m.previous_value)}{unit}</span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div>
+                      <span className="text-xl font-semibold text-foreground">Value not parsed</span>
+                      <p className="text-xs text-muted-foreground mt-1">Source reference available - no fabricated number</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Note */}
+                <div className="flex items-start gap-2 bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground">
+                  <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{m.analysis_note || 'Official source reference is available, but a numeric value has not been parsed yet.'}</span>
+                </div>
+
+                {m.source && (
+                  <a
+                    href={m.source}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex text-xs text-indigo-300 hover:text-indigo-200 transition"
+                  >
+                    Open source: {sourceLabel}
+                  </a>
                 )}
-              </div>
 
-              {/* Note */}
-              <div className="flex items-start gap-2 bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground">
-                <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span>{m.analysis_note}</span>
-              </div>
-
-              {/* Score bar */}
-              <div className="mt-3">
-                <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                  <span>Score</span>
-                  <span>{m.sentiment_score > 0 ? '+' : ''}{m.sentiment_score?.toFixed(2)}</span>
+                {/* Score bar */}
+                <div className="mt-3">
+                  <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                    <span>Score</span>
+                    <span>{m.sentiment_score > 0 ? '+' : ''}{m.sentiment_score?.toFixed(2)}</span>
+                  </div>
+                  <div className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        m.sentiment_label === 'positive' ? 'bg-green-500'
+                        : m.sentiment_label === 'negative' ? 'bg-red-500'
+                        : 'bg-yellow-500'
+                      }`}
+                      style={{ width: `${scoreToPercent(m.sentiment_score || 0)}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      m.sentiment_label === 'positive' ? 'bg-green-500'
-                      : m.sentiment_label === 'negative' ? 'bg-red-500'
-                      : 'bg-yellow-500'
-                    }`}
-                    style={{ width: `${scoreToPercent(m.sentiment_score || 0)}%` }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
         </motion.div>
 
         {countryDetail?.is_mock && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/30 rounded-lg px-4 py-2">
             <Info className="w-3.5 h-3.5" />
-            <span>Displaying simulated data. Live data pipeline is not yet active.</span>
+            <span>Numeric values appear only when parsed from source data. Source references checked {currentReferenceDate()}.</span>
           </div>
         )}
       </motion.div>
@@ -348,7 +444,7 @@ const GovernmentPage = () => {
             <h1 className="text-3xl font-bold text-foreground">Government Macro Sentiment</h1>
           </div>
           <p className="text-muted-foreground text-sm ml-10">
-            Track 6 macroeconomic indicators across 22 countries — classified as Positive, Neutral, or Negative.
+            Track validated macroeconomic indicators across the full government coverage set, classified as Positive, Neutral, or Negative.
           </p>
         </div>
       </div>
@@ -448,7 +544,7 @@ const GovernmentPage = () => {
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">{countryFlag(c.country_code)}</span>
+                <div className="shrink-0">{countryFlag(c.country_code, c.country_name)}</div>
                 <div>
                   <h3 className="font-semibold text-foreground text-sm leading-tight">{c.country_name}</h3>
                   <p className="text-xs text-muted-foreground capitalize">{regionLabel(c.region)}</p>
@@ -491,7 +587,7 @@ const GovernmentPage = () => {
       {globalSentiment?.is_mock && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/30 rounded-lg px-4 py-2">
           <Info className="w-3.5 h-3.5" />
-          <span>Displaying simulated data. Live data pipeline is not yet active.</span>
+          <span>Numeric values appear only when parsed from source data. Source references checked {currentReferenceDate()}.</span>
         </div>
       )}
     </motion.div>

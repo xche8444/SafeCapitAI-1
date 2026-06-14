@@ -77,6 +77,11 @@ def run_update_crypto_critical() -> bool:
     return ok
 
 
+def run_government_daily_refresh() -> bool:
+    logger.info("Running daily government news refresh...")
+    return run_script("data/government_daily_refresh.py", max_retries=2, retry_delay=300)
+
+
 def main():
     global critical_job_completed
     logger.info("Starting scheduler...")
@@ -85,6 +90,7 @@ def main():
 
     startup_jobs = [
         ("data/news_ingestion.py", "News ingestion"),
+        ("data/government_daily_refresh.py", "Government daily refresh"),
         ("data/reddit_ingest.py", "Reddit ingest"),
         ("data/RedditScrapper.py", "Reddit scraper"),
         ("data/update_crypto.py", "Critical update_crypto job"),
@@ -127,6 +133,17 @@ def main():
             "max_instances": 1,             
             "misfire_grace_time": 300,      
         },
+    )
+
+    government_refresh_hour = int(os.getenv("GOVERNMENT_NEWS_REFRESH_HOUR_UTC", "2"))
+    government_refresh_minute = int(os.getenv("GOVERNMENT_NEWS_REFRESH_MINUTE_UTC", "30"))
+    scheduler.add_job(
+        run_government_daily_refresh,
+        trigger="cron",
+        hour=government_refresh_hour,
+        minute=government_refresh_minute,
+        id="government_news_daily_refresh",
+        jitter=60,
     )
 
     # Every week

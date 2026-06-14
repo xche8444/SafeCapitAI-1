@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query, Body, Depends, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+import unicodedata
+import importlib.util
 from typing import Awaitable, Callable, Dict, Any, Optional
 import hashlib
 from pydantic import BaseModel
@@ -19,6 +21,7 @@ from database.scripts import user_auth, user_preference
 import time
 import uuid
 import os
+from urllib.parse import parse_qs, unquote, urlparse
 from application.helper.logging import setup_logging, log_request, log_response, log_error
 from application.services.chart_pattern_summary import get_chart_pattern_summary
 from database.db_pool import close_pool, init_pool
@@ -170,6 +173,1926 @@ market_data_service = get_market_data_service(using_mock_data=USING_MOCK_DATA)
 message_intelligence_service = MessageIntelligenceService()
 
 # ── Asset-type mapping (cache key prefix → asset_type) ────────────────────
+
+GOVERNMENT_COUNTRY_REGION_MAP = {
+    "US": "north_america",
+    "CA": "north_america",
+    "MX": "north_america",
+    "PA": "central_america",
+    "CR": "central_america",
+    "GT": "central_america",
+    "DO": "caribbean",
+    "AR": "south_america",
+    "BO": "south_america",
+    "BR": "south_america",
+    "CL": "south_america",
+    "CO": "south_america",
+    "EC": "south_america",
+    "PE": "south_america",
+    "PY": "south_america",
+    "UY": "south_america",
+    "AL": "europe",
+    "AM": "europe",
+    "AT": "europe",
+    "BE": "europe",
+    "BG": "europe",
+    "CH": "europe",
+    "CY": "europe",
+    "CZ": "europe",
+    "DE": "europe",
+    "DK": "europe",
+    "EE": "europe",
+    "ES": "europe",
+    "EU": "europe",
+    "FI": "europe",
+    "FR": "europe",
+    "GE": "europe",
+    "GR": "europe",
+    "HR": "europe",
+    "HU": "europe",
+    "IE": "europe",
+    "IS": "europe",
+    "IT": "europe",
+    "LT": "europe",
+    "LU": "europe",
+    "LV": "europe",
+    "MK": "europe",
+    "MT": "europe",
+    "NL": "europe",
+    "NO": "europe",
+    "PT": "europe",
+    "RO": "europe",
+    "RS": "europe",
+    "SE": "europe",
+    "SI": "europe",
+    "SK": "europe",
+    "UA": "europe",
+    "UK": "europe",
+    "DZ": "africa",
+    "BW": "africa",
+    "CI": "africa",
+    "EG": "africa",
+    "ET": "africa",
+    "GH": "africa",
+    "KE": "africa",
+    "MA": "africa",
+    "MG": "africa",
+    "NG": "africa",
+    "TN": "africa",
+    "ZA": "africa",
+    "ZM": "africa",
+    "ZW": "africa",
+    "AE": "middle_east",
+    "BH": "middle_east",
+    "IL": "middle_east",
+    "IQ": "middle_east",
+    "IR": "middle_east",
+    "JO": "middle_east",
+    "KW": "middle_east",
+    "OM": "middle_east",
+    "QA": "middle_east",
+    "SA": "middle_east",
+    "TR": "middle_east",
+    "KZ": "central_asia",
+    "UZ": "central_asia",
+    "BD": "south_asia",
+    "IN": "south_asia",
+    "LK": "south_asia",
+    "NP": "south_asia",
+    "PK": "south_asia",
+    "CN": "east_asia",
+    "JP": "east_asia",
+    "KR": "east_asia",
+    "ID": "southeast_asia",
+    "KH": "southeast_asia",
+    "LA": "southeast_asia",
+    "MM": "southeast_asia",
+    "MY": "southeast_asia",
+    "PH": "southeast_asia",
+    "SG": "southeast_asia",
+    "TH": "southeast_asia",
+    "VN": "southeast_asia",
+    "AU": "oceania",
+    "NZ": "oceania",
+}
+
+GOVERNMENT_TARGET_FILL_COUNTRIES = {
+    "AE": {"country_name": "United Arab Emirates", "region": "middle_east"},
+    "AU": {"country_name": "Australia", "region": "oceania"},
+    "BE": {"country_name": "Belgium", "region": "europe"},
+    "BH": {"country_name": "Bahrain", "region": "middle_east"},
+    "BR": {"country_name": "Brazil", "region": "south_america"},
+    "CA": {"country_name": "Canada", "region": "north_america"},
+    "CN": {"country_name": "China", "region": "east_asia"},
+    "DE": {"country_name": "Germany", "region": "europe"},
+    "DZ": {"country_name": "Algeria", "region": "africa"},
+    "EU": {"country_name": "European Union", "region": "europe"},
+    "ES": {"country_name": "Spain", "region": "europe"},
+    "FR": {"country_name": "France", "region": "europe"},
+    "IN": {"country_name": "India", "region": "south_asia"},
+    "IT": {"country_name": "Italy", "region": "europe"},
+    "JP": {"country_name": "Japan", "region": "east_asia"},
+    "KR": {"country_name": "South Korea", "region": "east_asia"},
+    "LA": {"country_name": "Laos", "region": "southeast_asia"},
+    "MN": {"country_name": "Mongolia", "region": "east_asia"},
+    "MX": {"country_name": "Mexico", "region": "north_america"},
+    "NL": {"country_name": "Netherlands", "region": "europe"},
+    "PL": {"country_name": "Poland", "region": "europe"},
+    "RO": {"country_name": "Romania", "region": "europe"},
+    "SA": {"country_name": "Saudi Arabia", "region": "middle_east"},
+    "TR": {"country_name": "Turkey", "region": "middle_east"},
+    "UK": {"country_name": "United Kingdom", "region": "europe"},
+    "US": {"country_name": "United States", "region": "north_america"},
+    "ZA": {"country_name": "South Africa", "region": "africa"},
+    "ZM": {"country_name": "Zambia", "region": "africa"},
+}
+
+GOVERNMENT_TARGET_METRIC_ORDER = (
+    "inflation",
+    "interest_rate",
+    "employment",
+    "gdp",
+    "pmi",
+    "bond_yield_10y",
+)
+
+GOVERNMENT_TARGET_METRIC_TITLES = {
+    "inflation": "Inflation",
+    "interest_rate": "Interest Rate",
+    "employment": "Employment",
+    "gdp": "GDP",
+    "pmi": "PMI",
+    "bond_yield_10y": "Bond Yield 10 Years",
+}
+
+GOVERNMENT_COUNTRY_DETAIL_TARGETS = (
+    (5, {"US", "CN"}),
+    (4, {"JP", "UK"}),
+    (3, {"AU", "CA", "IN"}),
+    (2, set()),
+)
+
+GOVERNMENT_DIRECT_INDICATOR_KEYWORDS = (
+    "policy rate",
+    "interest rate",
+    "bank rate",
+    "overnight rate",
+    "overnight policy rate",
+    "deposit rate",
+    "lending rate",
+    "repo rate",
+    "official repo rate",
+    "cash rate",
+    "ocr",
+    "opr",
+    "key policy rate",
+    "discount rate",
+    "marginal lending facility",
+    "standing deposit facility",
+    "inflation",
+    "headline inflation",
+    "core inflation",
+    "cpi",
+    "ppi",
+    "ccpi",
+    "hicp",
+    "price index",
+    "gdp",
+    "gross domestic product",
+    "economic growth",
+    "economic outlook",
+    "pmi",
+    "purchasing managers",
+    "employment",
+    "unemployment",
+    "jobless",
+    "industrial production",
+    "capacity utilization",
+    "consumer credit",
+    "money stock",
+    "foreign reserves",
+    "foreign exchange reserves",
+    "international reserves",
+    "official reserve assets",
+    "reserve money",
+    "monetary base",
+    "money supply",
+    "m2",
+    "m3",
+    "exchange rate",
+    "foreign exchange",
+    "fx turnover",
+    "interbank rate",
+    "current account",
+    "current account balance",
+    "balance of payments",
+    "international investment position",
+    "financial statistics report",
+    "weekly statistical supplement",
+    "external sector",
+    "deposits",
+    "loans",
+    "commodity price",
+    "commodity prices",
+    "market price",
+    "market prices",
+    "local prices",
+    "fob prices",
+    "treasury bill",
+    "treasury bond",
+    "government bond",
+    "government securities",
+    "government securities auction",
+    "bond yield",
+    "yield curve",
+    "open market operations",
+    "market operations",
+    "reverse repo",
+    "liquidity",
+    "monetary policy committee",
+    "monetary policy decision",
+    "monetary policy summary",
+    "monetary policy review",
+    "monetary policy statement",
+    "statement on monetary policy",
+    "monetary policy report",
+    "summary of opinions",
+    "policy minutes",
+    "economic bulletin",
+    "economic update",
+    "economic review",
+    "state of the economy",
+    "quarterly report",
+    "macroeconomic projections",
+    "macroeconomic forecasts",
+    "current macroeconomic and financial situation",
+    "budget policy statement",
+    "budget execution",
+    "budget revenues",
+    "debt management",
+    "public debt",
+    "policy decision",
+    "credit growth",
+    "financial stability",
+    "financial conditions",
+    "tankan",
+)
+
+GOVERNMENT_OFF_TOPIC_METRIC_KEYWORDS = (
+    "management committee",
+    "appointment",
+    "appointments",
+    "appointed",
+    "changes to governing council",
+    "governing council member",
+    "deputy governor",
+    "retirement",
+    "retire",
+    "resignation",
+    "departure",
+    "leaving",
+    "speaker",
+    "speech",
+    "opening statement",
+    "conference",
+    "forum",
+    "workshop",
+    "seminar",
+    "delegation",
+    "academy",
+    "memorandum",
+    "podcast",
+    "webcast",
+    "compliance order",
+    "unauthorised firm",
+    "unauthorized firm",
+    "commemorative coin",
+    "digital payments",
+    "climate target",
+    "responsible investment",
+    "distributed ledger",
+    "technology",
+    "sandbox",
+    "virtual asset",
+    "fintech",
+    "payment institution",
+    "crowdfunding",
+    "ambassador",
+    "courtesy visit",
+    "museum",
+    "anchor of stability",
+    "new players, old risks",
+)
+
+GOVERNMENT_NUMERIC_SIGNAL_RE = re.compile(
+    r"(?:\d+(?:[.,]\d+)?\s*(?:%|percent|bps|basis points|points|index|million|billion|trillion|bn|mn))"
+    r"|(?:(?:policy rate|interest rate|bank rate|discount rate|overnight rate|deposit rate|lending rate|inflation|cpi|ppi|gdp|pmi|yield|employment|unemployment|reserves?|current account|balance of payments|exchange rate|money supply|m2|m3|deposits?|loans?|industrial production|treasury bill|treasury bond|government bond|government securities|commodity prices?|market prices?)[^\n]{0,32}?\d+(?:[.,]\d+)?)",
+    re.IGNORECASE,
+)
+
+GOVERNMENT_PUBLICATION_KEYWORDS = (
+    "monetary policy statement",
+    "statement on monetary policy",
+    "monetary policy report",
+    "monetary policy review",
+    "inflation report",
+    "inflation expectations",
+    "economic bulletin",
+    "economic update",
+    "economic review",
+    "quarterly report",
+    "quarterly economic review",
+    "monthly report",
+    "monthly reports",
+    "macroeconomic forecasts",
+    "macroeconomic projections",
+    "economic projections",
+    "consumer expectations survey",
+    "statistical release",
+    "policy minutes",
+    "summary of opinions",
+    "monetary policy summary",
+    "money stock measures",
+    "consumer credit",
+    "industrial production",
+    "yield curve",
+    "financial conditions",
+    "state of the economy",
+    "current macroeconomic and financial situation",
+    "budget policy statement",
+    "budget execution",
+    "budget revenues",
+    "financial stability report",
+    "external sector performance",
+    "balance of payments",
+    "money market",
+    "government securities market",
+    "treasury bills",
+    "government securities auctions",
+)
+
+GOVERNMENT_SPECIFIC_RELEASE_KEYWORDS = (
+    "money stock measures",
+    "money and credit",
+    "industrial production",
+    "capacity utilization",
+    "consumer credit",
+    "consumer price index",
+    "harmonised index of consumer prices",
+    "consumer expectations survey",
+    "official reserve assets",
+    "foreign exchange reserves",
+    "inflation expectations",
+    "balance of payments",
+    "international investment position",
+    "current account",
+    "monthly balance of payments",
+    "monetary base",
+    "tankan",
+    "purchasing managers index",
+    "policy repo rate",
+    "cash rate target",
+    "bank rate",
+    "selic rate",
+    "policy rate announcement",
+    "monetary policy summary",
+    "monetary policy report",
+    "statement on monetary policy",
+    "summary of opinions",
+    "discount rate minutes",
+    "quarterly bulletin",
+    "economic bulletin",
+    "economic projections",
+    "effective interest rates",
+    "focus-market readout",
+    "treasury bill yields",
+    "financial markets statement",
+    "domestic liquidity conditions",
+    "inflation and financial conditions",
+    "foreign exchange transactions",
+    "regional network",
+    "budget policy statement",
+    "debt management strategy",
+    "medium term debt management strategy",
+    "macroeconomic projections",
+    "financial statistics report",
+    "weekly statistical supplement",
+    "money market operations",
+    "yield curve",
+    "corra",
+)
+
+GOVERNMENT_COLLECTION_URL_KEYWORDS = (
+    "/pressreleases.htm",
+    "/pub/economic-bulletin/html/index",
+    "/pub/projections/html/index",
+    "/press/govcdec/mopo/html/index",
+    "/stats/euro-area/balance-of-payments/html/index",
+    "/publications/reports/monthly-reports/current-monthly-reports",
+    "/pubblicazioni/bollettino-economico/index",
+    "/en/publications/rpm-en",
+)
+
+GOVERNMENT_RATE_TIGHTENING_KEYWORDS = (
+    "increase the cash rate",
+    "increased the cash rate",
+    "raise the cash rate",
+    "raised the cash rate",
+    "rate hike",
+    "hiked",
+    "higher rates",
+    "policy rate increased",
+    "benchmark rate increased",
+    "repo rate increased",
+    "tightening",
+    "raise interest rates",
+    "raised interest rates",
+    "increase in inflation",
+    "inflation accelerated",
+    "inflation rose",
+    "picked up materially",
+    "above target",
+    "weigh on growth",
+    "revised down",
+    "recovery to weaken",
+)
+
+GOVERNMENT_RATE_EASING_KEYWORDS = (
+    "reduce the rate",
+    "reduced the rate",
+    "rate cut",
+    "reduced interest rate",
+    "lowered the policy rate",
+    "lowering the policy rate",
+    "easing",
+    "inflation expected to fall",
+    "inflation will fall",
+    "inflation declined",
+    "inflation slowed",
+    "recovery",
+    "growth increased",
+    "surplus",
+    "reserves increased",
+    "reserves reached",
+    "within the target band",
+    "around the target midpoint",
+)
+
+GOVERNMENT_NEGATIVE_SIGNAL_KEYWORDS = (
+    "accelerated",
+    "higher inflation",
+    "inflation pressure",
+    "inflationary",
+    "decrease in foreign reserves",
+    "decrease of reserves",
+    "fell",
+    "declined",
+    "depreciation",
+    "deficit",
+    "uncertainty",
+    "conflict",
+    "trade tensions",
+    "elevated",
+    "slower than previously estimated",
+)
+
+GOVERNMENT_POSITIVE_SIGNAL_KEYWORDS = (
+    "reduced by",
+    "cut by",
+    "expected to fall",
+    "target midpoint",
+    "supporting a recovery",
+    "stable execution",
+    "rise in revenues",
+    "growth is projected",
+    "foreign reserves reached",
+    "current account recorded a surplus",
+    "within target",
+    "economic recovery",
+)
+
+_GOVERNMENT_SOURCE_REGISTRY_CACHE: Optional[list[Dict[str, Any]]] = None
+_GOVERNMENT_CURATED_FALLBACKS_CACHE: Optional[Dict[str, list[Dict[str, Any]]]] = None
+_GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
+
+
+def _government_backend_root() -> Path:
+    current = Path(__file__).resolve()
+    for candidate in [current.parent.parent, *current.parents]:
+        if (candidate / "_lib").exists() and (candidate / "application").exists():
+            return candidate
+        if (candidate / "backend" / "_lib").exists() and (candidate / "backend" / "application").exists():
+            return candidate / "backend"
+    return current.parent.parent
+
+
+def _government_project_root() -> Path:
+    backend_root = _government_backend_root()
+    if (backend_root.parent / "data").exists():
+        return backend_root.parent
+    if (backend_root / "data").exists():
+        return backend_root
+    return backend_root.parent
+
+
+def _government_normalize_text(value: Any) -> str:
+    text = unquote(str(value or ""))
+    text = unicodedata.normalize("NFKD", text)
+    text = text.encode("ascii", "ignore").decode("ascii")
+    text = text.lower()
+    text = text.replace("%", " % ")
+    text = re.sub(r"[/_?=&:#.+,-]+", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def _government_url_text(value: Any) -> str:
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    query = parse_qs(parsed.query or "")
+    title_bits = []
+    for key in ("title", "headline", "name"):
+        title_bits.extend(query.get(key, []))
+    parts = [parsed.netloc, parsed.path, parsed.fragment, " ".join(title_bits)]
+    return _government_normalize_text(" ".join(parts))
+
+
+def _government_humanize_url(value: Any) -> str:
+    text = _government_url_text(value)
+    if not text:
+        return ""
+    tokens = [
+        token for token in text.split()
+        if token not in {"www", "http", "https", "com", "org", "net", "html", "htm", "php", "aspx", "pdf"}
+    ]
+    if not tokens:
+        return ""
+    text = " ".join(tokens)
+    return text[:1].upper() + text[1:]
+
+
+def _government_target_metric_count(country_code: Optional[str]) -> int:
+    return len(GOVERNMENT_TARGET_METRIC_ORDER)
+
+
+def _government_has_off_topic_keyword(text: str) -> bool:
+    return any(keyword in text for keyword in GOVERNMENT_OFF_TOPIC_METRIC_KEYWORDS)
+
+
+def _government_has_indicator_keyword(text: str) -> bool:
+    return any(keyword in text for keyword in GOVERNMENT_DIRECT_INDICATOR_KEYWORDS)
+
+
+def _government_has_publication_keyword(text: str) -> bool:
+    return any(keyword in text for keyword in GOVERNMENT_PUBLICATION_KEYWORDS)
+
+
+def _government_sentiment_label(score: float) -> str:
+    if score > 0.05:
+        return "positive"
+    if score < -0.05:
+        return "negative"
+    return "neutral"
+
+
+def _government_infer_metric_name(text: str) -> str:
+    if any(keyword in text for keyword in ("inflation", "cpi", "ppi", "ccpi", "hicp", "price index")):
+        return "inflation"
+    if any(keyword in text for keyword in ("policy rate", "interest rate", "bank rate", "cash rate", "ocr", "opr", "repo rate", "key policy rate", "overnight policy rate", "discount rate")):
+        return "interest_rate"
+    if any(keyword in text for keyword in ("bond yield", "government bond", "treasury bond", "10-year bond", "10 year bond", "10y yield", "yield curve")):
+        return "bond_yield_10y"
+    if any(keyword in text for keyword in ("gdp", "growth", "economic growth", "economic update", "economic review", "economic bulletin", "economic outlook", "state of the economy", "macroeconomic projections", "macroeconomic forecasts")):
+        return "gdp"
+    if any(keyword in text for keyword in ("pmi", "business conditions", "economic sentiment", "manufacturing production", "manufacturing value added")):
+        return "pmi"
+    if any(keyword in text for keyword in ("employment", "unemployment", "labour market", "jobless")):
+        return "employment"
+    if any(keyword in text for keyword in ("reserves", "balance of payments", "current account", "exchange rate", "money market", "liquidity", "treasury", "bond", "securities", "m2", "m3", "money supply", "deposits", "loans", "commodity price", "market price", "fob prices", "local prices", "consumer credit", "industrial production", "yield curve", "market operations")):
+        return "fx"
+    return "finance_general"
+
+
+def _government_metric_score(metric: Dict[str, Any]) -> float:
+    try:
+        current_score = float(metric.get("sentiment_score") or 0.0)
+    except (TypeError, ValueError):
+        current_score = 0.0
+    if abs(current_score) > 1e-9:
+        return round(max(min(current_score, 0.95), -0.95), 4)
+
+    hint = metric.get("sentiment_score_hint")
+    if hint is not None:
+        try:
+            hinted = float(hint)
+            return round(max(min(hinted, 0.95), -0.95), 4)
+        except (TypeError, ValueError):
+            pass
+
+    text = _government_metric_text(metric)
+    if not text:
+        return 0.0
+
+    score = 0.0
+    if any(keyword in text for keyword in GOVERNMENT_RATE_TIGHTENING_KEYWORDS):
+        score -= 0.22
+    if any(keyword in text for keyword in GOVERNMENT_RATE_EASING_KEYWORDS):
+        score += 0.20
+    if any(keyword in text for keyword in GOVERNMENT_NEGATIVE_SIGNAL_KEYWORDS):
+        score -= 0.12
+    if any(keyword in text for keyword in GOVERNMENT_POSITIVE_SIGNAL_KEYWORDS):
+        score += 0.12
+
+    if any(keyword in text for keyword in ("policy rate", "interest rate", "cash rate", "ocr", "repo rate", "key policy rate")):
+        if any(keyword in text for keyword in ("increase", "raised", "higher", "hike", "tightening")):
+            score -= 0.12
+        elif any(keyword in text for keyword in ("reduce", "reduced", "cut", "lower", "easing")):
+            score += 0.12
+        elif any(keyword in text for keyword in ("hold", "held", "maintain", "maintained", "unchanged")):
+            score += 0.02
+
+    if any(keyword in text for keyword in ("inflation", "cpi", "ppi", "ccpi", "hicp")):
+        if any(keyword in text for keyword in ("accelerated", "higher", "rise", "rose", "picked up", "above target")):
+            score -= 0.18
+        elif any(keyword in text for keyword in ("fall", "fell", "declined", "slowed", "down", "below target")):
+            score += 0.16
+
+    if any(keyword in text for keyword in ("reserves", "current account", "balance of payments", "external sector", "money supply", "m2")):
+        if any(keyword in text for keyword in ("surplus", "reached", "increase", "increased", "higher")):
+            score += 0.10
+        elif any(keyword in text for keyword in ("decrease", "decreased", "decline", "declined", "deficit", "depreciation")):
+            score -= 0.10
+
+    if any(keyword in text for keyword in ("gdp", "growth", "economic growth")):
+        if any(keyword in text for keyword in ("grow", "recovery", "increase", "accelerate")):
+            score += 0.10
+        if any(keyword in text for keyword in ("weigh on growth", "weaken", "revised down", "slower")):
+            score -= 0.14
+
+    if abs(score) < 0.01 and (_government_has_indicator_keyword(text) or _government_has_publication_keyword(text)):
+        score = 0.02
+
+    return round(max(min(score, 0.95), -0.95), 4)
+
+
+def _government_enrich_metric(metric: Dict[str, Any]) -> Dict[str, Any]:
+    enriched = dict(metric or {})
+    source = enriched.get("source") or enriched.get("url")
+    if source and not enriched.get("source"):
+        enriched["source"] = source
+    derived_title = _government_humanize_url(source)
+    if not enriched.get("title") and not (enriched.get("headline") or enriched.get("analysis_note")) and derived_title:
+        enriched["title"] = derived_title
+    text = _government_metric_text(enriched)
+    if not enriched.get("metric_name"):
+        enriched["metric_name"] = _government_infer_metric_name(text)
+    score = _government_metric_score(enriched)
+    enriched["sentiment_score"] = score
+    enriched["sentiment_label"] = enriched.get("sentiment_label") or _government_sentiment_label(score)
+    return enriched
+
+
+def _government_has_generic_title(metric: Dict[str, Any]) -> bool:
+    title = _government_normalize_text(
+        metric.get("title") or metric.get("headline") or metric.get("analysis_note")
+    )
+    if not title:
+        return False
+    generic_titles = (
+        "press releases reserve bank of india",
+        "press release",
+        "press releases",
+        "official update",
+        "news release",
+    )
+    return any(title == item or title.startswith(f"{item} ") for item in generic_titles)
+
+
+def _government_dedupe_metrics(metrics: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+    deduped: list[Dict[str, Any]] = []
+    seen = set()
+    for metric in metrics:
+        source = str(metric.get("source") or metric.get("url") or "").strip().lower()
+        title = str(metric.get("title") or metric.get("headline") or metric.get("analysis_note") or "").strip().lower()
+        if source:
+            parsed = urlparse(source)
+            normalized_source = f"{parsed.netloc.lower().lstrip('www.')}{parsed.path.rstrip('/').lower()}"
+            if parsed.query:
+                normalized_source = f"{normalized_source}?{parsed.query.lower()}"
+            key = normalized_source
+        else:
+            key = title
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(metric)
+    return deduped
+
+
+def _government_metric_sort_key(metric: Dict[str, Any]) -> tuple[int, int, float, str]:
+    text = _government_metric_text(metric)
+    score = abs(float(metric.get("sentiment_score") or 0.0))
+    quality = 0
+    if _government_has_indicator_keyword(text):
+        quality += 2
+    if _government_has_publication_keyword(text):
+        quality += 1
+    if _government_metric_has_numeric_signal(metric):
+        quality += 4
+    if _government_has_specific_release_signal(metric):
+        quality += 2
+    if _government_is_collection_page(metric):
+        quality -= 6
+    if _government_has_generic_title(metric):
+        quality -= 2
+    priority = (
+        3
+        if metric.get("manual_reference")
+        else 2
+        if metric.get("source_registry_reference") and not metric.get("reference_hub")
+        else 1
+        if metric.get("source_registry_reference")
+        else 0
+    )
+    published_at = str(metric.get("published_at") or metric.get("date") or "")
+    return (priority, quality, score, published_at)
+
+
+def _load_government_source_module_entries(module_path: Path, attr_name: str) -> list[Dict[str, Any]]:
+    if not module_path.exists():
+        return []
+    try:
+        spec = importlib.util.spec_from_file_location(f"{module_path.stem}_runtime", module_path)
+        module = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(module)
+        return list(getattr(module, attr_name, []) or [])
+    except Exception as exc:
+        logger.warning(f"Failed to load government source registry module '{module_path.name}': {exc}")
+        return []
+
+
+def _government_source_entry_key(entry: Dict[str, Any]) -> tuple[str, str, str, str]:
+    normalized_code = str(entry.get("country_code") or "").upper()
+    institution_name = str(entry.get("institution_name") or "").strip().lower()
+    source_type = str(entry.get("source_type") or "").strip().lower()
+    identity = (
+        str(entry.get("rss_url") or "").strip().lower()
+        or str(entry.get("base_url") or "").strip().lower()
+        or str((entry.get("list_urls") or [""])[0]).strip().lower()
+    )
+    return normalized_code, institution_name, source_type, identity
+
+
+def _government_dedupe_source_registry_entries(entries: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+    deduped: list[Dict[str, Any]] = []
+    seen = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        key = _government_source_entry_key(entry)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(dict(entry))
+    return deduped
+
+
+def _load_government_source_registry() -> list[Dict[str, Any]]:
+    global _GOVERNMENT_SOURCE_REGISTRY_CACHE
+    if _GOVERNMENT_SOURCE_REGISTRY_CACHE is not None:
+        return _GOVERNMENT_SOURCE_REGISTRY_CACHE
+
+    project_root = _government_project_root()
+    backend_root = _government_backend_root()
+    data_root = project_root / "data"
+    if not data_root.exists():
+        data_root = backend_root / "data"
+    if not data_root.exists():
+        _GOVERNMENT_SOURCE_REGISTRY_CACHE = []
+        return _GOVERNMENT_SOURCE_REGISTRY_CACHE
+
+    entries = []
+    entries.extend(_load_government_source_module_entries(data_root / "government_sources.py", "GOVERNMENT_SOURCES"))
+    entries.extend(
+        _load_government_source_module_entries(
+            data_root / "government_priority_sources.py",
+            "PRIORITY_GOVERNMENT_SOURCES",
+        )
+    )
+    _GOVERNMENT_SOURCE_REGISTRY_CACHE = _government_dedupe_source_registry_entries(entries)
+    return _GOVERNMENT_SOURCE_REGISTRY_CACHE
+
+
+def _load_government_curated_fallbacks() -> Dict[str, list[Dict[str, Any]]]:
+    global _GOVERNMENT_CURATED_FALLBACKS_CACHE
+    if _GOVERNMENT_CURATED_FALLBACKS_CACHE is not None:
+        return _GOVERNMENT_CURATED_FALLBACKS_CACHE
+
+    fallback_paths = [
+        _government_backend_root() / "_lib" / "government_curated_indicator_fallbacks.json",
+        _government_backend_root() / "_lib" / "government_curated_indicator_supplements.json",
+    ]
+
+    loaded: Dict[str, list[Dict[str, Any]]] = {}
+    for fallback_path in fallback_paths:
+        if not fallback_path.exists():
+            continue
+        try:
+            with open(fallback_path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            for country_code, entries in dict(raw or {}).items():
+                normalized_code = str(country_code or "").upper()
+                if not normalized_code or not isinstance(entries, list):
+                    continue
+                loaded.setdefault(normalized_code, []).extend(
+                    dict(entry or {}) for entry in entries if isinstance(entry, dict)
+                )
+        except Exception as exc:
+            logger.warning(
+                f"Failed to load curated government indicator fallbacks from '{fallback_path.name}': {exc}"
+            )
+    _GOVERNMENT_CURATED_FALLBACKS_CACHE = loaded
+    return _GOVERNMENT_CURATED_FALLBACKS_CACHE
+
+
+def _load_government_indicator_link_catalog() -> Dict[str, Dict[str, Any]]:
+    global _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE
+    if _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE is not None:
+        return _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE
+
+    catalog_paths = [
+        _government_backend_root() / "_lib" / "government_latest_indicator_links.json",
+        _government_backend_root() / "_lib" / "government_indicator_link_overrides.json",
+    ]
+    if not any(path.exists() for path in catalog_paths):
+        _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE = {}
+        return _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE
+
+    normalized_catalog: Dict[str, Dict[str, Any]] = {}
+    for catalog_path in catalog_paths:
+        if not catalog_path.exists():
+            continue
+        try:
+            with open(catalog_path, "r", encoding="utf-8-sig") as f:
+                raw_catalog = json.load(f)
+        except Exception as exc:
+            logger.warning(
+                f"Failed to load government indicator link catalog '{catalog_path.name}': {exc}"
+            )
+            continue
+
+        catalog_body = dict(raw_catalog or {})
+        if isinstance(catalog_body.get("countries"), dict):
+            catalog_body = dict(catalog_body.get("countries") or {})
+
+        for country_code, meta in catalog_body.items():
+            normalized_code = str(country_code or "").strip().upper()
+            if not normalized_code:
+                continue
+
+            normalized_metrics: Dict[str, Dict[str, str]] = {}
+            raw_metrics = (meta or {}).get("metrics") or {}
+            metric_items = []
+            if isinstance(raw_metrics, dict):
+                metric_items = list(raw_metrics.items())
+            elif isinstance(raw_metrics, list):
+                metric_items = [
+                    (metric_meta.get("metric_name"), metric_meta)
+                    for metric_meta in raw_metrics
+                    if isinstance(metric_meta, dict)
+                ]
+
+            for metric_name, metric_meta in metric_items:
+                metric_meta = dict(metric_meta or {})
+                normalized_metric_name = str(
+                    metric_name
+                    or metric_meta.get("metric_name")
+                    or metric_meta.get("name")
+                    or ""
+                ).strip().lower()
+                if normalized_metric_name not in GOVERNMENT_TARGET_METRIC_ORDER:
+                    continue
+                source = str(metric_meta.get("source") or "").strip()
+                if not source:
+                    continue
+                normalized_metrics[normalized_metric_name] = {
+                    "title": str(
+                        metric_meta.get("title")
+                        or GOVERNMENT_TARGET_METRIC_TITLES.get(normalized_metric_name)
+                        or normalized_metric_name
+                    ),
+                    "source": source,
+                }
+
+            existing_country = normalized_catalog.setdefault(
+                normalized_code,
+                {
+                    "country_name": "",
+                    "region": "",
+                    "te_slug": "",
+                    "metrics": {},
+                },
+            )
+            if str((meta or {}).get("country_name") or "").strip():
+                existing_country["country_name"] = str((meta or {}).get("country_name") or "").strip()
+            if str((meta or {}).get("region") or "").strip():
+                existing_country["region"] = str((meta or {}).get("region") or "").strip().lower()
+            if str((meta or {}).get("te_slug") or "").strip():
+                existing_country["te_slug"] = str((meta or {}).get("te_slug") or "").strip().lower()
+            existing_country["metrics"].update(normalized_metrics)
+
+    _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE = normalized_catalog
+    return _GOVERNMENT_INDICATOR_LINK_CATALOG_CACHE
+
+
+def _government_catalog_country_meta(country_code: Optional[str]) -> Dict[str, Any]:
+    normalized_code = str(country_code or "").strip().upper()
+    if not normalized_code:
+        return {}
+    return dict(_load_government_indicator_link_catalog().get(normalized_code) or {})
+
+
+def _government_catalog_metric_meta(country_code: Optional[str], metric_name: str) -> Dict[str, Any]:
+    country_meta = _government_catalog_country_meta(country_code)
+    metrics = dict(country_meta.get("metrics") or {})
+    return dict(metrics.get(str(metric_name or "").strip().lower()) or {})
+
+
+def _government_metric_display_title(metric_name: str) -> str:
+    return GOVERNMENT_TARGET_METRIC_TITLES.get(str(metric_name or "").strip().lower(), "Economic Update")
+
+
+def _government_reference_analysis_note(metric_name: str, country_name: str) -> str:
+    metric_title = _government_metric_display_title(metric_name)
+    if metric_name == "employment":
+        return (
+            f"Latest Employment reference for {country_name}, anchored to the newest "
+            "country unemployment-rate page."
+        )
+    if metric_name == "gdp":
+        return f"Latest GDP reference for {country_name}, anchored to the newest GDP-growth page."
+    if metric_name == "pmi":
+        return (
+            f"Latest PMI reference for {country_name}, anchored to the newest "
+            "manufacturing, business-conditions, or industrial-activity page."
+        )
+    if metric_name == "bond_yield_10y":
+        return (
+            f"Latest Bond Yield 10 Years reference for {country_name}, anchored to the newest "
+            "10-year government-bond, sovereign yield-curve, or government-securities page."
+        )
+    return f"Latest {metric_title} reference page for {country_name}."
+
+
+def _government_build_catalog_metric(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    metric_name: str,
+) -> Optional[Dict[str, Any]]:
+    metric_meta = _government_catalog_metric_meta(country_code, metric_name)
+    source = str(metric_meta.get("source") or "").strip()
+    if not source:
+        return None
+
+    resolved_country_name = _government_country_name_for_code(country_code, country_name)
+    resolved_region = _government_region_for_code(country_code, region)
+    metric_title = _government_metric_display_title(metric_name)
+    headline = f"Latest {metric_title} data for {resolved_country_name}"
+    metric = {
+        "country_code": str(country_code or "").strip().upper(),
+        "country_name": resolved_country_name,
+        "region": resolved_region,
+        "metric_name": metric_name,
+        "title": headline,
+        "headline": headline,
+        "analysis_note": _government_reference_analysis_note(metric_name, resolved_country_name),
+        "source": source,
+        "sentiment_score_hint": 0.0,
+        "sentiment_label": "neutral",
+        "curated_reference": True,
+        "catalog_reference": True,
+    }
+    return _government_enrich_metric(metric)
+
+
+def _government_resolve_target_metric_name(metric: Dict[str, Any]) -> Optional[str]:
+    enriched = _government_enrich_metric(metric)
+    metric_name = str(enriched.get("metric_name") or "").strip().lower()
+    if metric_name in GOVERNMENT_TARGET_METRIC_ORDER:
+        return metric_name
+
+    text = _government_metric_text(enriched)
+    if any(
+        keyword in text
+        for keyword in (
+            "bond yield",
+            "government bond",
+            "treasury bond",
+            "treasury bill",
+            "10-year bond",
+            "10 year bond",
+            "10y bond",
+            "10y yield",
+            "yield curve",
+        )
+    ):
+        return "bond_yield_10y"
+    if any(
+        keyword in text
+        for keyword in (
+            "manufacturing pmi",
+            "services pmi",
+            "pmi",
+            "purchasing managers",
+            "business conditions",
+            "economic sentiment",
+            "manufacturing production",
+            "manufacturing value added",
+            "manufacturing output",
+        )
+    ):
+        return "pmi"
+    if any(keyword in text for keyword in ("employment", "unemployment", "labour market", "jobless")):
+        return "employment"
+    if any(
+        keyword in text
+        for keyword in (
+            "policy rate",
+            "interest rate",
+            "bank rate",
+            "cash rate",
+            "ocr",
+            "opr",
+            "repo rate",
+            "discount rate",
+        )
+    ):
+        return "interest_rate"
+    if any(keyword in text for keyword in ("inflation", "cpi", "ppi", "ccpi", "hicp", "price index")):
+        return "inflation"
+    if any(
+        keyword in text
+        for keyword in (
+            "gdp",
+            "gross domestic product",
+            "economic growth",
+            "macroeconomic projections",
+            "macroeconomic forecasts",
+        )
+    ):
+        return "gdp"
+    return None
+
+
+def _government_finalize_metric_candidate(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    metric_name: str,
+    metric: Dict[str, Any],
+) -> Dict[str, Any]:
+    resolved = _government_enrich_metric(metric)
+    resolved_country_name = _government_country_name_for_code(country_code, country_name)
+    resolved_region = _government_region_for_code(country_code, region)
+    catalog_metric = _government_catalog_metric_meta(country_code, metric_name)
+    metric_title = _government_metric_display_title(metric_name)
+
+    resolved["country_code"] = str(country_code or "").strip().upper()
+    resolved["country_name"] = resolved_country_name
+    resolved["region"] = resolved_region
+    resolved["metric_name"] = metric_name
+    if not resolved.get("source") and catalog_metric.get("source"):
+        resolved["source"] = catalog_metric.get("source")
+    if not resolved.get("title") and not resolved.get("headline"):
+        headline = f"Latest {metric_title} data for {resolved_country_name}"
+        resolved["title"] = headline
+        resolved["headline"] = headline
+    elif not resolved.get("headline"):
+        resolved["headline"] = resolved.get("title")
+    if not resolved.get("analysis_note"):
+        resolved["analysis_note"] = _government_reference_analysis_note(metric_name, resolved_country_name)
+    return resolved
+
+
+def _build_government_reference_metric(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    entry: Dict[str, Any],
+    *,
+    source_registry_reference: bool = False,
+    manual_reference: bool = False,
+) -> Dict[str, Any]:
+    metric = {
+        "country_code": country_code,
+        "country_name": _government_country_name_for_code(country_code, country_name),
+        "region": _government_region_for_code(country_code, region),
+        "metric_name": entry.get("metric_name"),
+        "title": entry.get("title") or entry.get("headline"),
+        "headline": entry.get("headline") or entry.get("title"),
+        "analysis_note": entry.get("analysis_note") or entry.get("summary"),
+        "source": entry.get("source") or entry.get("url"),
+        "published_at": entry.get("published_at"),
+        "sentiment_score_hint": entry.get("sentiment_score_hint"),
+        "curated_reference": True,
+        "source_registry_reference": source_registry_reference,
+        "manual_reference": manual_reference,
+    }
+    return _government_enrich_metric(metric)
+
+
+def _government_reference_profile_for_url(source_entry: Dict[str, Any], url: str) -> Dict[str, Any]:
+    institution_name = str(source_entry.get("institution_name") or source_entry.get("country_name") or "Official source").strip()
+    hint_parts = [
+        source_entry.get("institution_name"),
+        source_entry.get("country_name"),
+        url,
+        " ".join(source_entry.get("candidate_title_keywords") or []),
+        " ".join(source_entry.get("include_title_keywords") or []),
+    ]
+    hint_text = _government_normalize_text(" ".join(str(part or "") for part in hint_parts))
+
+    metric_name = "finance_general"
+    title = f"{institution_name} economic bulletin and financial stability report releases"
+    summary = (
+        f"Publication hub used to reinforce official economic bulletin, financial stability report, "
+        f"and macro-financial coverage from {institution_name}."
+    )
+
+    if any(keyword in hint_text for keyword in ("monetary policy", "policy rate", "bank rate", "cash rate", "repo rate", "copom", "fomc", "mpc", "monetarypolicy")):
+        metric_name = "interest_rate"
+        title = f"{institution_name} monetary policy report and policy decision releases"
+        summary = (
+            f"Official monetary policy report, policy decision, and rate-setting releases from {institution_name}."
+        )
+    elif any(keyword in hint_text for keyword in ("inflation", "cpi", "price", "hicp", "ppi", "inflation expectations")):
+        metric_name = "inflation"
+        title = f"{institution_name} inflation report and price releases"
+        summary = (
+            f"Official inflation report, price-level, and inflation-expectations publications from {institution_name}."
+        )
+    elif any(keyword in hint_text for keyword in ("balance of payments", "current account", "exchange", "foreign exchange", "reserves", "external", "iip")):
+        metric_name = "fx"
+        title = f"{institution_name} balance of payments and exchange-rate releases"
+        summary = (
+            f"Official balance of payments, reserves, current-account, and exchange-rate releases from {institution_name}."
+        )
+    elif any(keyword in hint_text for keyword in ("gdp", "growth", "economic bulletin", "economic review", "economic update", "outlook", "forecast", "projections", "monthly report", "quarterly report", "tankan", "state of the economy")):
+        metric_name = "gdp"
+        title = f"{institution_name} economic bulletin and macroeconomic projections"
+        summary = (
+            f"Official economic bulletin, growth, inflation, and macroeconomic projections from {institution_name}."
+        )
+    elif any(keyword in hint_text for keyword in ("bond", "yield", "securities", "credit", "money stock", "consumer credit", "industrial production", "liquidity", "market operations", "financial stability")):
+        metric_name = "finance_general"
+        title = f"{institution_name} financial stability report and market operations"
+        summary = (
+            f"Official financial stability report, liquidity, credit, and market-operations releases from {institution_name}."
+        )
+
+    return {
+        "url": url,
+        "title": title,
+        "summary": summary,
+        "metric_name": metric_name,
+        "published_at": datetime.now(timezone.utc).date().isoformat(),
+    }
+
+
+def _government_source_registry_metrics(country_code: str, country_name: Optional[str], region: Optional[str]) -> list[Dict[str, Any]]:
+    metrics: list[Dict[str, Any]] = []
+    normalized_code = str(country_code or "").upper()
+    for source_entry in _load_government_source_registry():
+        if str(source_entry.get("country_code") or "").upper() != normalized_code:
+            continue
+        for direct_item in source_entry.get("direct_items") or []:
+            candidate = _build_government_reference_metric(
+                normalized_code,
+                country_name or source_entry.get("country_name"),
+                region or _government_region_for_code(normalized_code),
+                dict(direct_item or {}),
+                source_registry_reference=True,
+            )
+            if _is_direct_indicator_metric(candidate):
+                metrics.append(candidate)
+    return metrics
+
+
+def _government_source_registry_publication_metrics(country_code: str, country_name: Optional[str], region: Optional[str]) -> list[Dict[str, Any]]:
+    metrics: list[Dict[str, Any]] = []
+    normalized_code = str(country_code or "").upper()
+    for source_entry in _load_government_source_registry():
+        if str(source_entry.get("country_code") or "").upper() != normalized_code:
+            continue
+
+        direct_item_urls = {
+            str((direct_item or {}).get("url") or "").strip()
+            for direct_item in source_entry.get("direct_items") or []
+            if str((direct_item or {}).get("url") or "").strip()
+        }
+        reference_urls = []
+        rss_url = str(source_entry.get("rss_url") or "").strip()
+        if rss_url:
+            reference_urls.append(rss_url)
+        for list_url in source_entry.get("list_urls") or []:
+            normalized_url = str(list_url or "").strip()
+            if normalized_url:
+                reference_urls.append(normalized_url)
+        base_url = str(source_entry.get("base_url") or "").strip()
+        if base_url:
+            reference_urls.append(base_url)
+
+        seen_urls = set()
+        for url in reference_urls:
+            if not url or url in seen_urls or url in direct_item_urls:
+                continue
+            seen_urls.add(url)
+            entry = _government_reference_profile_for_url(source_entry, url)
+            candidate = _build_government_reference_metric(
+                normalized_code,
+                country_name or source_entry.get("country_name"),
+                region or _government_region_for_code(normalized_code),
+                entry,
+                source_registry_reference=True,
+            )
+            candidate["reference_hub"] = True
+            if _is_direct_indicator_metric(candidate):
+                metrics.append(candidate)
+    return metrics
+
+
+def _government_minimum_reference_metrics(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    existing_metrics: list[Dict[str, Any]],
+) -> list[Dict[str, Any]]:
+    normalized_code = str(country_code or "").upper()
+    fill_target = min(_government_target_metric_count(normalized_code), 3)
+    if len(existing_metrics) >= fill_target:
+        return []
+
+    candidate_urls: list[str] = []
+    for source_entry in _load_government_source_registry():
+        if str(source_entry.get("country_code") or "").upper() != normalized_code:
+            continue
+        for url in [
+            *[str(item or "").strip() for item in source_entry.get("list_urls") or []],
+            str(source_entry.get("base_url") or "").strip(),
+            str(source_entry.get("rss_url") or "").strip(),
+        ]:
+            if url and url not in candidate_urls:
+                candidate_urls.append(url)
+
+    if not candidate_urls:
+        fallback_source = next(
+            (
+                str(metric.get("source") or metric.get("url") or "").strip()
+                for metric in existing_metrics
+                if str(metric.get("source") or metric.get("url") or "").strip()
+            ),
+            "",
+        )
+        if fallback_source:
+            candidate_urls.append(fallback_source)
+    elif len(candidate_urls) < max(0, fill_target - len(existing_metrics)):
+        while len(candidate_urls) < max(0, fill_target - len(existing_metrics)):
+            candidate_urls.append(candidate_urls[-1])
+
+    metrics: list[Dict[str, Any]] = []
+    for index, url in enumerate(candidate_urls[: max(0, fill_target - len(existing_metrics))], start=1):
+        entry = {
+            "url": url,
+            "title": (
+                f"{_government_country_name_for_code(normalized_code, country_name)} economic bulletin "
+                f"reference {index}"
+            ),
+            "summary": (
+                f"Fallback economic bulletin and macroeconomic projections reference for "
+                f"{_government_country_name_for_code(normalized_code, country_name)} used to avoid "
+                "single-item country detail cards in the simulated pipeline."
+            ),
+            "metric_name": "gdp",
+            "published_at": datetime.now(timezone.utc).date().isoformat(),
+        }
+        candidate = _build_government_reference_metric(
+            normalized_code,
+            country_name,
+            region,
+            entry,
+            source_registry_reference=True,
+        )
+        candidate["reference_hub"] = True
+        if _is_direct_indicator_metric(candidate):
+            metrics.append(candidate)
+    return metrics
+
+
+def _government_manual_fallback_metrics(country_code: str, country_name: Optional[str], region: Optional[str]) -> list[Dict[str, Any]]:
+    metrics: list[Dict[str, Any]] = []
+    normalized_code = str(country_code or "").upper()
+    for entry in _load_government_curated_fallbacks().get(normalized_code, []):
+        candidate = _build_government_reference_metric(
+            normalized_code,
+            country_name,
+            region,
+            entry,
+            manual_reference=True,
+        )
+        if _is_direct_indicator_metric(candidate):
+            metrics.append(candidate)
+    return metrics
+
+
+def _government_prepare_metric_candidates(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    raw_metrics: Any,
+) -> list[Dict[str, Any]]:
+    candidates: list[Dict[str, Any]] = []
+    if isinstance(raw_metrics, list):
+        for raw_metric in raw_metrics:
+            if not isinstance(raw_metric, dict):
+                continue
+            candidate = _government_enrich_metric(raw_metric)
+            if _is_direct_indicator_metric(candidate):
+                candidates.append(candidate)
+
+    candidates.extend(_government_source_registry_metrics(country_code, country_name, region))
+    candidates.extend(_government_manual_fallback_metrics(country_code, country_name, region))
+
+    candidates.sort(key=_government_metric_sort_key, reverse=True)
+    deduped = _government_dedupe_metrics(candidates)
+    selected_by_metric: Dict[str, Dict[str, Any]] = {}
+    for candidate in deduped:
+        resolved_metric_name = _government_resolve_target_metric_name(candidate)
+        if not resolved_metric_name or resolved_metric_name in selected_by_metric:
+            continue
+        selected_by_metric[resolved_metric_name] = _government_finalize_metric_candidate(
+            country_code,
+            country_name,
+            region,
+            resolved_metric_name,
+            candidate,
+        )
+
+    completed_metrics: list[Dict[str, Any]] = []
+    for metric_name in GOVERNMENT_TARGET_METRIC_ORDER:
+        metric = selected_by_metric.get(metric_name)
+        if not metric:
+            metric = _government_build_catalog_metric(country_code, country_name, region, metric_name)
+        if metric:
+            completed_metrics.append(metric)
+    return completed_metrics
+
+
+def _government_region_for_code(country_code: Optional[str], current_region: Optional[str] = None) -> str:
+    normalized_region = str(current_region or "").strip().lower()
+    if normalized_region and normalized_region != "other":
+        return normalized_region
+    code = str(country_code or "").strip().upper()
+    catalog_region = str(_government_catalog_country_meta(code).get("region") or "").strip().lower()
+    if catalog_region:
+        return catalog_region
+    return GOVERNMENT_COUNTRY_REGION_MAP.get(code, normalized_region or "other")
+
+
+def _government_country_name_for_code(country_code: Optional[str], current_name: Optional[str] = None) -> str:
+    name = str(current_name or "").strip()
+    if name:
+        return name
+    code = str(country_code or "").strip().upper()
+    catalog_name = str(_government_catalog_country_meta(code).get("country_name") or "").strip()
+    if catalog_name:
+        return catalog_name
+    return (GOVERNMENT_TARGET_FILL_COUNTRIES.get(code) or {}).get("country_name", code or "Unknown")
+
+
+def _normalize_government_country_record(record: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = dict(record or {})
+    code = normalized.get("country_code") or normalized.get("code")
+    normalized["country_name"] = _government_country_name_for_code(code, normalized.get("country_name") or normalized.get("name"))
+    normalized["region"] = _government_region_for_code(
+        code,
+        normalized.get("region"),
+    )
+    return normalized
+
+
+def _government_metric_text(metric: Dict[str, Any]) -> str:
+    source = str(metric.get("source") or metric.get("url") or "")
+    source_text = _government_url_text(source)
+    parts = [
+        metric.get("title"),
+        metric.get("headline"),
+        metric.get("analysis_note"),
+        source_text,
+    ]
+    return _government_normalize_text(" ".join(str(part or "") for part in parts))
+
+
+def _government_metric_content_text(metric: Dict[str, Any]) -> str:
+    parts = [
+        metric.get("title"),
+        metric.get("headline"),
+        metric.get("analysis_note"),
+    ]
+    return _government_normalize_text(" ".join(str(part or "") for part in parts))
+
+
+def _government_metric_has_numeric_signal(metric: Dict[str, Any]) -> bool:
+    content_text = _government_metric_content_text(metric)
+    if GOVERNMENT_NUMERIC_SIGNAL_RE.search(content_text):
+        return True
+    for field in ("metric_value", "previous_value"):
+        value = metric.get(field)
+        if value not in (None, ""):
+            return True
+    return False
+
+
+def _government_is_collection_page(metric: Dict[str, Any]) -> bool:
+    if metric.get("reference_hub"):
+        return True
+
+    source = str(metric.get("source") or metric.get("url") or "").strip().lower()
+    if not source:
+        return False
+
+    parsed = urlparse(source)
+    path = parsed.path.rstrip("/").lower()
+    query = parse_qs(parsed.query)
+
+    if any(keyword in source for keyword in GOVERNMENT_COLLECTION_URL_KEYWORDS):
+        return True
+
+    if path in {
+        "",
+        "/",
+        "/statistics",
+        "/publications",
+        "/media",
+        "/news",
+        "/en",
+        "/english",
+        "/monetary-policy-report",
+        "/monetary-policy-summary-and-minutes",
+        "/rates/exchange",
+    }:
+        if any("content" in str(value).lower() for value in query.get("q", [])):
+            return False
+        return True
+
+    if path.endswith("/index.en.html"):
+        if re.search(r"/20\d{2}/\d{2}/[^/]+/index\.en\.html$", path):
+            return False
+        return True
+
+    if path.endswith("/index.html") and not (
+        query.get("id")
+        or query.get("Id")
+        or query.get("prid")
+        or re.search(r"/\d{6,}/index\.html$", path)
+        or re.search(r"/20\d{2}/\d{2}/[^/]+/index\.html$", path)
+    ):
+        return True
+
+    if "bs_pressreleasedisplay.aspx" in path and not query.get("prid"):
+        return True
+
+    if path.endswith("/focusmarketreadout") or path.endswith("/copomstatements"):
+        return True
+
+    return False
+
+
+def _government_has_specific_url_signal(source: str) -> bool:
+    if not source:
+        return False
+
+    parsed = urlparse(source)
+    path = parsed.path.lower()
+    query = parse_qs(parsed.query)
+    source_text = _government_url_text(source)
+
+    if any(query.get(key) for key in ("prid", "id", "Id")):
+        return True
+    if path.endswith((".pdf", ".xls", ".xlsx")):
+        return True
+    if "current/default.htm" in path or "current/default.html" in path:
+        return True
+    if re.search(r"/(?:t\d{8}_\d+|[a-z]{2,}\d{6,}|.*--\d{6,})(?:/|$)", path):
+        return True
+    if any(fragment in path for fragment in (
+        "/exchange-rates.html",
+        "/interest-rates/corra/",
+        "/effective-interest-rates/",
+        "/money-and-credit/",
+        "/harmonised-index-of-consumer-prices-",
+        "/treasurybilloriginalmaturities",
+    )):
+        return True
+    if re.search(r"/20\d{2}/", path) and any(
+        keyword in source_text
+        for keyword in (
+            *GOVERNMENT_SPECIFIC_RELEASE_KEYWORDS,
+            "money and credit",
+            "effective interest rates",
+            "exchange rates",
+            "consumer expectations survey",
+        )
+    ):
+        return True
+    return False
+
+
+def _government_has_specific_release_signal(metric: Dict[str, Any]) -> bool:
+    content_text = _government_metric_content_text(metric)
+    source = str(metric.get("source") or metric.get("url") or "")
+    combined_text = _government_normalize_text(f"{content_text} {_government_url_text(source)}")
+    if any(keyword in combined_text for keyword in GOVERNMENT_SPECIFIC_RELEASE_KEYWORDS):
+        return True
+    source_text = _government_url_text(source)
+    if any(
+        keyword in source_text
+        for keyword in (
+            *GOVERNMENT_SPECIFIC_RELEASE_KEYWORDS,
+            "money and credit",
+            "effective interest rates",
+            "exchange rates",
+            "consumer expectations survey",
+        )
+    ):
+        return _government_has_specific_url_signal(source)
+    return False
+
+
+def _is_direct_indicator_metric(metric: Dict[str, Any]) -> bool:
+    content_text = _government_metric_content_text(metric)
+    source = str(metric.get("source") or metric.get("url") or "")
+    text = _government_normalize_text(f"{content_text} {_government_url_text(source)}")
+    if not text or not source:
+        return False
+
+    if _government_is_collection_page(metric):
+        return False
+
+    has_indicator_keyword = _government_has_indicator_keyword(text)
+    has_publication_keyword = _government_has_publication_keyword(text)
+    has_numeric_signal = _government_metric_has_numeric_signal(metric)
+    has_specific_release_signal = _government_has_specific_release_signal(metric)
+    is_curated_reference = bool(metric.get("curated_reference")) or bool(metric.get("source_registry_reference"))
+
+    if _government_has_off_topic_keyword(text):
+        return False
+    if not (has_indicator_keyword or has_publication_keyword or has_specific_release_signal):
+        return False
+    if has_numeric_signal:
+        return True
+    if _government_has_generic_title(metric):
+        return False
+    if has_specific_release_signal and (has_indicator_keyword or has_publication_keyword or is_curated_reference):
+        return True
+    return False
+
+
+def _filter_government_metrics(metrics: Any) -> list[Dict[str, Any]]:
+    if not isinstance(metrics, list):
+        return []
+    filtered = []
+    for metric in metrics:
+        if not isinstance(metric, dict):
+            continue
+        enriched = _government_enrich_metric(metric)
+        if _is_direct_indicator_metric(enriched):
+            filtered.append(enriched)
+    filtered.sort(key=_government_metric_sort_key, reverse=True)
+    return _government_dedupe_metrics(filtered)
+
+
+def _government_overall_from_metrics(metrics: Any, analyzed_at: Optional[str] = None) -> Dict[str, Any]:
+    valid_metrics = [metric for metric in metrics or [] if isinstance(metric, dict)]
+    scores = []
+    for metric in valid_metrics:
+        try:
+            scores.append(float(metric.get("sentiment_score") or 0.0))
+        except (TypeError, ValueError):
+            scores.append(0.0)
+
+    average_score = round(sum(scores) / len(scores), 4) if scores else 0.0
+    if average_score > 0.05:
+        label = "positive"
+    elif average_score < -0.05:
+        label = "negative"
+    else:
+        label = "neutral"
+
+    return {
+        "score": average_score,
+        "label": label,
+        "positive_count": sum(1 for metric in valid_metrics if str(metric.get("sentiment_label") or "").lower() == "positive"),
+        "neutral_count": sum(1 for metric in valid_metrics if str(metric.get("sentiment_label") or "").lower() == "neutral"),
+        "negative_count": sum(1 for metric in valid_metrics if str(metric.get("sentiment_label") or "").lower() == "negative"),
+        "analyzed_at": analyzed_at or datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _build_government_country_summary(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    overall: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    resolved_overall = dict(overall or {})
+    return {
+        "country_code": country_code,
+        "country_name": _government_country_name_for_code(country_code, country_name),
+        "region": _government_region_for_code(country_code, region),
+        "overall_score": float(resolved_overall.get("score") or 0.0),
+        "overall_label": resolved_overall.get("label") or "neutral",
+        "positive_count": int(resolved_overall.get("positive_count") or 0),
+        "neutral_count": int(resolved_overall.get("neutral_count") or 0),
+        "negative_count": int(resolved_overall.get("negative_count") or 0),
+    }
+
+
+def _government_country_summary_metric_count(country: Dict[str, Any]) -> int:
+    return (
+        int(country.get("positive_count") or 0)
+        + int(country.get("neutral_count") or 0)
+        + int(country.get("negative_count") or 0)
+    )
+
+
+def _government_detail_for_summary_backfill(
+    country_code: str,
+    country_name: Optional[str],
+    region: Optional[str],
+    prepared_mock: Optional[Dict[str, Any]] = None,
+) -> Optional[Dict[str, Any]]:
+    normalized_code = str(country_code or "").strip().upper()
+    if not normalized_code:
+        return None
+
+    prepared_details = dict((prepared_mock or {}).get("country_details") or {})
+    detail = prepared_details.get(normalized_code)
+    if detail and detail.get("metrics"):
+        return detail
+
+    metrics = _government_prepare_metric_candidates(normalized_code, country_name, region, [])
+    if not metrics:
+        return None
+
+    return {
+        "country": {
+            "code": normalized_code,
+            "name": _government_country_name_for_code(normalized_code, country_name),
+            "region": _government_region_for_code(normalized_code, region),
+        },
+        "overall": _government_overall_from_metrics(metrics),
+        "metrics": metrics,
+    }
+
+
+def _government_backfill_country_summaries(
+    payload: Dict[str, Any],
+    prepared_mock: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    normalized = _normalize_government_countries_payload(payload)
+    rebuilt_countries = []
+
+    for country in normalized.get("countries") or []:
+        normalized_country = _normalize_government_country_record(country)
+        country_code = str(normalized_country.get("country_code") or "").strip().upper()
+        if country_code and _government_country_summary_metric_count(normalized_country) <= 0:
+            detail = _government_detail_for_summary_backfill(
+                country_code,
+                normalized_country.get("country_name"),
+                normalized_country.get("region"),
+                prepared_mock=prepared_mock,
+            )
+            if detail:
+                normalized_country = _build_government_country_summary(
+                    country_code,
+                    detail.get("country", {}).get("name") or normalized_country.get("country_name"),
+                    detail.get("country", {}).get("region") or normalized_country.get("region"),
+                    overall=detail.get("overall"),
+                )
+        rebuilt_countries.append(normalized_country)
+
+    normalized["countries"] = rebuilt_countries
+    normalized["count"] = len(rebuilt_countries)
+    return normalized
+
+
+def _augment_government_countries_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = _normalize_government_countries_payload(payload)
+    countries = normalized.get("countries") or []
+    seen_codes = {
+        str(country.get("country_code") or country.get("code") or "").strip().upper()
+        for country in countries
+        if str(country.get("country_code") or country.get("code") or "").strip()
+    }
+
+    target_catalog = _load_government_indicator_link_catalog()
+    target_fill_source: Dict[str, Dict[str, Any]] = {}
+    for country_code, meta in GOVERNMENT_TARGET_FILL_COUNTRIES.items():
+        target_fill_source[str(country_code).strip().upper()] = dict(meta or {})
+    for country_code, meta in target_catalog.items():
+        normalized_code = str(country_code).strip().upper()
+        if not normalized_code:
+            continue
+        existing_meta = target_fill_source.setdefault(normalized_code, {})
+        merged_meta = dict(existing_meta)
+        merged_meta.update(dict(meta or {}))
+        target_fill_source[normalized_code] = merged_meta
+
+    for country_code, meta in target_fill_source.items():
+        if country_code in seen_codes:
+            continue
+        fallback_detail = _generate_generic_country_mock(country_code)
+        countries.append(
+            _build_government_country_summary(
+                country_code,
+                meta.get("country_name"),
+                meta.get("region"),
+                overall=fallback_detail.get("overall"),
+            )
+        )
+        seen_codes.add(country_code)
+
+    normalized["countries"] = countries
+    normalized["count"] = len(countries)
+    normalized.setdefault("success", True)
+    return normalized
+
+
+def _build_government_global_payload(countries_payload: Dict[str, Any], base_payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    countries = countries_payload.get("countries") or []
+    scores = []
+    for country in countries:
+        try:
+            scores.append(float(country.get("overall_score") or 0.0))
+        except (TypeError, ValueError):
+            scores.append(0.0)
+
+    global_score = round(sum(scores) / len(scores), 4) if scores else 0.0
+    if global_score > 0.05:
+        global_label = "positive"
+    elif global_score < -0.05:
+        global_label = "negative"
+    else:
+        global_label = "neutral"
+
+    base = dict(base_payload or {})
+    return {
+        "global_score": global_score,
+        "global_label": global_label,
+        "countries_count": len(countries),
+        "analyzed_at": base.get("analyzed_at") or datetime.now(timezone.utc).isoformat(),
+        "is_mock": base.get("is_mock"),
+    }
+
+
+def _normalize_government_countries_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = dict(payload or {})
+    countries = normalized.get("countries")
+    if isinstance(countries, list):
+        normalized["countries"] = [_normalize_government_country_record(country) for country in countries]
+        normalized["count"] = len(normalized["countries"])
+    return normalized
+
+
+def _normalize_government_country_detail_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = dict(payload or {})
+    country = dict(normalized.get("country") or {})
+    code = (
+        country.get("code")
+        or normalized.get("country_code")
+        or normalized.get("code")
+    )
+    country["name"] = _government_country_name_for_code(code, country.get("name"))
+    country["region"] = _government_region_for_code(code, country.get("region"))
+    normalized["country"] = country
+    filtered_metrics = _government_prepare_metric_candidates(
+        str(code or "").upper(),
+        country.get("name"),
+        country.get("region"),
+        normalized.get("metrics"),
+    )
+    normalized["metrics"] = filtered_metrics
+    analyzed_at = dict(normalized.get("overall") or {}).get("analyzed_at")
+    normalized["overall"] = _government_overall_from_metrics(filtered_metrics, analyzed_at=analyzed_at)
+    if not filtered_metrics:
+        normalized["message"] = "No validated direct economic-indicator items are available for this country yet."
+    normalized.setdefault("success", True)
+    return normalized
+
+
+def _normalize_government_news_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = dict(payload or {})
+    items = normalized.get("items")
+    if not isinstance(items, list):
+        return normalized
+    normalized_items = []
+    for item in items:
+        normalized_item = dict(item or {})
+        normalized_item["region"] = _government_region_for_code(
+            normalized_item.get("country_code"),
+            normalized_item.get("region"),
+        )
+        normalized_items.append(normalized_item)
+    normalized["items"] = normalized_items
+    normalized["count"] = len(normalized_items)
+    return normalized
+
+
+def _government_prepared_mock_paths() -> list[Path]:
+    configured_path = os.getenv("GOVERNMENT_DATA_SNAPSHOT") or os.getenv("GOVERNMENT_NEWS_OUTPUT_JSON")
+    candidates = []
+    if configured_path:
+        candidates.append(Path(configured_path))
+    candidates.extend([
+        _government_project_root() / "data" / "government" / "latest_government_data.json",
+        _government_backend_root() / "_lib" / "mock_government_data.json",
+    ])
+
+    resolved_paths = []
+    seen = set()
+    for candidate in candidates:
+        try:
+            key = str(candidate.resolve())
+        except Exception:
+            key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        resolved_paths.append(candidate)
+    return resolved_paths
+
+
+def _prepare_government_mock_bundle(raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    prepared = dict(raw_data or {})
+    filtered_details = {}
+    for country_code, detail in (prepared.get("country_details") or {}).items():
+        normalized_detail = _normalize_government_country_detail_payload(detail or {})
+        normalized_detail["is_mock"] = True
+        filtered_details[str(country_code).upper()] = normalized_detail
+
+    countries_payload = _augment_government_countries_payload(prepared.get("countries") or {})
+    rebuilt_countries = []
+    for country in countries_payload.get("countries") or []:
+        normalized_country = _normalize_government_country_record(country)
+        country_code = str(normalized_country.get("country_code") or "").strip().upper()
+        detail = filtered_details.get(country_code)
+        if not detail:
+            detail = _generate_generic_country_mock(country_code)
+            detail["is_mock"] = True
+            filtered_details[country_code] = detail
+        if detail:
+            normalized_country = _build_government_country_summary(
+                country_code,
+                detail.get("country", {}).get("name") or normalized_country.get("country_name"),
+                detail.get("country", {}).get("region") or normalized_country.get("region"),
+                overall=detail.get("overall"),
+            )
+        rebuilt_countries.append(normalized_country)
+
+    countries_payload["countries"] = rebuilt_countries
+    countries_payload["count"] = len(rebuilt_countries)
+    countries_payload["is_mock"] = True
+
+    global_payload = _build_government_global_payload(
+        countries_payload,
+        {**dict(prepared.get("global_sentiment") or {}), "is_mock": True},
+    )
+    global_payload["is_mock"] = True
+
+    prepared["countries"] = countries_payload
+    prepared["country_details"] = filtered_details
+    prepared["global_sentiment"] = global_payload
+    return prepared
+
+
+def _load_prepared_government_mock_bundle() -> Optional[Dict[str, Any]]:
+    for mock_file in _government_prepared_mock_paths():
+        if not mock_file.exists():
+            continue
+        try:
+            with open(mock_file, "r", encoding="utf-8-sig") as f:
+                raw_data = json.load(f)
+            prepared = _prepare_government_mock_bundle(raw_data)
+            prepared["snapshot_source"] = str(mock_file)
+            return prepared
+        except Exception as exc:
+            logger.warning("Failed to load government snapshot '%s': %s", mock_file, exc)
+    return None
+
 _MARKET_TO_ASSET_TYPE = {
     "crypto":  "crypto",
     "stocks":  "stock",
@@ -2340,36 +4263,37 @@ async def record_purchase(
 
     return result
 
-
 # ========== Government Module API Endpoints ==========
 
 @app.get("/api/government/global", tags=["Government"])
 async def get_government_global_sentiment():
-    """Get global macro sentiment (average of all 22 countries)."""
+    """Get global government sentiment based on the currently available country set."""
     endpoint = "GET /api/government/global"
     log_request(logger, endpoint, {})
     try:
-        # Try mock data first
-        mock_file = Path(__file__).parent.parent / "_lib" / "mock_government_data.json"
-        if mock_file.exists():
-            try:
-                gov_client = get_government_client()
-                result = gov_client.get_global_sentiment()
-                if result.get("analyzed_at"):
-                    log_response(logger, endpoint, result, success=True)
-                    return result
-            except Exception:
-                pass
-            # Fallback to mock
-            with open(mock_file, "r") as f:
-                mock_data = json.load(f)
-            result = mock_data.get("global_sentiment", {})
+        try:
+            gov_client = get_government_client()
+            countries_payload = gov_client.get_all_countries_sentiment()
+            if countries_payload.get("countries"):
+                countries_payload = _augment_government_countries_payload(countries_payload)
+                countries_payload = _government_backfill_country_summaries(
+                    countries_payload,
+                    prepared_mock=_load_prepared_government_mock_bundle(),
+                )
+                result = _build_government_global_payload(countries_payload)
+                log_response(logger, endpoint, result, success=True)
+                return result
+        except Exception:
+            pass
+
+        prepared_mock = _load_prepared_government_mock_bundle()
+        if prepared_mock:
+            result = dict(prepared_mock.get("global_sentiment") or {})
             result["is_mock"] = True
             log_response(logger, endpoint, result, success=True)
             return result
-        
-        gov_client = get_government_client()
-        result = gov_client.get_global_sentiment()
+
+        result = _build_government_global_payload({"countries": []})
         log_response(logger, endpoint, result, success=True)
         return result
     except Exception as e:
@@ -2379,31 +4303,34 @@ async def get_government_global_sentiment():
 
 @app.get("/api/government/countries", tags=["Government"])
 async def get_government_countries_sentiment():
-    """Get sentiment overview for all 22 countries."""
+    """Get sentiment overview for the full government-country target set."""
     endpoint = "GET /api/government/countries"
     log_request(logger, endpoint, {})
     try:
-        # Try live data first
         try:
             gov_client = get_government_client()
             result = gov_client.get_all_countries_sentiment()
             if result.get("countries") and len(result["countries"]) > 0:
+                result = _augment_government_countries_payload(result)
+                result = _government_backfill_country_summaries(
+                    result,
+                    prepared_mock=_load_prepared_government_mock_bundle(),
+                )
                 log_response(logger, endpoint, result, success=True)
                 return result
         except Exception:
             pass
 
-        # Fallback to mock data
-        mock_file = Path(__file__).parent.parent / "_lib" / "mock_government_data.json"
-        if mock_file.exists():
-            with open(mock_file, "r") as f:
-                mock_data = json.load(f)
-            result = mock_data.get("countries", {})
+        prepared_mock = _load_prepared_government_mock_bundle()
+        if prepared_mock:
+            result = dict(prepared_mock.get("countries") or {})
             result["is_mock"] = True
             log_response(logger, endpoint, result, success=True)
             return result
-        
-        return {"success": True, "countries": [], "count": 0}
+
+        result = _augment_government_countries_payload({"success": True, "countries": [], "count": 0})
+        log_response(logger, endpoint, result, success=True)
+        return result
     except Exception as e:
         log_error(logger, endpoint, e)
         raise HTTPException(status_code=500, detail=str(e))
@@ -2415,30 +4342,29 @@ async def get_government_country_detail(country_code: str):
     endpoint = f"GET /api/government/country/{country_code}"
     log_request(logger, endpoint, {"country_code": country_code})
     try:
-        # Try live data first
         try:
             gov_client = get_government_client()
             result = gov_client.get_country_detail(country_code)
             if result.get("success") and result.get("metrics"):
+                result = _normalize_government_country_detail_payload(result)
                 log_response(logger, endpoint, result, success=True)
                 return result
         except Exception:
             pass
 
-        # Fallback to mock data
-        mock_file = Path(__file__).parent.parent / "_lib" / "mock_government_data.json"
-        if mock_file.exists():
-            with open(mock_file, "r") as f:
-                mock_data = json.load(f)
-            country_details = mock_data.get("country_details", {})
+        prepared_mock = _load_prepared_government_mock_bundle()
+        if prepared_mock:
+            country_details = prepared_mock.get("country_details", {})
             detail = country_details.get(country_code.upper())
             if detail:
+                detail = dict(detail)
                 detail["is_mock"] = True
                 log_response(logger, endpoint, detail, success=True)
                 return detail
-            # If specific country not in mock, generate generic mock
-            return _generate_generic_country_mock(country_code.upper())
-        
+            result = _generate_generic_country_mock(country_code.upper())
+            log_response(logger, endpoint, result, success=True)
+            return result
+
         return {"success": False, "error": "Country data not available"}
     except Exception as e:
         log_error(logger, endpoint, e)
@@ -2446,67 +4372,26 @@ async def get_government_country_detail(country_code: str):
 
 
 def _generate_generic_country_mock(country_code: str):
-    """Generate generic mock data for countries not in detailed mock file."""
-    import random
-    random.seed(hash(country_code))
-
-    metrics = []
-    metric_names = ["inflation", "interest_rate", "employment", "gdp", "pmi", "bond_yield_10y"]
-    metric_display = {
-        "inflation": {"unit": "%", "range": (0.5, 8.0)},
-        "interest_rate": {"unit": "%", "range": (0.5, 10.0)},
-        "employment": {"unit": "%", "range": (3.0, 12.0)},
-        "gdp": {"unit": "%", "range": (-1.0, 6.0)},
-        "pmi": {"unit": "index", "range": (45.0, 58.0)},
-        "bond_yield_10y": {"unit": "%", "range": (0.5, 7.0)},
-    }
-
-    for name in metric_names:
-        info = metric_display[name]
-        value = round(random.uniform(*info["range"]), 2)
-        prev_value = round(value + random.uniform(-1, 1), 2)
-
-        # Simple classification
-        if name == "gdp":
-            label = "positive" if value > 2 else ("negative" if value < 0 else "neutral")
-        elif name == "pmi":
-            label = "positive" if value > 50 else ("negative" if value < 45 else "neutral")
-        elif name == "employment":
-            label = "positive" if value < 5 else ("negative" if value > 8 else "neutral")
-        elif name == "inflation":
-            label = "positive" if 0.5 < value < 3 else ("negative" if value > 5 else "neutral")
-        else:
-            label = "positive" if 1 < value < 5 else ("negative" if value > 8 else "neutral")
-
-        score = {"positive": 0.5, "neutral": 0.0, "negative": -0.5}[label]
-
-        metrics.append({
-            "metric_name": name,
-            "sentiment_label": label,
-            "sentiment_score": score,
-            "analysis_note": f"{name.replace('_', ' ').title()} at {value}{info['unit']}",
-            "metric_value": value,
-            "previous_value": prev_value,
-            "unit": info["unit"],
-            "source": "mock_generated",
-            "data_date": "2026-02-22"
-        })
-
-    scores = [m["sentiment_score"] for m in metrics]
-    avg_score = sum(scores) / len(scores) if scores else 0
-    overall_label = "positive" if avg_score > 0.1 else ("negative" if avg_score < -0.1 else "neutral")
+    """Return curated official indicator entries when available, otherwise an honest placeholder."""
+    country_meta = _government_catalog_country_meta(country_code) or GOVERNMENT_TARGET_FILL_COUNTRIES.get(country_code, {})
+    country_name = _government_country_name_for_code(country_code, country_meta.get("country_name"))
+    region = _government_region_for_code(country_code, country_meta.get("region"))
+    metrics = _government_prepare_metric_candidates(country_code, country_name, region, [])
+    overall = _government_overall_from_metrics(metrics)
 
     return {
         "success": True,
         "is_mock": True,
-        "country": {"code": country_code, "name": country_code, "region": "unknown"},
-        "overall": {
-            "score": round(avg_score, 4),
-            "label": overall_label,
-            "positive_count": sum(1 for m in metrics if m["sentiment_label"] == "positive"),
-            "neutral_count": sum(1 for m in metrics if m["sentiment_label"] == "neutral"),
-            "negative_count": sum(1 for m in metrics if m["sentiment_label"] == "negative"),
-            "analyzed_at": "2026-02-22T10:00:00"
+        "message": (
+            "Fallback official economic-indicator sources were loaded for this country."
+            if metrics
+            else "No validated direct economic-indicator items are available for this country yet."
+        ),
+        "country": {
+            "code": country_code,
+            "name": country_name,
+            "region": region,
         },
-        "metrics": metrics
+        "overall": overall,
+        "metrics": metrics,
     }

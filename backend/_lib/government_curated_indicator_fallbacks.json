@@ -1,0 +1,432 @@
+{
+  "AM": [
+    {
+      "metric_name": "inflation",
+      "title": "Armenia inflation rose from 0.6% to 3.7% while the CBA lowered the policy rate by 0.75 percentage points",
+      "analysis_note": "Official CBA status report for quarter 4 2024 to quarter 3 2025 said 12-month inflation increased from 0.6% in September 2024 to 3.7% in September 2025 and core inflation reached 3.5%.",
+      "source": "https://www.cba.am/en/News/status-report-on-implementation-of-the-monetary-policy-program/489/",
+      "published_at": "2025-11-25",
+      "sentiment_score_hint": -0.14
+    }
+  ],
+  "AU": [
+    {
+      "metric_name": "interest_rate",
+      "title": "RBA raised the cash rate by 25 basis points to 4.10% on 17 March 2026",
+      "analysis_note": "The Reserve Bank of Australia said inflation pressures had picked up again and judged that inflation could remain above target for longer than expected.",
+      "source": "https://www.rba.gov.au/media-releases/2026/mr-26-08.html",
+      "published_at": "2026-03-17",
+      "sentiment_score_hint": -0.26
+    }
+  ],
+  "BD": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bangladesh Bank said high inflation persisted and its tightening cycle had lifted the call money rate to 9.08%",
+      "analysis_note": "The Monetary Policy Statement said policy rate hikes totalled 200 basis points during FY24 and 350 basis points since May 2022, while the interbank repo rate rose to 8.56% by June 2024.",
+      "source": "https://www.bb.org.bd/monetaryactivity/mps/mps_h1fy25.pdf",
+      "published_at": "2025-10-01",
+      "sentiment_score_hint": -0.24
+    }
+  ],
+  "CA": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank of Canada maintained the policy rate at 2.25%, with the Bank Rate at 2.5% and deposit rate at 2.20%",
+      "analysis_note": "The March 18 2026 policy announcement said the overnight target was held at 2.25% while geopolitical tensions increased risks to inflation and growth.",
+      "source": "https://www.bankofcanada.ca/2026/03/fad-press-release-2026-03-18/",
+      "published_at": "2026-03-18",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "BE": [
+    {
+      "metric_name": "inflation",
+      "title": "Belgium projections show inflation dropping below 2% while growth stays close to 1% over 2025 to 2027",
+      "analysis_note": "The National Bank of Belgium said inflation had recently fallen to 3% and was expected to drop below 2% over the course of the year while growth remains close to 1%.",
+      "source": "https://www.nbb.be/en/node/52215",
+      "published_at": "2025-06-06",
+      "sentiment_score_hint": 0.14
+    }
+  ],
+  "CO": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Banco de la Republica increased the benchmark rate by 100 bps to 11.25% in March 2026",
+      "analysis_note": "The official monetary policy calendar page reported the benchmark rate at 11.25% effective from 1 April 2026 after a 100 basis point increase.",
+      "source": "https://www.banrep.gov.co/en/news/board-directors-schedule/publication-minutes-march-2026",
+      "published_at": "2026-04-07",
+      "sentiment_score_hint": -0.24
+    }
+  ],
+  "FI": [
+    {
+      "metric_name": "gdp",
+      "title": "Bank of Finland cut the 2026 GDP forecast to 0.6% and sees inflation rising to 1.9%",
+      "analysis_note": "The interim forecast said the energy shock weakens growth, unemployment in 2026 is projected at 10.2%, and inflation is expected to rise to 1.9%.",
+      "source": "https://www.suomenpankki.fi/en/news-and-topical/press-releases-and-news/releases/2026/bank-of-finlands-interim-forecast-economic-performance-overshadowed-by-rising-energy-prices/",
+      "published_at": "2026-03-24",
+      "sentiment_score_hint": -0.18
+    }
+  ],
+  "IN": [
+    {
+      "metric_name": "interest_rate",
+      "title": "RBI policy repo rate stood at 5.25% in April 2026, with the SDF rate at 5.00% and MSF at 5.50%",
+      "analysis_note": "The official RBI rates page also listed a CRR of 3.00%, SLR of 18.00%, and the 91 day treasury bill yield at 5.3064% in early April 2026.",
+      "source": "https://m.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=20936",
+      "published_at": "2026-04-13",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "IQ": [
+    {
+      "metric_name": "fx",
+      "title": "Iraq foreign reserves fell 10.3% to IQD 130.3 trillion while reserve coverage stayed above 100%",
+      "analysis_note": "The Central Bank of Iraq reported the ratio of reserves to issued currency at 129.7% in 2024 even after reserves declined from IQD 145.3 trillion in 2023.",
+      "source": "https://cbi.iq/static/uploads/up/file-176172293495610.pdf",
+      "published_at": "2026-01-01",
+      "sentiment_score_hint": -0.16
+    }
+  ],
+  "IS": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Iceland kept the key interest rate unchanged at 7.25% in Monetary Bulletin 2026/1",
+      "analysis_note": "The same bulletin said one year inflation expectations rose to 3.7% and the bank remained focused on restoring inflation to the 2.5% target.",
+      "source": "https://cb.is/news-and-publications/article/monetary-bulletin-2026-1",
+      "published_at": "2026-02-04",
+      "sentiment_score_hint": -0.08
+    }
+  ],
+  "JP": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank of Japan set the uncollateralized overnight call rate at around 0.75% in March 2026",
+      "analysis_note": "The March 2026 Statement on Monetary Policy said Japan's economy had recovered moderately, though some weakness remained in exports and industrial production.",
+      "source": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260319a.pdf",
+      "published_at": "2026-03-19",
+      "sentiment_score_hint": 0.06
+    }
+  ],
+  "KH": [
+    {
+      "metric_name": "fx",
+      "title": "National Bank of Cambodia showed the official exchange rate at 4,009 KHR per USD and publishes CPI, interest-rate and balance-of-payments data",
+      "analysis_note": "The NBC statistics homepage exposes official exchange-rate, interest-rate, CPI, monetary survey and balance-of-payments indicators as the current reference set.",
+      "source": "https://web.nbc.gov.kh/english/",
+      "published_at": "2025-12-15",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "LK": [
+    {
+      "metric_name": "inflation",
+      "title": "Sri Lanka kept the OPR at 7.75% while March 2026 headline inflation accelerated to 2.2%",
+      "analysis_note": "CBSL said February 2026 inflation had been 1.6%, inflation is expected to reach the 5% target in Q2 2026, and gross official reserves increased to USD 7.3 billion.",
+      "source": "https://www.cbsl.gov.lk/en/news/monetary-policy-review-no-2-of-2026",
+      "published_at": "2026-03-25",
+      "sentiment_score_hint": -0.10
+    }
+  ],
+  "MG": [
+    {
+      "metric_name": "gdp",
+      "title": "Madagascar's 2026 finance bill projected tax revenue at MGA 6,221.7 billion and external debt service at MGA 1,579.1 billion",
+      "analysis_note": "The Ministry of Economy and Finance presented the initial 2026 finance bill with higher fiscal revenues and a detailed public debt service profile for 2026.",
+      "source": "https://www.mef.gov.mg/page_personnalisee/index/news/1690",
+      "published_at": "2025-11-19",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "MK": [
+    {
+      "metric_name": "gdp",
+      "title": "North Macedonia reported Q1 2026 budget revenues of Denar 81.2 billion, up 5.7% year on year",
+      "analysis_note": "The Ministry of Finance said Q1 tax revenues rose 4.7%, capital expenditures reached Denar 8.3 billion, and total expenditures were Denar 106.3 billion.",
+      "source": "https://finance.gov.mk/en-GB/odnosi-so-javnost/novosti/stabilna-realizacija-na-budzetot-vo-prviot-kvartal-i-rast-na-prixodnata-strana",
+      "published_at": "2026-04-03",
+      "sentiment_score_hint": 0.16
+    }
+  ],
+  "MM": [
+    {
+      "metric_name": "inflation",
+      "title": "Myanmar's CBM-linked Yangon Commodity Exchange published official local commodity prices for beans, pulses, fishery and kitchen-crop markets",
+      "analysis_note": "The official commodity exchange page under the CBM domain publishes daily local prices and FOB prices for agricultural commodities, giving a direct government-linked price indicator feed.",
+      "source": "https://testforex.cbm.gov.mm/local-prices",
+      "published_at": "2025-12-13",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "MY": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank Negara Malaysia showed the OPR at 2.75%, 10-year MGS yield at 3.57% and daily FX turnover at USD 18.08 billion in April 2026",
+      "analysis_note": "The official financial markets portal also listed the KL USD/MYR reference rate at 3.9474 and presents the current official OPR, yields and FX metrics in one place.",
+      "source": "https://financialmarkets.bnm.gov.my/",
+      "published_at": "2026-04-15",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "NZ": [
+    {
+      "metric_name": "interest_rate",
+      "title": "RBNZ held the OCR at 2.25% and said inflation is expected to fall back toward target",
+      "analysis_note": "The February 2026 statement said annual inflation was 3.1% in Q4 2025 and the Committee expected inflation to move back to the 2% midpoint over the next 12 months.",
+      "source": "https://www.rbnz.govt.nz/news-and-events/news/2026/02/ocr-on-hold-at-2-25-with-inflation-expected-to-fall",
+      "published_at": "2026-02-18",
+      "sentiment_score_hint": 0.16
+    }
+  ],
+  "RS": [
+    {
+      "metric_name": "interest_rate",
+      "title": "National Bank of Serbia kept the key policy rate at 5.75% in January 2026",
+      "analysis_note": "The NBS said inflation had stabilised slightly below the target midpoint and was expected to remain within the 3 plus or minus 1.5 percentage point band through end-2026.",
+      "source": "https://www.nbs.rs/en/scripts/showcontent/index.html?id=21163",
+      "published_at": "2026-01-12",
+      "sentiment_score_hint": 0.06
+    }
+  ],
+  "TN": [
+    {
+      "metric_name": "gdp",
+      "title": "Tunisia budget revenues reached TND 44.75 billion in 2025, up 7.3%, with VAT revenues at TND 11.72 billion",
+      "analysis_note": "The Finance Ministry's official economic indicators page shows 2025 budget revenues of TND 44,749.8 million, including VAT of TND 11,724.5 million and corporate tax of TND 6,511.0 million.",
+      "source": "https://www.finances.gov.tn/fr/les-indicateurs/ressources",
+      "published_at": "2026-04-01",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "VN": [
+    {
+      "metric_name": "interest_rate",
+      "title": "State Bank of Vietnam published February 2026 interest-rate developments for credit institutions",
+      "analysis_note": "The SBV weekly operations pages and monthly interest-rate updates are the official reference source for deposit and lending-rate movements in the banking system.",
+      "source": "https://www.sbv.gov.vn/w/developments-of-interest-rates-applied-by-credit-institutions-february-2026-",
+      "published_at": "2026-03-01",
+      "sentiment_score_hint": 0.03
+    }
+  ],
+  "AL": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank of Albania kept the base rate at 2.5%, overnight deposit at 1.5% and overnight lending at 3.5% in March 2026",
+      "analysis_note": "The March 2026 monetary policy decision said the Supervisory Council left all three key rates unchanged after reviewing inflation and monetary developments.",
+      "source": "https://www.bankofalbania.org/Press/Press_Releases/Monetary_Policy_Decisions_03_2026.html",
+      "published_at": "2026-03-25",
+      "sentiment_score_hint": 0.06
+    }
+  ],
+  "AT": [
+    {
+      "metric_name": "gdp",
+      "title": "OeNB forecast Austria GDP growth of 0.5% in 2026, inflation of 2.7% and unemployment of 7.5%",
+      "analysis_note": "The March 2026 interim outlook said the Middle East conflict raised commodity prices, pushing Austria into subdued growth and higher inflation in 2026.",
+      "source": "https://www.oenb.at/en/Media/Press-Archives/2026/20260324.html",
+      "published_at": "2026-03-24",
+      "sentiment_score_hint": -0.12
+    }
+  ],
+  "BO": [
+    {
+      "metric_name": "inflation",
+      "title": "Bolivia's 2026 monetary program aims to reduce inflation after annual inflation reached 15.05% in March 2026",
+      "analysis_note": "The central bank's 2026 monetary program described a contractionary stance to gradually lower inflation and strengthen net international reserves.",
+      "source": "https://www.bcb.gob.bo/?q=content%2Fprograma-monetario-2026",
+      "published_at": "2026-01-01",
+      "sentiment_score_hint": -0.34
+    }
+  ],
+  "BW": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank of Botswana kept the MoPR at 3.50% in February 2026 while headline inflation had risen to 4.1%",
+      "analysis_note": "The MPC decision and January 2026 inflation release showed inflation still inside the 3% to 6% objective range but moving higher than a year earlier.",
+      "source": "https://www.bankofbotswana.bw/news/monetary-policy-committee-decision-26-february-2026",
+      "published_at": "2026-02-26",
+      "sentiment_score_hint": -0.06
+    }
+  ],
+  "CH": [
+    {
+      "metric_name": "interest_rate",
+      "title": "SNB left the policy rate at 0% in March 2026 and said inflation remains within the range consistent with price stability",
+      "analysis_note": "The March 2026 Quarterly Bulletin said medium-term inflationary pressure was virtually unchanged while the policy rate stayed at zero.",
+      "source": "https://www.snb.ch/en/publications/quarterly-bulletin/2026/quartbul_2026_1_komplett",
+      "published_at": "2026-03-25",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "CI": [
+    {
+      "metric_name": "gdp",
+      "title": "BCEAO projected WAEMU GDP growth at 6.5% in Q1 2026 and inflation at -0.3% in January after -0.8% in December 2025",
+      "analysis_note": "The January 2026 monthly economic note for the WAEMU, which includes Cote d'Ivoire, said economic activity remains dynamic while inflation gradually normalises.",
+      "source": "https://www.bceao.int/fr/publications/note-mensuelle-de-conjoncture-economique-dans-les-pays-de-luemoa-janvier-2026",
+      "published_at": "2026-02-06",
+      "sentiment_score_hint": 0.14
+    }
+  ],
+  "CY": [
+    {
+      "metric_name": "gdp",
+      "title": "Central Bank of Cyprus projected GDP growth around 3% in 2026 and HICP inflation at 2.0%",
+      "analysis_note": "The official Economic Bulletin said GDP growth was expected to stay close to 3% over 2026-27, unemployment around 4.7%, and HICP inflation at 2.0% in 2026.",
+      "source": "https://www.centralbank.cy/images/media/pdf/a22509014%20CBC%20June%202025%20Economic%20Bulletin%20English_final%20file_2592025.pdf",
+      "published_at": "2025-06-12",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "EE": [
+    {
+      "metric_name": "gdp",
+      "title": "Eesti Pank forecast Estonia GDP growth of 3.6% in 2026 with inflation easing to about 2%",
+      "analysis_note": "The December 2025 forecast said lower interest rates and falling inflation would support recovery, though fiscal deficits remain a concern.",
+      "source": "https://www.eestipank.ee/en/press/economic-forecast-recovery-economy-will-come-cost-increased-state-debt-19122025",
+      "published_at": "2025-12-19",
+      "sentiment_score_hint": 0.18
+    }
+  ],
+  "EU": [
+    {
+      "metric_name": "inflation",
+      "title": "ECB said euro area headline inflation fell to 1.7% in January 2026 while growth expectations for 2026 stayed around 1.2%",
+      "analysis_note": "The ECB Economic Bulletin noted inflation moving close to target with market pricing still implying inflation slightly under 2% over the medium term.",
+      "source": "https://www.ecb.europa.eu/press/economic-bulletin/html/eb202601.en.html",
+      "published_at": "2026-02-20",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "GE": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Georgia kept the policy rate at 8.0% in February 2026 while headline inflation stood at 4.8% and core inflation at 2.1%",
+      "analysis_note": "The National Bank of Georgia said food price inflation was still pushing headline inflation above the 3% target even though core inflation stayed near target.",
+      "source": "https://nbg.gov.ge/en/media/news/the-national-bank-of-georgia-decided-to-keep-the-monetary-policy-rate-unchanged-at-8-0-p-3",
+      "published_at": "2026-02-11",
+      "sentiment_score_hint": -0.16
+    }
+  ],
+  "GT": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Banco de Guatemala kept the policy rate at 3.50% in March 2026 after a cut from 3.75% in February",
+      "analysis_note": "The March 2026 monetary board press release confirmed the policy rate at 3.50%, following the February easing cycle.",
+      "source": "https://banguat.gob.gt/destacado/boletin-de-prensa-la-junta-monetaria-decidio-por-unanimidad-reducir-el-nivel-de-la-tasa-0",
+      "published_at": "2026-03-25",
+      "sentiment_score_hint": 0.08
+    }
+  ],
+  "IE": [
+    {
+      "metric_name": "gdp",
+      "title": "Central Bank of Ireland forecast domestic demand growth of 2.8% on average from 2026 to 2028 with inflation averaging 2.5%",
+      "analysis_note": "The Q1 2026 bulletin said higher energy prices lowered growth expectations and revised inflation upwards, with a severe shock potentially taking inflation above 4%.",
+      "source": "https://www.centralbank.ie/news/article/quarterly-bulletin-2026--1-renewed-surge-in-international-energy-prices-tests-domestic-economic-resilience",
+      "published_at": "2026-03-26",
+      "sentiment_score_hint": -0.06
+    }
+  ],
+  "KW": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Central Bank of Kuwait showed the discount rate at 3.5%, O/N repo at 3.125% and 1-month repo at 3.625% in March 2026",
+      "analysis_note": "The official CBK homepage publishes current policy and money-market rates as key figures together with daily exchange-rate information.",
+      "source": "https://www.cbk.gov.kw/en",
+      "published_at": "2026-03-11",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "LT": [
+    {
+      "metric_name": "inflation",
+      "title": "Bank of Lithuania said inflation will be higher than expected and projected inflation at 3.0% in 2027 and 2.5% in 2028",
+      "analysis_note": "The April 2026 macroeconomic projections said higher energy prices increased uncertainty and would lift inflation above earlier forecasts.",
+      "source": "https://www.lb.lt/en/publications/macroeconomic-projections-april-2026?html=1",
+      "published_at": "2026-04-02",
+      "sentiment_score_hint": -0.08
+    }
+  ],
+  "PA": [
+    {
+      "metric_name": "inflation",
+      "title": "Panama's INEC showed March 2026 CPI at 0.9% and January 2026 IMAE growth at 4.08%",
+      "analysis_note": "The official statistics homepage also showed annual 2025 GDP growth at 2.9% and quarterly GDP growth at 3.9%, giving multiple direct macro indicators.",
+      "source": "https://www.inec.gob.pa/Default.aspx",
+      "published_at": "2026-04-01",
+      "sentiment_score_hint": 0.12
+    }
+  ],
+  "PK": [
+    {
+      "metric_name": "interest_rate",
+      "title": "State Bank of Pakistan kept the policy rate at 10.5% in January 2026 while headline inflation stood at 5.6% and core inflation at 7.4%",
+      "analysis_note": "The MPC statement said economic activity was strengthening, but inflation and the current account outlook still warranted a tight stance.",
+      "source": "https://www.sbp.org.pk/press/2026/Pr-26-Jan-2026.pdf",
+      "published_at": "2026-01-26",
+      "sentiment_score_hint": -0.12
+    }
+  ],
+  "SG": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Singapore 1-year MAS bill yield stood at 1.46% on 15 April 2026 while the 6-month yield was 1.36%",
+      "analysis_note": "MAS daily benchmark pages publish official government treasury-bill prices and yields across standard maturities, providing a direct market-rate indicator.",
+      "source": "https://eservices.mas.gov.sg/statistics/fdanet/TreasuryBillOriginalMaturities.aspx",
+      "published_at": "2026-04-15",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "SI": [
+    {
+      "metric_name": "inflation",
+      "title": "Slovenia's February 2026 core inflation rose to 2.4% while services inflation reached 3.4%",
+      "analysis_note": "Banka Slovenije said energy-price risks had turned upward and the fiscal deficit was expected to widen further this year.",
+      "source": "https://www.bsi.si/en/publications/p/review-of-macroeconomic-developments-march-2026",
+      "published_at": "2026-03-12",
+      "sentiment_score_hint": -0.08
+    }
+  ],
+  "SK": [
+    {
+      "metric_name": "inflation",
+      "title": "NBS said Slovak inflation remains elevated and projected average inflation above 4% in 2025 while the ECB key policy rate stays at 2%",
+      "analysis_note": "The National Bank of Slovakia's inflation page said fiscal measures kept Slovak price growth above the euro-area average even as ECB rates moved to 2%.",
+      "source": "https://nbs.sk/en/inflation/",
+      "published_at": "2026-03-24",
+      "sentiment_score_hint": -0.10
+    }
+  ],
+  "TH": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Bank of Thailand cut the policy rate by 25 basis points to 1.00% in February 2026",
+      "analysis_note": "The MPC said growth would remain below potential in 2026 and 2027 and that downside risks to headline inflation had increased.",
+      "source": "https://www.bot.or.th/en/news-and-media/news/mpc/news-20260225-5aG7DDZ1.html",
+      "published_at": "2026-02-25",
+      "sentiment_score_hint": 0.10
+    }
+  ],
+  "US": [
+    {
+      "metric_name": "interest_rate",
+      "title": "Federal Reserve kept the federal funds target range at 3.50%-3.75% and reserve balances rate at 3.65% in January 2026",
+      "analysis_note": "The implementation note said policy remained restrictive while inflation was still somewhat elevated and overnight repo operations were set at 3.75%.",
+      "source": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a1.htm",
+      "published_at": "2026-01-28",
+      "sentiment_score_hint": 0.04
+    }
+  ],
+  "DE": [
+    {
+      "metric_name": "inflation",
+      "title": "Germany's HICP inflation rose to 2.8% in March 2026 from 2.0% in February, with core inflation at 2.5%",
+      "analysis_note": "The Bundesbank inflation update said energy inflation rebounded sharply in March 2026 while food and services inflation moved largely sideways.",
+      "source": "https://www.bundesbank.de/en/statistics/economic-activity-and-prices/harmonised-consumer-prices/harmonised-index-of-consumer-prices-932146",
+      "published_at": "2026-04-16",
+      "sentiment_score_hint": -0.08
+    }
+  ]
+}
