@@ -300,6 +300,18 @@ const TickerAnalyze = () => {
         return labels[market] || labels.stocks;
     }, [market]);
 
+    // Switch between Stocks / Crypto: re-navigate with a sensible default symbol
+    const handleMarketChange = useCallback((newMarket) => {
+        if (newMarket === market) return;
+        const defaults = {
+            stocks: { symbol: 'AAPL', name: 'Apple Inc.' },
+            crypto: { symbol: 'BTC', name: 'Bitcoin' },
+        };
+        const target = defaults[newMarket] || defaults.stocks;
+        setSelectedSymbols([]);
+        navigate(`/analysis/ticker?symbol=${target.symbol}&name=${encodeURIComponent(target.name)}&market=${newMarket}`);
+    }, [market, navigate]);
+
     const CHART_COLORS = useMemo(() => [
         'hsl(var(--primary))',
         '#10b981',
@@ -375,6 +387,23 @@ const TickerAnalyze = () => {
                             </p>
                         </div>
                         <div className='flex gap-x-2'>{/* Symbol Selector */}
+                            {/* Market Type Toggle (Stocks / Crypto) */}
+                            <div className="flex items-center rounded-lg border border-border overflow-hidden">
+                                {['stocks', 'crypto'].map((m) => (
+                                    <button
+                                        key={m}
+                                        onClick={() => handleMarketChange(m)}
+                                        className={`text-xs px-3 py-1 font-medium transition-colors ${
+                                            market === m
+                                                ? 'bg-primary text-primary-foreground'
+                                                : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                                        }`}
+                                    >
+                                        {m === 'stocks' ? 'Stocks' : 'Crypto'}
+                                    </button>
+                                ))}
+                            </div>
+                            
                             <div className="w-64">
                                 <SymbolsSelector
                                     marketType={market}

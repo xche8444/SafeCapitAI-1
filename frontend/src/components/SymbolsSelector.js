@@ -126,6 +126,8 @@ const SymbolsSelector = ({
         switch (marketType) {
             case 'stocks':
                 return 'Stocks';
+            case 'crypto':
+                return 'Crypto';
             case 'futures':
                 return 'Futures';
             case 'forex':
