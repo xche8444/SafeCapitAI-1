@@ -305,6 +305,56 @@ def ensure_influencer_support(conn):
         """)
     conn.commit()
 
+def ensure_chart_pattern_data(conn):
+    """
+    Ensure the chart-pattern analysis tables exist and are seeded.
+
+    Powers GET /api/chart-pattern/summary (the technical-analysis section of
+    /analysis/ticker). Runs in both the fresh-install and existing-DB paths and
+    is safe to run repeatedly:
+      * create_chart_pattern_tables.sql uses CREATE TABLE/INDEX IF NOT EXISTS.
+      * the CSV import uses ON CONFLICT DO NOTHING against the unique index.
+    """
+    print("\n" + "=" * 60)
+    print("Initializing chart-pattern tables and seed data...")
+    print("=" * 60)
+
+    base_dir = Path(__file__).resolve().parent
+    schema_path = (base_dir / "../schema/create_chart_pattern_tables.sql").resolve()
+    seed_csv_path = (base_dir / "../seed/detected_patterns.csv").resolve()
+
+    # 1) Create tables/indexes (idempotent).
+    if not schema_path.exists():
+        print(f"WARNING: chart pattern schema file not found: {schema_path}")
+        return
+    with conn.cursor() as cur:
+        try:
+            _run_sql(cur, _read_file(schema_path), schema_path.name)
+            conn.commit()
+            print("Chart-pattern tables ensured.")
+        except Exception as e:
+            conn.rollback()
+            print(f"Error ensuring chart-pattern tables:\n{e}")
+            return
+
+    # 2) Seed detected_patterns from the bundled CSV (idempotent).
+    if not seed_csv_path.exists():
+        print(f"No seed CSV found at {seed_csv_path}; skipping chart-pattern seed.")
+        return
+    try:
+        from database.scripts.import_chart_patterns_csv import import_chart_patterns_csv
+
+        result = import_chart_patterns_csv(seed_csv_path, interval="1h")
+        print(
+            f"Chart-pattern seed complete: {result.get('inserted', 0)} inserted "
+            f"of {result.get('total', 0)} rows (existing rows skipped)."
+        )
+    except Exception as e:
+        print(f"Error seeding chart-pattern data:\n{e}")
+
+    print("=" * 60 + "\n")
+
+
 def run_stripe_tables(conn):
     """
     Create Stripe payment tables if they don't exist
@@ -506,6 +556,7 @@ if __name__ == "__main__":
         print("conn created")
         run_schema(conn)
         ensure_influencer_support(conn)
+        ensure_chart_pattern_data(conn)
         apply_admin_allowlist_roles(conn)
         run_procedures(conn)
         data_insert(conn)
