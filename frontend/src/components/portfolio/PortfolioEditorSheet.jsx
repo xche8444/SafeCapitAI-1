@@ -30,9 +30,24 @@ const HOT_ASSET_SEEDS = {
   stock: [
     { ticker: 'AAPL', name: 'Apple Inc.', category: 'stock' },
     { ticker: 'MSFT', name: 'Microsoft Corporation', category: 'stock' },
-    { ticker: 'NVDA', name: 'NVIDIA Corporation', category: 'stock' },
+    { ticker: 'GOOGL', name: 'Alphabet Inc.', category: 'stock' },
     { ticker: 'AMZN', name: 'Amazon.com Inc.', category: 'stock' },
+    { ticker: 'NVDA', name: 'NVIDIA Corporation', category: 'stock' },
     { ticker: 'TSLA', name: 'Tesla Inc.', category: 'stock' },
+    { ticker: 'META', name: 'Meta Platforms Inc.', category: 'stock' },
+    { ticker: 'NFLX', name: 'Netflix Inc.', category: 'stock' },
+    { ticker: 'AMD', name: 'Advanced Micro Devices Inc.', category: 'stock' },
+    { ticker: 'INTC', name: 'Intel Corporation', category: 'stock' },
+    { ticker: 'JPM', name: 'JPMorgan Chase & Co.', category: 'stock' },
+    { ticker: 'BAC', name: 'Bank of America Corporation', category: 'stock' },
+    { ticker: 'V', name: 'Visa Inc.', category: 'stock' },
+    { ticker: 'MA', name: 'Mastercard Incorporated', category: 'stock' },
+    { ticker: 'WMT', name: 'Walmart Inc.', category: 'stock' },
+    { ticker: 'DIS', name: 'The Walt Disney Company', category: 'stock' },
+    { ticker: 'KO', name: 'The Coca-Cola Company', category: 'stock' },
+    { ticker: 'PEP', name: 'PepsiCo Inc.', category: 'stock' },
+    { ticker: 'NKE', name: 'NIKE Inc.', category: 'stock' },
+    { ticker: 'BA', name: 'The Boeing Company', category: 'stock' },
   ],
   forex: [
     { ticker: 'EUR/USD', name: 'Euro / U.S. Dollar', category: 'forex' },
@@ -278,7 +293,7 @@ export default function PortfolioEditorSheet({
     const merged = dedupeAssets([...hotAssets, ...catalogAssets, ...watchlistAssets, ...draftAssets, ...(query ? searchResults : [])]);
     const byCategory = merged.filter((asset) => asset.category === activeCategory);
     if (!query) {
-      return byCategory.slice(0, 10);
+      return byCategory.slice(0, 20);
     }
     return byCategory.filter((asset) => assetMatchesQuery(asset, query)).slice(0, 20);
   }, [activeCategory, catalogAssets, deferredSearchTerm, draftAssets, hotAssets, searchResults, watchlistAssets]);
@@ -837,11 +852,10 @@ export default function PortfolioEditorSheet({
                 key={option.key}
                 type="button"
                 onClick={() => handleReferenceMethodChange(option.key)}
-                className={`rounded-xl border px-3 py-3 text-left transition ${
-                  draftReferenceMethod === option.key
+                className={`rounded-xl border px-3 py-3 text-left transition ${draftReferenceMethod === option.key
                     ? 'border-primary/40 bg-primary/10 text-foreground shadow-[inset_0_0_0_1px_rgba(84,203,187,0.2)]'
                     : 'border-border bg-background/70 text-muted-foreground hover:bg-muted/30'
-                }`}
+                  }`}
               >
                 <div className="text-sm font-semibold">{option.title}</div>
                 <div className="mt-1 text-xs leading-5">{option.copy}</div>
@@ -864,12 +878,11 @@ export default function PortfolioEditorSheet({
               </div>
               {!isStaticMode ? (
                 <div className="mt-3 h-2.5 w-full max-w-xs overflow-hidden rounded-full bg-muted/70">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    totalWeight > 100 ? 'bg-rose-500' : Math.abs(totalWeight - 100) < 0.01 ? 'bg-emerald-500' : 'bg-primary'
-                  }`}
-                  style={{ width: `${Math.min(totalWeight, 100)}%` }}
-                />
+                  <div
+                    className={`h-full rounded-full transition-all ${totalWeight > 100 ? 'bg-rose-500' : Math.abs(totalWeight - 100) < 0.01 ? 'bg-emerald-500' : 'bg-primary'
+                      }`}
+                    style={{ width: `${Math.min(totalWeight, 100)}%` }}
+                  />
                 </div>
               ) : null}
             </div>
@@ -884,11 +897,10 @@ export default function PortfolioEditorSheet({
                       key={option.key}
                       type="button"
                       onClick={() => handleStaticInputModeChange(option.key)}
-                      className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${
-                        staticInputMode === option.key
+                      className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${staticInputMode === option.key
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                      }`}
+                        }`}
                     >
                       {option.label}
                     </button>
@@ -965,11 +977,10 @@ export default function PortfolioEditorSheet({
                                 setActiveCategory(category);
                                 setPickerOpen(true);
                               }}
-                              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                active
+                              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${active
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                              }`}
+                                }`}
                             >
                               <Icon className="h-3.5 w-3.5" />
                               {CATEGORY_CONFIG[category].label}
@@ -1053,9 +1064,8 @@ export default function PortfolioEditorSheet({
               return (
                 <div
                   key={key}
-                  className={`rounded-2xl border px-4 py-5 ${
-                    active ? 'border-primary/30 bg-primary/5' : 'border-border bg-card/60'
-                  }`}
+                  className={`rounded-2xl border px-4 py-5 ${active ? 'border-primary/30 bg-primary/5' : 'border-border bg-card/60'
+                    }`}
                 >
                   <div className="space-y-5">
                     <div className="space-y-4">
@@ -1080,9 +1090,8 @@ export default function PortfolioEditorSheet({
                       <div className="ml-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-2">
                           <span className="text-sm text-muted-foreground">Current Allocation</span>
-                          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                            active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
-                          }`}>
+                          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                            }`}>
                             {isStaticMode
                               ? (usesUnitInput ? `${formatQuantity(currentWeight)} units` : formatMoney(currentWeight))
                               : `${currentWeight.toFixed(2)}%`}

@@ -66,6 +66,36 @@ const Dashboard = () => {
   const watchlistCacheKey = workspaceUsername ? `watchlist_assets:${workspaceUsername}` : null;
   const selectedAssetCacheKey = workspaceUsername ? `watchlist_selected:${workspaceUsername}` : null;
 
+  const getDateRange = useCallback(() => {
+    const endDate = new Date();
+    const startDate = new Date();
+
+    startDate.setDate(endDate.getDate() - 30);
+
+    return {
+      start: startDate.toISOString().split('T')[0],
+      end: endDate.toISOString().split('T')[0],
+    };
+  }, []);
+
+  const formatPrice = useCallback((value) => {
+    const numberValue = Number(value || 0);
+    return `$${numberValue.toFixed(2)}`;
+  }, []);
+
+  const formatVolume = useCallback((value) => {
+    const numberValue = Number(value || 0);
+
+    if (numberValue >= 1e9) {
+      return `${(numberValue / 1e9).toFixed(2)}B`;
+    }
+
+    if (numberValue >= 1e6) {
+      return `${(numberValue / 1e6).toFixed(2)}M`;
+    }
+
+    return numberValue.toLocaleString();
+  }, []);
 
   // Helper functions for ticker data
   const transformToChartData = useCallback((item) => {
@@ -80,28 +110,6 @@ const Dashboard = () => {
     };
   }, []);
 
-  const getDateRange = useCallback(() => {
-    const endDate = new Date();
-    const startDate = new Date();
-    startDate.setMonth(endDate.getMonth() - 1);
-    return {
-      start: startDate.toISOString().split('T')[0],
-      end: endDate.toISOString().split('T')[0],
-    };
-  }, []);
-
-  const formatPrice = useCallback((value) => {
-    return `$${value.toFixed(2)}`;
-  }, []);
-
-  const formatVolume = useCallback((value) => {
-    if (value >= 1e9) {
-      return `${(value / 1e9).toFixed(2)}B`;
-    } else if (value >= 1e6) {
-      return `${(value / 1e6).toFixed(2)}M`;
-    }
-    return value.toLocaleString();
-  }, []);
 
   // Fetch ticker data when selected asset changes
   useEffect(() => {
@@ -138,19 +146,23 @@ const Dashboard = () => {
           setTickerData(response.data.map(item => transformToChartData(item)));
 
         } else {
+          console.warn('Historical API failed, using local demo chart data');
           setTickerData([]);
           setCurrentScenario(null);
         }
       } catch (err) {
         console.error('Error fetching ticker data:', err);
+        console.warn('Using local demo chart data because historical API failed');
+
         setTickerData([]);
+        setCurrentScenario(null);
       } finally {
         setLoadingTickerData(false);
       }
     };
 
     fetchTickerData();
-  }, [selectedAsset, getDateRange, transformToChartData, preferenceAssets]);
+  }, [selectedAsset, getDateRange, transformToChartData]);
 
   useEffect(() => {
     if (!workspaceUsername) {
@@ -280,25 +292,29 @@ const Dashboard = () => {
       }));
   }, [preferenceAssets]);
 
-  useEffect(() => {
-    const selectedCoins = user?.preferences?.answers?.[10];
-    if (!Array.isArray(selectedCoins)) return;
+  const limitedAssetGroupsForHeavyWidgets = React.useMemo(() => {
+    const maxTickersPerCategory = 3;
+    const selectedTicker = selectedAsset?.ticker;
+    const selectedCategory = selectedAsset?.category?.toLowerCase();
 
-    const coinSymbols = selectedCoins
-      .map((coin) => {
-        if (typeof coin !== 'string') return null;
-        const raw = coin.trim();
-        const match = raw.match(/\(([^)]+)\)/);
-        if (match?.[1]) return match[1].toLowerCase();
-        if (/^[a-z0-9]+$/i.test(raw)) return raw.toLowerCase();
-        const parts = raw.split(/\s+/);
-        const last = parts[parts.length - 1];
-        return /^[a-z0-9]+$/i.test(last) ? last.toLowerCase() : null;
+    return groupedAssetsByCategory
+      .map((group) => {
+        let tickers = group.tickers;
+
+        if (selectedTicker && selectedCategory === group.category) {
+          tickers = [
+            selectedTicker,
+            ...tickers.filter((ticker) => ticker !== selectedTicker),
+          ];
+        }
+
+        return {
+          ...group,
+          tickers: tickers.slice(0, maxTickersPerCategory),
+        };
       })
-      .filter(Boolean);
-
-    setUserPreferredCoins(coinSymbols);
-  }, [user]);
+      .filter((group) => group.tickers.length > 0);
+  }, [groupedAssetsByCategory, selectedAsset]);
 
   const refreshMarketShakeSummary = useCallback(async () => {
     try {
@@ -344,29 +360,29 @@ const Dashboard = () => {
   }
 
   async function testCommissionPurchase() {
-  const payload = {
-    provider: "test",
-    provider_payment_id: "test_" + Date.now(), // unique every click
-    amount_cents: 1999,                        // $19.99
-    currency: "USD"
-  };
+    const payload = {
+      provider: "test",
+      provider_payment_id: "test_" + Date.now(), // unique every click
+      amount_cents: 1999,                        // $19.99
+      currency: "USD"
+    };
 
-  const res = await fetch(joinUrl(apiBaseUrl, "/api/billing/record-purchase"), {
-    method: "POST",
-    credentials: "include", // IMPORTANT: sends login cookie
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+    const res = await fetch(joinUrl(apiBaseUrl, "/api/billing/record-purchase"), {
+      method: "POST",
+      credentials: "include", // IMPORTANT: sends login cookie
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
 
-  const data = await res.json().catch(() => ({}));
-  console.log("status", res.status, data);
+    const data = await res.json().catch(() => ({}));
+    console.log("status", res.status, data);
 
-  if (!res.ok) {
-    alert(`Failed: ${res.status}\n${JSON.stringify(data, null, 2)}`);
-    return;
+    if (!res.ok) {
+      alert(`Failed: ${res.status}\n${JSON.stringify(data, null, 2)}`);
+      return;
+    }
+    alert(`Success!\n${JSON.stringify(data, null, 2)}`);
   }
-  alert(`Success!\n${JSON.stringify(data, null, 2)}`);
-}
 
 
   return (
@@ -493,16 +509,16 @@ const Dashboard = () => {
                   {/* Row 3: Trade Comparison */}
                   <div className="w-full">
                     <DashboardTradeComparison
-                      assetGroups={groupedAssetsForPriceComparison}
+                      assetGroups={limitedAssetGroupsForHeavyWidgets}
                       preferenceAssets={preferenceAssets}
                     />
                   </div>
 
                   {/* Row 3.5: General News Sentiment Overview (Task 1) */}
                   <div className="w-full">
-                    <GeneralSentimentOverview 
-                      market={selectedAsset?.category || 'crypto'} 
-                      windowHours={24} 
+                    <GeneralSentimentOverview
+                      market={selectedAsset?.category || 'crypto'}
+                      windowHours={24}
                     />
                   </div>
 
@@ -513,13 +529,13 @@ const Dashboard = () => {
 
                   {/* Row 4: Sentiment Analysis */}
                   <div className="w-full">
-                    <SentimentAnalysisNoCoin assetGroups={groupedAssetsByCategory} />
+                    <SentimentAnalysisNoCoin assetGroups={limitedAssetGroupsForHeavyWidgets} />
                   </div>
 
                   {/* Row 5: Chart Patterns (Locked / Coming Soon) */}
                   <div className="w-full">
                     <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-                       {/* Header */}
+                      {/* Header */}
                       <div className="px-6 py-4 border-b border-border bg-muted/30">
                         <h2 className="text-lg font-semibold text-foreground">
                           Chart Pattern
@@ -565,7 +581,7 @@ const Dashboard = () => {
                   </div>
 
                 </div>
-                
+
 
                 {/* Right Side - Preference Table Fixed (20%) */}
                 <div className="w-full lg:w-1/4 flex-shrink-0">

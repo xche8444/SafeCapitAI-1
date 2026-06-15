@@ -23,9 +23,24 @@ const HOT_ASSET_SEEDS = {
   stock: [
     { ticker: 'AAPL', name: 'Apple Inc.', category: 'stock' },
     { ticker: 'MSFT', name: 'Microsoft Corporation', category: 'stock' },
-    { ticker: 'NVDA', name: 'NVIDIA Corporation', category: 'stock' },
+    { ticker: 'GOOGL', name: 'Alphabet Inc.', category: 'stock' },
     { ticker: 'AMZN', name: 'Amazon.com Inc.', category: 'stock' },
+    { ticker: 'NVDA', name: 'NVIDIA Corporation', category: 'stock' },
     { ticker: 'TSLA', name: 'Tesla Inc.', category: 'stock' },
+    { ticker: 'META', name: 'Meta Platforms Inc.', category: 'stock' },
+    { ticker: 'NFLX', name: 'Netflix Inc.', category: 'stock' },
+    { ticker: 'AMD', name: 'Advanced Micro Devices Inc.', category: 'stock' },
+    { ticker: 'INTC', name: 'Intel Corporation', category: 'stock' },
+    { ticker: 'JPM', name: 'JPMorgan Chase & Co.', category: 'stock' },
+    { ticker: 'BAC', name: 'Bank of America Corporation', category: 'stock' },
+    { ticker: 'V', name: 'Visa Inc.', category: 'stock' },
+    { ticker: 'MA', name: 'Mastercard Incorporated', category: 'stock' },
+    { ticker: 'WMT', name: 'Walmart Inc.', category: 'stock' },
+    { ticker: 'DIS', name: 'The Walt Disney Company', category: 'stock' },
+    { ticker: 'KO', name: 'The Coca-Cola Company', category: 'stock' },
+    { ticker: 'PEP', name: 'PepsiCo Inc.', category: 'stock' },
+    { ticker: 'NKE', name: 'NIKE Inc.', category: 'stock' },
+    { ticker: 'BA', name: 'The Boeing Company', category: 'stock' },
   ],
   forex: [
     { ticker: 'EUR/USD', name: 'Euro / U.S. Dollar', category: 'forex' },
@@ -277,7 +292,7 @@ const PreferenceTable = ({
     const merged = dedupeAssets([...hotAssets, ...catalogAssets, ...assetData, ...remoteResults]);
     const byCategory = merged.filter((asset) => asset.category === activeCategory);
     if (!query) {
-      return byCategory.slice(0, 10);
+      return byCategory.slice(0, 20);
     }
     return byCategory.filter((asset) => {
       const haystack = `${asset.name} ${asset.ticker} ${asset.category}`.toLowerCase();
@@ -425,9 +440,8 @@ const PreferenceTable = ({
                           setActiveCategory(category);
                           openPicker();
                         }}
-                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                        }`}
+                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                          }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
                         {CATEGORY_CONFIG[category].label}
@@ -497,9 +511,8 @@ const PreferenceTable = ({
                   onClick={() => {
                     setActiveCategory(category);
                   }}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                    }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {CATEGORY_CONFIG[category].label}
@@ -524,11 +537,10 @@ const PreferenceTable = ({
                     type="button"
                     layout
                     onClick={() => handleRowClick(asset)}
-                    className={`flex w-full items-start justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
-                      isSelected
+                    className={`flex w-full items-start justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${isSelected
                         ? 'border-primary/25 bg-primary/10 shadow-sm'
                         : 'border-transparent hover:border-border hover:bg-muted/50'
-                    }`}
+                      }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -546,7 +558,7 @@ const PreferenceTable = ({
                       <div className="mt-1 font-mono text-xs text-muted-foreground">{asset.ticker}</div>
                     </div>
                     {isManaged && (
-                      <button
+                      <div
                         type="button"
                         onClick={(event) => handleRemoveAsset(asset, event)}
                         disabled={mutatingKey === key}
@@ -554,7 +566,7 @@ const PreferenceTable = ({
                         aria-label={`Remove ${asset.name}`}
                       >
                         <X className="h-4 w-4" />
-                      </button>
+                      </div>
                     )}
                   </motion.button>
                 );

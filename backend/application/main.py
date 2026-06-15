@@ -2547,6 +2547,65 @@ async def get_stock_data(symbol: str, start_date: str, end_date: str):
         log_error(logger, endpoint, e)
         raise HTTPException(status_code=500, detail=str(e))
 
+def _create_demo_historical_data(ticker: str, market: str, start_date: str, end_date: str):
+    from datetime import datetime, timedelta
+    import random
+
+    start = datetime.strptime(start_date, "%Y-%m-%d")
+    end = datetime.strptime(end_date, "%Y-%m-%d")
+
+    base_prices = {
+        "AAPL": 185,
+        "MSFT": 420,
+        "GOOGL": 175,
+        "AMZN": 185,
+        "NVDA": 125,
+        "TSLA": 180,
+        "META": 500,
+        "NFLX": 650,
+        "AMD": 160,
+        "INTC": 35,
+    }
+
+    base_price = base_prices.get(ticker.upper(), 100)
+    data = []
+    current = start
+    price = float(base_price)
+
+    random.seed(f"{ticker}-{start_date}-{end_date}")
+
+    while current <= end:
+        if current.weekday() < 5:
+            change = random.uniform(-2.5, 2.5)
+            open_price = price
+            close_price = max(1, price + change)
+            high_price = max(open_price, close_price) + random.uniform(0.5, 3.0)
+            low_price = max(1, min(open_price, close_price) - random.uniform(0.5, 3.0))
+            volume = random.randint(20_000_000, 95_000_000)
+
+            data.append({
+                "timestamp": current.isoformat(),
+                "open": round(open_price, 2),
+                "high": round(high_price, 2),
+                "low": round(low_price, 2),
+                "close": round(close_price, 2),
+                "volume": volume,
+            })
+
+            price = close_price
+
+        current += timedelta(days=1)
+
+    return {
+        "success": True,
+        "ticker": ticker.upper(),
+        "market": market,
+        "data": data,
+        "count": len(data),
+        "source": "demo_fallback",
+        "warning": "Using demo fallback data because the external market data provider is unavailable or rate limited.",
+    }
+
 @app.get("/api/historical/ticker")
 async def get_unified_historical_data(
     ticker: str = Query(..., description="Ticker symbol (e.g., BTCUSD, X:BTCUSD, AAPL, C:EURUSD)"),
@@ -2588,17 +2647,32 @@ async def get_unified_historical_data(
         _register_refresh(cache_key, asset_type, _fetch)
         result = await cache_first(cache_key, asset_type, _fetch, refresh_queue=refresh_queue)
         log_response(logger, endpoint, result, success=result.get("success", False))
-        
         if not result.get("success"):
-            raise HTTPException(status_code=404, detail=result.get("error", "Failed to fetch historical data"))
-        
+            error_message = result.get("error", "Failed to fetch historical data")
+            logger.warning(f"Historical ticker fallback used for {ticker}: {error_message}")
+            
+            if market in ["stocks", "stock"]:
+                fallback_result = _create_demo_historical_data(
+                    ticker=ticker,
+                    market=market,
+                    start_date=start_date,
+                    end_date=end_date,
+                    )
+                log_response(logger, endpoint, fallback_result, success=True)
+                return fallback_result
+
+            if "429" in error_message or "Too Many Requests" in error_message:
+                raise HTTPException(
+                  status_code=429,
+                  detail="Market data provider is rate limited. Please try again later.",
+                )
+            raise HTTPException(status_code=404, detail=error_message)
         return result
-    
     except HTTPException:
         raise
     except Exception as e:
-        log_error(logger, endpoint, e)
-        raise HTTPException(status_code=500, detail=str(e))
+            log_error(logger, endpoint, e)
+            raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/mock/scenarios")
 async def get_mock_scenarios():

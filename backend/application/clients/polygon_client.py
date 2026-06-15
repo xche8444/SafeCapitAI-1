@@ -1,3 +1,7 @@
+import asyncio
+import yfinance as yf
+import ssl
+import certifi
 import os
 import asyncio
 from typing import List, Dict, Any, Optional
@@ -36,8 +40,69 @@ class PolygonClient:
         else:
             print(f"✅ Massive API client initialized with API key: {self.api_key[:8]}...")
     
+    def _get_ssl_connector(self):
+        ssl_context = ssl.create_default_context(cafile=certifi.where())
+        return aiohttp.TCPConnector(ssl=ssl_context)
+        
+    async def _fetch_yfinance_fallback(self, ticker: str, start_date: str, end_date: str):
+        def _download():
+            try:
+                data = yf.download(
+                    ticker,
+                    start=start_date,
+                    end=end_date,
+                    progress=False,
+                    auto_adjust=False,
+                )
+
+                # If the selected date range returns nothing, use recent real data
+                if data is None or data.empty:
+                    data = yf.download(
+                        ticker,
+                        period="3mo",
+                        interval="1d",
+                        progress=False,
+                        auto_adjust=False,
+                    )
+
+                if data is None or data.empty:
+                    return []
+
+                # Fix yfinance MultiIndex columns if needed
+                if hasattr(data.columns, "nlevels") and data.columns.nlevels > 1:
+                    data.columns = data.columns.get_level_values(0)
+
+                result = []
+                for index, row in data.iterrows():
+                    close = row.get("Close")
+                    open_price = row.get("Open")
+                    high = row.get("High")
+                    low = row.get("Low")
+                    volume = row.get("Volume")
+
+                    if close is None:
+                        continue
+
+                    result.append({
+                        "timestamp": index.isoformat(),
+                        "open": float(open_price) if open_price is not None else float(close),
+                        "high": float(high) if high is not None else float(close),
+                        "low": float(low) if low is not None else float(close),
+                        "close": float(close),
+                        "volume": int(volume) if volume is not None else 0,
+                        "source": "yfinance_fallback",
+                    })
+
+                return result
+
+            except Exception as e:
+                print(f"yfinance fallback failed for {ticker}: {e}")
+                return []
+
+        return await asyncio.to_thread(_download)
+
     async def get_historical_data(self, symbols: List[str], start_date: str, end_date: str, timespan: str = "day", format_for_charts: bool = True) -> Dict[str, List[Dict]]:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=self._get_ssl_connector()) as session:
             tasks = []
             for symbol in symbols:
                 task = self._fetch_single_symbol_data(session, symbol, start_date, end_date, timespan, format_for_charts)
@@ -56,7 +121,7 @@ class PolygonClient:
             return data
     
     async def get_single_stock_data(self, symbol: str, start_date: str, end_date: str) -> List[Dict]:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=self._get_ssl_connector()) as session:
             return await self._fetch_single_symbol_data(session, symbol, start_date, end_date)
     
     async def _fetch_single_symbol_data(self, session: aiohttp.ClientSession, symbol: str, start_date: str, end_date: str, timespan: str = "day", format_for_charts: bool = True) -> List[Dict]:
@@ -115,7 +180,7 @@ class PolygonClient:
         params = {"apikey": self.api_key}
         
         try:
-            async with aiohttp.ClientSession() as session:
+            async with aiohttp.ClientSession(connector=self._get_ssl_connector()) as session:
                 async with session.get(url, params=params) as response:
                     if response.status == 200:
                         data = await response.json()
@@ -139,7 +204,11 @@ class PolygonClient:
         }
         
         try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
+            async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=timeout),
+                connector=self._get_ssl_connector()
+                ) as session:
+
                 async with session.get(url, params=params) as response:
                     if response.status == 200:
                         data = await response.json()
@@ -170,7 +239,11 @@ class PolygonClient:
         delay_seconds = 1.0
         for attempt in range(1, 4):
             try:
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+                async with aiohttp.ClientSession(
+                    timeout=aiohttp.ClientTimeout(total=timeout),
+                    connector=self._get_ssl_connector()
+                    ) as session:
+
                     async with session.get(url, params=params) as response:
                         if response.status == 200:
                             data = await response.json()
@@ -213,7 +286,11 @@ class PolygonClient:
         delay_seconds = 1.0
         for attempt in range(1, 4):
             try:
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+                async with aiohttp.ClientSession(
+                    timeout=aiohttp.ClientTimeout(total=timeout),
+                    connector=self._get_ssl_connector()
+                    ) as session:
+
                     async with session.get(url, params=params) as response:
                         if response.status == 200:
                             data = await response.json()
@@ -460,9 +537,24 @@ class PolygonClient:
         params = {"apiKey": self.api_key, "adjusted": "true", "sort": "asc", "limit": 5000}
         
         try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+            async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=30),
+                connector=self._get_ssl_connector()
+                ) as session:
+
                 async with session.get(url, params=params) as response:
                     if response.status != 200:
+                        if market in ["stock", "stocks"]:
+                            fallback_data = await self._fetch_yfinance_fallback(ticker, start_date, end_date)
+                            if fallback_data:
+                                return {
+                                    "success": True,
+                                    "ticker": ticker,
+                                    "market": market,
+                                    "data": fallback_data,
+                                    "count": len(fallback_data),
+                                    "source": "yfinance_fallback",
+                                    }
                         return self._create_error_response(ticker, market, f"API error: HTTP {response.status}")
                     
                     data = await response.json()

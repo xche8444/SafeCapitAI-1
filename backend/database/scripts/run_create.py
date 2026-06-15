@@ -114,6 +114,7 @@ def run_schema(conn):
             "alter_20260331_stock_snapshots.sql",
             "alter_otp_persistence.sql",     # OTP/2FA persistence table (idempotent)
             "alter_20260605_content_articles.sql",  # SEO insights/blog articles table
+            "create_chart_pattern_tables.sql",      # Chart pattern tables (idempotent)
         ]
         for update_name in update_files:
             update_path = schema_dir / update_name
@@ -143,6 +144,7 @@ def run_schema(conn):
         "alter_20260331_stock_snapshots.sql",
         "alter_otp_persistence.sql",     # OTP/2FA persistence table (idempotent)
         "alter_20260605_content_articles.sql",  # SEO insights/blog articles table
+        "create_chart_pattern_tables.sql",      # Chart pattern tables (idempotent)
         "create_hypertables.sql",
         "archive_schema.sql",
         "create_index.sql",
