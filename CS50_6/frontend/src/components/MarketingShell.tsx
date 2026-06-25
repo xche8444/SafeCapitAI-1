@@ -50,13 +50,9 @@ const MarketingShell = ({ children }: MarketingShellProps) => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link to="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">
-              {t('Sign in')}
-            </Link>
-            <Link to="/register" className="rounded-xl bg-gradient-to-r from-[#ff7a2f] to-[#ff3d20] px-4 py-2 text-sm font-bold text-white shadow-lg shadow-orange-950/40 transition hover:brightness-110">
-              {t('Get Started')}
-            </Link>
-            
+            {/* Sign in / Get Started removed: users authenticate in SafeCapitAI-1
+                before reaching this module, so login/registration entry points
+                are hidden here. The app runs in guest mode (see services/api.ts). */}
             <div className="relative" ref={langRef}>
               <button 
                 onClick={() => setLangOpen(!langOpen)}

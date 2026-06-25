@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import MarketingShell from '../components/MarketingShell';
 import { demoAuth } from '../services/authDemo';
 import { useTranslation } from 'react-i18next';
@@ -35,18 +35,8 @@ const Landing = () => {
             >
               {t('Explore Free Dashboard')}
             </button>
-            <Link
-              to="/register"
-              className="rounded-xl border border-white/12 bg-white/[0.08] px-6 py-3 text-center text-base font-bold text-white transition hover:bg-white/[0.13]"
-            >
-              {t('Create account')}
-            </Link>
-            <Link
-              to="/login"
-              className="rounded-xl px-6 py-3 text-center text-base font-bold text-slate-200 transition hover:bg-white/[0.08] hover:text-white"
-            >
-              {t('Sign in')}
-            </Link>
+            {/* Create account / Sign in removed: users already authenticated in
+                SafeCapitAI-1 before reaching this module. Guest mode entry only. */}
           </div>
 
           <div className="mt-16 grid max-w-2xl grid-cols-3 gap-5 border-t border-white/10 pt-7 text-sm text-slate-400">
