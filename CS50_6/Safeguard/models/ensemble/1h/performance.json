@@ -1,0 +1,46 @@
+{
+  "interval": "1h",
+  "n_test_samples": 8147,
+  "holdout_f1": 0.4984,
+  "portfolio_eval": {
+    "sharpe": 6.399,
+    "win_rate": 0.7525,
+    "total_return": 1.399659,
+    "max_drawdown": -0.872423,
+    "avg_period_return": 0.000398,
+    "exposure": 0.294,
+    "turnover": 0.2712,
+    "periods": 3514,
+    "n_trades": 953,
+    "max_positions": 5,
+    "holding_bars": 5,
+    "cost_bps": 10.0
+  },
+  "sharpe": 6.399,
+  "win_rate": 0.7525,
+  "avg_return_trade": 0.000398,
+  "bh_avg_return": 0.0,
+  "n_trades": 953,
+  "n_long": 0,
+  "n_short": 0,
+  "factor_order": [
+    "ensemble",
+    "context",
+    "news"
+  ],
+  "factor_ic": {
+    "ensemble": 0.3805,
+    "context": 0.3768,
+    "news": -0.015
+  },
+  "factor_icir": {
+    "ensemble": 1.02,
+    "context": 0.996,
+    "news": -0.025
+  },
+  "factor_significant": {
+    "ensemble": true,
+    "context": true,
+    "news": false
+  }
+}

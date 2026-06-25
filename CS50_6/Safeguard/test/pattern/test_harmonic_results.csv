@@ -1,0 +1,16 @@
+﻿id,test_name,test_type,direction,result,failure_reason,confidence,ab_xa_expected,ab_xa_actual,ab_xa_deviation,ad_xa_expected,ad_xa_actual,ad_xa_deviation,xd_xa_expected,xd_xa_actual,xd_xa_deviation,xb_xa_expected,xb_xa_actual,xb_xa_deviation,oc_ox_expected,oc_ox_actual,oc_ox_deviation,xc_xa_expected,xc_xa_actual,xc_xa_deviation,cd_xc_expected,cd_xc_actual,cd_xc_deviation,param_ratio_tol,param_ab_xa_tol,param_ad_xa_tol,param_ad_xa_target,param_ab_xa_hi,param_xd_xa_tol,param_cd_xc_tol,param_oc_ox_tol
+1,Gartley Bullish,Recall Test,bullish,PASS,,0.7319,0.618,0.618,0.0,0.7860465599999997,0.786047,0.0,,,,,,,,,,,,,,,,0.012,0.06,0.06,0.786,,,,
+2,Gartley Bearish,Recall Test,bearish,PASS,,0.7319,0.6179999999999998,0.618,0.0,0.7860465599999997,0.786047,0.0,,,,,,,,,,,,,,,,0.012,0.06,0.06,0.786,,,,
+3,Bat Bullish,Recall Test,bullish,PASS,,0.8469,0.45,0.45,0.0,0.8861319,0.886132,0.0,,,,,,,,,,,,,,,,0.012,,0.06,0.886,0.5,,,
+4,Bat Bearish,Recall Test,bearish,PASS,,0.8469,0.45,0.45,0.0,0.8861319,0.886132,0.0,,,,,,,,,,,,,,,,0.012,,0.06,0.886,0.5,,,
+5,Butterfly Bullish,Recall Test,bullish,PASS,,0.7071,0.786,0.786,0.0,,,,1.2432440000000002,1.243244,0.0,,,,,,,,,,,,,0.012,0.09,,,,,,
+6,Butterfly Bearish,Recall Test,bearish,PASS,,0.7071,0.786,0.786,0.0,,,,1.2432440000000007,1.243244,0.0,,,,,,,,,,,,,0.012,0.09,,,,,,
+7,Crab Bullish,Recall Test,bullish,PASS,,0.7348,0.5,0.5,0.0,,,,1.653400000000001,1.6534,0.0,,,,,,,,,,,,,0.012,,,,0.618,0.11,,
+8,Crab Bearish,Recall Test,bearish,PASS,,0.7348,0.5,0.5,0.0,,,,1.653400000000001,1.6534,0.0,,,,,,,,,,,,,0.012,,,,0.618,0.11,,
+9,Cypher Bullish,Recall Test,bullish,PASS,,0.986,0.5,0.5,0.0,,,,,,,,,,,,,1.35,1.35,0.0,0.7859999999999999,0.786,0.0,0.012,,,,0.618,,0.06,
+10,Cypher Bearish,Recall Test,bearish,PASS,,0.986,0.5,0.5,0.0,,,,,,,,,,,,,1.35,1.35,0.0,0.7859999999999999,0.786,0.0,0.012,,,,0.618,,0.06,
+11,Shark Bullish,Recall Test,bullish,PASS,,0.8816,,,,,,,,,,1.3,1.3,0.0,0.8860000000000001,0.886,0.0,,,,,,,0.012,,,,,,,0.07
+12,Shark Bearish,Recall Test,bearish,PASS,,0.8816,,,,,,,,,,1.3,1.3,0.0,0.8860000000000001,0.886,0.0,,,,,,,0.012,,,,,,,0.07
+13,FP Gartley - AB out of range,False Positive Test,bullish,PASS,Correct: not detected (as expected),,,,,,,,,,,,,,,,,,,,,,,0.012,0.06,0.06,0.786,,,,
+14,FP Bat - AD does not satisfy 0.886,False Positive Test,bullish,PASS,Correct: not detected (as expected),,,,,,,,,,,,,,,,,,,,,,,0.012,,0.06,0.886,0.5,,,
+15,FP Butterfly - D does not break X,False Positive Test,bullish,PASS,Correct: not detected (as expected),,,,,,,,,,,,,,,,,,,,,,,0.012,0.09,,,,,,

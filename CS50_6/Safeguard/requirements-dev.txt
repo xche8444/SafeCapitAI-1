@@ -1,0 +1,4 @@
+# Dev / test-only dependencies (not needed to run the app).
+#   pip install -r requirements.txt -r requirements-dev.txt
+# Run the system tests with the backend running:  python -m pytest test/system/
+pytest
