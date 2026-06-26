@@ -1,0 +1,64 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Repository-wide text/encoding rules.
+#
+# Why this file exists
+#   In May 2026 several source files were accidentally round-tripped through a
+#   GBK editor on Windows, which corrupted em dashes, arrows, and box-drawing
+#   characters (e.g. "—" became "鈥?"). These rules pin encoding/line-ending
+#   behaviour so the same regression cannot land again silently.
+#
+# Notes
+#   * Git's `text=auto` plus `working-tree-encoding=UTF-8` means everyone
+#     commits UTF-8, while Windows checkouts can still use CRLF locally.
+#   * `eol=lf` is forced for shell scripts and YAML/Dockerfiles so they stay
+#     runnable inside Linux containers.
+#   * Binary artefacts (.parquet, .pkl, .png, ...) are marked `binary` so Git
+#     never tries to "normalise" them.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Default: detect text vs. binary, store as UTF-8, normalise EOL on commit.
+*                       text=auto working-tree-encoding=UTF-8
+
+# Source code — always UTF-8.
+*.py                    text working-tree-encoding=UTF-8
+*.ts                    text working-tree-encoding=UTF-8
+*.tsx                   text working-tree-encoding=UTF-8
+*.js                    text working-tree-encoding=UTF-8
+*.jsx                   text working-tree-encoding=UTF-8
+*.json                  text working-tree-encoding=UTF-8
+*.md                    text working-tree-encoding=UTF-8
+*.css                   text working-tree-encoding=UTF-8
+*.html                  text working-tree-encoding=UTF-8
+*.toml                  text working-tree-encoding=UTF-8
+*.cfg                   text working-tree-encoding=UTF-8
+*.ini                   text working-tree-encoding=UTF-8
+
+# Files that MUST stay LF (run in Linux containers).
+*.sh                    text eol=lf working-tree-encoding=UTF-8
+*.yml                   text eol=lf working-tree-encoding=UTF-8
+*.yaml                  text eol=lf working-tree-encoding=UTF-8
+Dockerfile              text eol=lf working-tree-encoding=UTF-8
+*.dockerfile            text eol=lf working-tree-encoding=UTF-8
+
+# Binary model & data artefacts — never normalise.
+*.pkl                   binary
+*.parquet               binary
+*.npy                   binary
+*.npz                   binary
+*.pt                    binary
+*.pth                   binary
+*.onnx                  binary
+*.bin                   binary
+*.zip                   binary
+*.gz                    binary
+*.tar                   binary
+
+# Common image/media binaries.
+*.png                   binary
+*.jpg                   binary
+*.jpeg                  binary
+*.gif                   binary
+*.ico                   binary
+*.pdf                   binary
+*.woff                  binary
+*.woff2                 binary

@@ -11,6 +11,7 @@ import {
   FaUserCircle,
   FaCreditCard,
   FaChartLine,
+  FaChartBar,
   FaUserShield,
   FaBook,
   FaChevronDown,
@@ -44,6 +45,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from './ui/sheet';
+
+// External URL of the CS50_6 "Chart Pattern" technical-analysis module.
+// Defaults to the CS50_6 frontend dev server (port 3100); override with
+// VITE_CHART_PATTERN_URL in the environment if it is hosted elsewhere.
+const CHART_PATTERN_URL =
+  import.meta.env.VITE_CHART_PATTERN_URL || 'http://localhost:3100';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -254,6 +261,21 @@ const Navbar = () => {
     </motion.button>
   );
 
+  // Opens the CS50_6 technical-analysis module in a new tab (separate app).
+  const ChartPatternButton = () => (
+    <motion.a
+      href={CHART_PATTERN_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.98 }}
+      className={navButtonClass(false, 'primary')}
+    >
+      <FaChartBar className="text-[13px]" />
+      Chart Pattern
+    </motion.a>
+  );
+
   const MenuRouteItem = ({ item, onSelect = routeTo }) => {
     const Icon = item.icon;
     return (
@@ -341,6 +363,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
                     Dashboard
                   </NavButton>
+                  <ChartPatternButton />
                   {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                   <NavButton active={navActiveState.messages} icon={FaEnvelopeOpenText} path="/message-intel" tone="primary">
                     Message Intelligence
@@ -366,6 +389,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
                     Dashboard
                   </NavButton>
+                  <ChartPatternButton />
                   {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                   <NavButton active={navActiveState.messages} icon={FaEnvelopeOpenText} path="/message-intel" tone="primary">
                     Message Intelligence
@@ -582,6 +606,16 @@ const Navbar = () => {
                       className={mobileButtonClass(navActiveState.dashboard)}
                     >
                       <FaTachometerAlt /> Dashboard
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        window.open(CHART_PATTERN_URL, '_blank', 'noopener,noreferrer');
+                        setIsOpen(false);
+                      }}
+                      className={mobileButtonClass(false)}
+                    >
+                      <FaChartBar /> Chart Pattern
                     </Button>
                     {/* Message Intelligence temporarily hidden from the UI (route/code kept)
                     <Button

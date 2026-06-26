@@ -1,0 +1,31 @@
+# EditorConfig (https://editorconfig.org)
+#
+# Tells every modern editor (VS Code, PyCharm, IntelliJ, Sublime, vim,
+# nvim, Notepad++ with plugin, ...) to open and SAVE files in UTF-8 without a
+# BOM. This is the second line of defence against the May-2026 GBK round-trip
+# regression — the first line being .gitattributes.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{ts,tsx,js,jsx,json,css,html,yml,yaml,md}]
+indent_size = 2
+
+[Makefile]
+indent_style = tab
+
+# Binary data: don't enforce text rules.
+[*.{pkl,parquet,npy,npz,pt,pth,onnx,bin,zip,gz,tar,png,jpg,jpeg,gif,ico,pdf,woff,woff2}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
