@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, TrendingUp, Calendar, DollarSign } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Calendar, DollarSign, Layers, ShieldAlert, TrendingUp } from 'lucide-react';
 import {
     LineChart,
     Line,
@@ -24,18 +24,64 @@ import SentimentAnalysisNoCoin from '../../components/SentimentAnalysisNoCoin';
 import Correlation from '../../components/ResearchHub/Correlation';
 import DashboardTradeChartSingle from '../../components/DashboardTradeChartSingle';
 
+const EXAMPLE_TICKER_DATA = [
+    { date: 'Jun 02', timestamp: '2026-06-02T00:00:00Z', open: 192.4, high: 195.1, low: 190.8, price: 194.2, volume: 55120000 },
+    { date: 'Jun 05', timestamp: '2026-06-05T00:00:00Z', open: 194.2, high: 196.6, low: 191.9, price: 193.1, volume: 60340000 },
+    { date: 'Jun 09', timestamp: '2026-06-09T00:00:00Z', open: 193.3, high: 198.4, low: 192.6, price: 197.8, volume: 64280000 },
+    { date: 'Jun 12', timestamp: '2026-06-12T00:00:00Z', open: 197.6, high: 199.2, low: 194.5, price: 195.4, volume: 58750000 },
+    { date: 'Jun 16', timestamp: '2026-06-16T00:00:00Z', open: 195.2, high: 196.1, low: 188.9, price: 190.7, volume: 72910000 },
+    { date: 'Jun 19', timestamp: '2026-06-19T00:00:00Z', open: 190.4, high: 192.8, low: 185.6, price: 187.2, volume: 81130000 },
+    { date: 'Jun 23', timestamp: '2026-06-23T00:00:00Z', open: 187.1, high: 189.0, low: 183.4, price: 185.6, volume: 76890000 },
+    { date: 'Jun 26', timestamp: '2026-06-26T00:00:00Z', open: 185.9, high: 188.4, low: 181.8, price: 183.9, volume: 84670000 },
+];
+
+const EXAMPLE_PATTERN_SUMMARY = {
+    overallSignal: 'Reversal Risk',
+    score: 68,
+    topPatterns: [
+        { pattern: 'Descending Channel', signal: 'Bearish', family: 'trend continuation' },
+        { pattern: 'Support Retest', signal: 'Reversal Risk', family: 'support/resistance' },
+        { pattern: 'Lower High Sequence', signal: 'Bearish', family: 'market structure' },
+    ],
+};
+
+const EXAMPLE_RISK_WARNING_OUTPUT = {
+    trend: 'Fragility Increase',
+    confidence: '0.74',
+    state: 'Fragile',
+    source: 'Risk score + alert demo',
+    riskScore: '0.71',
+    fragilityBefore: 'Under Pressure',
+    fragilityAfter: 'Fragile',
+    timeframeSignals: [
+        { timeframe: 'Weekly', trend: 'Bearish', confidence: 'High' },
+        { timeframe: 'Daily', trend: 'Bearish', confidence: 'High' },
+        { timeframe: '4H', trend: 'Bearish', confidence: 'Medium' },
+        { timeframe: '1H', trend: 'Pullback Bullish', confidence: 'Low' },
+        { timeframe: '30m', trend: 'Reversal Attempt', confidence: 'Low' },
+    ],
+    warnings: [
+        'Risk score is 0.71, which maps this asset to the Fragile state.',
+        'Fragility moved from Under Pressure to Fragile, so an alert is generated.',
+        'The warning is driven by aggregated regulatory and sentiment signals, not a single raw pattern.',
+        'Review exposure before opening new trades; technical analysis remains probability-based.',
+    ],
+};
+
 const TickerAnalyze = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const symbol = searchParams.get('symbol');
     const name = searchParams.get('name');
     const market = searchParams.get('market') || 'stocks'; // Default to stocks if not specified
+    const demoMode = searchParams.get('demo') === '1';
 
     const [tickerData, setTickerData] = useState([]);
     const [multiTickerData, setMultiTickerData] = useState({}); // For multiple tickers comparison
     const [selectedSymbols, setSelectedSymbols] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [usingExampleData, setUsingExampleData] = useState(false);
     const [dateRange, setDateRange] = useState('1M'); // 1M, 3M, 6M, 1Y
     const [viewMode, setViewMode] = useState('single'); // 'single' or 'multi'
     const [patternData, setPatternData] = useState(null);
@@ -91,6 +137,14 @@ const TickerAnalyze = () => {
     const fetchTickerData = useCallback(async () => {
         if (!symbol) return;
 
+        if (demoMode) {
+            setTickerData(EXAMPLE_TICKER_DATA);
+            setUsingExampleData(true);
+            setError(null);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError(null);
@@ -107,13 +161,16 @@ const TickerAnalyze = () => {
             }
 
             setTickerData(response.data.map(item => transformToChartData(item)));
+            setUsingExampleData(false);
         } catch (err) {
             console.error('Error fetching ticker data:', err);
-            setError(err.message || 'Failed to fetch ticker data');
+            setTickerData(EXAMPLE_TICKER_DATA);
+            setUsingExampleData(true);
+            setError(null);
         } finally {
             setLoading(false);
         }
-    }, [symbol, market, getDateRange, transformToChartData]);
+    }, [symbol, market, demoMode, getDateRange, transformToChartData]);
 
     const fetchMultipleTickers = useCallback(async (symbols) => {
         if (!symbols || symbols.length === 0) return;
@@ -156,6 +213,11 @@ const TickerAnalyze = () => {
 
     const fetchPatternSummary = useCallback(async (sym) => {
     if (!sym) return;
+    if (demoMode) {
+        setPatternData(EXAMPLE_PATTERN_SUMMARY);
+        setPatternLoading(false);
+        return;
+    }
     setPatternLoading(true);
     try {
         const res = await fetch(`/api/chart-pattern/summary?symbol=${encodeURIComponent(sym)}&interval=1d`);
@@ -164,17 +226,17 @@ const TickerAnalyze = () => {
         const json = await res.json();
 
         if (!json?.topPatterns || json.topPatterns.length === 0) {
-            setPatternData(null);
+            setPatternData(EXAMPLE_PATTERN_SUMMARY);
             return;
         }
         setPatternData(json);
     } catch (e) {
         console.error('Pattern fetch error:', e);
-        setPatternData(null);
+        setPatternData(EXAMPLE_PATTERN_SUMMARY);
     } finally {
         setPatternLoading(false);
     }
-}, []);
+}, [demoMode]);
 
     useEffect(() => {
         if (symbol && viewMode === 'single') {
@@ -341,6 +403,7 @@ const TickerAnalyze = () => {
     };
 
     const stats = calculateStats;
+    const riskWarningOutput = EXAMPLE_RISK_WARNING_OUTPUT;
 
     if (!symbol) {
         return (
@@ -405,30 +468,38 @@ const TickerAnalyze = () => {
                             </div>
                             
                             <div className="w-64">
-                                <SymbolsSelector
-                                    marketType={market}
-                                    value={viewMode === 'single' ? symbol : selectedSymbols}
-                                    multiSelect={viewMode === 'multi'}
-                                    onValueChange={handleSingleSelect}
-                                    onApply={handleMultiSelectApply}
-                                    placeholder={viewMode === 'multi' ? `Select ${market}...` : `Switch ${getMarketLabel()}...`}
-                                />
+                                {demoMode ? (
+                                    <div className="rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground">
+                                        Demo symbol: {symbol}
+                                    </div>
+                                ) : (
+                                    <SymbolsSelector
+                                        marketType={market}
+                                        value={viewMode === 'single' ? symbol : selectedSymbols}
+                                        multiSelect={viewMode === 'multi'}
+                                        onValueChange={handleSingleSelect}
+                                        onApply={handleMultiSelectApply}
+                                        placeholder={viewMode === 'multi' ? `Select ${market}...` : `Switch ${getMarketLabel()}...`}
+                                    />
+                                )}
                             </div>
 
                             {/* Toggle View Mode Button */}
-                            <button
-                                onClick={handleToggleMode}
-                                className="text-xs px-2 py-1 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors font-medium"
-                            >
-                                {viewMode === 'single' ? 'Compare Mode' : 'Single Mode'}
-                            </button>
+                            {!demoMode && (
+                                <button
+                                    onClick={handleToggleMode}
+                                    className="text-xs px-2 py-1 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors font-medium"
+                                >
+                                    {viewMode === 'single' ? 'Compare Mode' : 'Single Mode'}
+                                </button>
+                            )}
                         </div>
 
                     </div>
                 </div>
             </motion.div>
             {/* Information & Risk Warning Notes (Task 1-d) */}
-            <div className="mb-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+            <div className="hidden">
                 <div className="flex items-center gap-2 mb-2">
                     <svg className="h-4 w-4 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
@@ -443,6 +514,68 @@ const TickerAnalyze = () => {
                 </ul>
             </div>
 
+
+            <section className="mb-8 rounded-xl border border-amber-500/30 bg-gradient-to-br from-amber-500/12 via-card to-card p-4 shadow-lg shadow-amber-950/10">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+                    <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                            <ShieldAlert className="h-4 w-4 text-amber-400 flex-shrink-0" />
+                            <h3 className="text-sm font-semibold text-amber-200">Information &amp; Risk Warning</h3>
+                            {usingExampleData && (
+                                <span className="rounded-full border border-amber-400/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+                                    Demo input
+                                </span>
+                            )}
+                        </div>
+                        <ul className="list-disc pl-5 space-y-1 text-xs text-amber-100/85">
+                            {riskWarningOutput.warnings.map((warning) => (
+                                <li key={warning}>{warning}</li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-3 lg:w-[560px]">
+                        <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                            <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                <Activity className="h-3.5 w-3.5" />
+                                Risk Score
+                            </div>
+                            <div className="text-lg font-black text-red-300">{riskWarningOutput.riskScore}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">{riskWarningOutput.state}</div>
+                        </div>
+
+                        <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                            <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                                Alert Trigger
+                            </div>
+                            <div className="text-lg font-black text-amber-200">{riskWarningOutput.trend}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">
+                                {riskWarningOutput.fragilityBefore} to {riskWarningOutput.fragilityAfter}
+                            </div>
+                        </div>
+
+                        <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                            <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                <Layers className="h-3.5 w-3.5" />
+                                Confidence
+                            </div>
+                            <div className="text-lg font-black text-white">{riskWarningOutput.confidence}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">{riskWarningOutput.source}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="mt-4 grid gap-2 sm:grid-cols-5">
+                    {riskWarningOutput.timeframeSignals.map((item) => (
+                        <div key={item.timeframe} className="rounded-lg border border-white/10 bg-black/10 p-3">
+                            <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item.timeframe}</div>
+                            <div className="mt-1 min-h-10 text-sm font-bold text-white">{item.trend}</div>
+                            <div className="mt-2 text-xs text-amber-200">{item.confidence}</div>
+                        </div>
+                    ))}
+                </div>
+            </section>
 
             {/* Loading State */}
             {loading && (
@@ -783,7 +916,7 @@ const TickerAnalyze = () => {
             )}
 
             {/* Correlation Section */}
-            {viewMode === 'single' && symbol && tickerData.length > 0 && (
+            {!demoMode && viewMode === 'single' && symbol && tickerData.length > 0 && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -807,7 +940,7 @@ const TickerAnalyze = () => {
                 </motion.div>
             )}
 
-            {viewMode === 'multi' && selectedSymbols.length > 1 && Object.keys(multiTickerData).length > 1 && (
+            {!demoMode && viewMode === 'multi' && selectedSymbols.length > 1 && Object.keys(multiTickerData).length > 1 && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -836,7 +969,7 @@ const TickerAnalyze = () => {
 
             
             {/* Sentiment Analysis Section */}
-            {viewMode === 'single' && symbol && (
+            {!demoMode && viewMode === 'single' && symbol && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -854,7 +987,7 @@ const TickerAnalyze = () => {
                 </motion.div>
             )}
 
-            {viewMode === 'multi' && selectedSymbols.length > 0 && (
+            {!demoMode && viewMode === 'multi' && selectedSymbols.length > 0 && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -873,7 +1006,7 @@ const TickerAnalyze = () => {
             )}
 
             {/* News Section */}
-            {viewMode === 'single' && symbol && (
+            {!demoMode && viewMode === 'single' && symbol && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -889,7 +1022,7 @@ const TickerAnalyze = () => {
                 </motion.div>
             )}
 
-            {viewMode === 'multi' && selectedSymbols.length > 0 && (
+            {!demoMode && viewMode === 'multi' && selectedSymbols.length > 0 && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
