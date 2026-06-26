@@ -1,6 +1,7 @@
 """Routes for pattern detection and CRUD."""
 import re
 
+
 from flask import Blueprint, jsonify, request
 
 from billing.auth import resolve_current_user
@@ -14,12 +15,15 @@ from billing.service import (
 from service import (
     get_all_patterns, delete_pattern, update_pattern,
     get_recent_boosted_patterns, get_cached_detection_result, get_patterns_summary,
+    get_detection_interval_status,
 )
-from detection_tasks import enqueue_detection_job, get_job_status, QueueUnavailableError
-
+from detection_tasks import (
+    enqueue_detection_job, get_job_status, QueueUnavailableError,
+    find_active_detection_job,
+)
 patterns_bp = Blueprint("patterns", __name__)
 _SYMBOL_PATTERN = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
-_VALID_INTERVALS = {"1h", "1d", "1wk"}
+_VALID_INTERVALS = {"30m", "1h", "4h", "1d", "1wk"}
 
 
 def _normalize_symbol(raw_symbol):
@@ -151,6 +155,50 @@ def get_cached_detection():
 
     return jsonify(result)
 
+_REQUIRED_TREND_INTERVALS = ("30m", "1h", "4h", "1d", "1wk")
+
+
+@patterns_bp.route("/detection/multitimeframe/ensure", methods=["POST"])
+def ensure_multitimeframe_detection():
+    body = request.get_json(silent=True) or {}
+    requested_symbol = body.get("symbol") or request.args.get("symbol")
+    symbol, symbol_error = _normalize_symbol(requested_symbol or "")
+    if symbol_error:
+        return jsonify({"error": symbol_error}), 400
+
+    user = resolve_current_user(request)
+    try:
+        ensure_active_pro(user.id)
+    except BillingError as e:
+        return jsonify({"error": str(e), "code": e.code}), e.status_code
+
+    interval_status = get_detection_interval_status(symbol, list(_REQUIRED_TREND_INTERVALS))
+    jobs = {}
+
+    for interval in _REQUIRED_TREND_INTERVALS:
+        if interval_status.get(interval):
+            continue
+
+        active_job_id = find_active_detection_job(symbol, interval)
+        if active_job_id:
+            jobs[interval] = active_job_id
+            continue
+
+        jobs[interval] = enqueue_detection_job(
+            symbol,
+            billing_reservation=None,
+            interval=interval,
+        )
+
+    cached = get_cached_detection_result(symbol)
+
+    return jsonify({
+        "symbol": symbol,
+        "status": "ready" if not jobs else "refreshing",
+        "interval_status": interval_status,
+        "jobs": jobs,
+        "cached": cached,
+    })
 
 @patterns_bp.route("/run-detection", methods=["POST"])
 def run_detection():

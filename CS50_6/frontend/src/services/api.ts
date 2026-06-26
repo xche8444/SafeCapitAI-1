@@ -31,19 +31,34 @@ export interface DetectionResult {
   interpretation: string;
   cached?: boolean;
   last_updated?: string | null;
+  microTerm?: {
+    trend: string;
+    value: number;
+    confidence?: number | string | null;
+    patterns: string[];
+  } | null;
   shortTerm?: {
     trend: string;
     value: number;
+    confidence?: number | string | null;
     patterns: string[];
+  } | null;
+  fourHourTerm?: {
+  trend: string;
+  value: number;
+  confidence?: number | string | null;
+  patterns: string[];
   } | null;
   midTerm?: {
     trend: string;
     value: number;
+    confidence?: number | string | null;
     patterns: string[];
   } | null;
   longTerm?: {
     trend: string;
     value: number;
+    confidence?: number | string | null;
     patterns: string[];
   } | null;
   billing?: {
@@ -110,7 +125,7 @@ const MAX_POLLS = 120;
 export const runDetection = async (
   symbol: string,
   lang = 'en',
-  options?: { forceLive?: boolean; interval?: '1h' | '1d' | '1wk' },
+  options?: { forceLive?: boolean; interval?: '30m' | '1h' | '1d' | '1wk' },
 ): Promise<DetectionResult> => {
   const requestKey = `technical:${symbol}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
   const { data: job } = await api.post('/run-detection', {
@@ -365,36 +380,36 @@ export const fetchCommentary = async (
 
 export type DeepReportStreamEvent =
   | {
-      type: 'status';
-      stage?: string;
-      message: string;
-      credits_charged?: number;
-      evidence?: Record<string, unknown>;
-    }
+    type: 'status';
+    stage?: string;
+    message: string;
+    credits_charged?: number;
+    evidence?: Record<string, unknown>;
+  }
   | {
-      type: 'message';
-      role: 'bull' | 'bear' | 'manager';
-      title: string;
-      content: string;
-    }
+    type: 'message';
+    role: 'bull' | 'bear' | 'manager';
+    title: string;
+    content: string;
+  }
   | {
-      type: 'final';
-      role: 'manager';
-      title: string;
-      content: string;
-      result: CommentaryResult;
-    }
+    type: 'final';
+    role: 'manager';
+    title: string;
+    content: string;
+    result: CommentaryResult;
+  }
   | {
-      type: 'done';
-      message: string;
-    }
+    type: 'done';
+    message: string;
+  }
   | {
-      type: 'error';
-      error?: 'insufficient_credits' | 'subscription_required' | 'generation_failed' | 'internal_error' | string;
-      required?: number;
-      balance?: number;
-      message: string;
-    };
+    type: 'error';
+    error?: 'insufficient_credits' | 'subscription_required' | 'generation_failed' | 'internal_error' | string;
+    required?: number;
+    balance?: number;
+    message: string;
+  };
 
 const parseSsePayloads = (buffer: string): { payloads: DeepReportStreamEvent[]; rest: string } => {
   const parts = buffer.split(/\n\n/);
@@ -622,43 +637,43 @@ export const fetchFinancialEventsCalendar = async (
 // ── Ensemble model performance ────────────────────────────────────────────────
 
 export interface FactorIC {
-  context:      number | null;
-  ensemble:     number | null;
+  context: number | null;
+  ensemble: number | null;
   fundamentals: number | null;
-  sentiment:    number | null;
-  news:         number | null;
-  social:       number | null;
+  sentiment: number | null;
+  news: number | null;
+  social: number | null;
 }
 
 export interface ModelPerformance {
-  interval:           string;
-  n_test_samples:     number;
-  holdout_f1:         number;
-  sharpe:             number | null;
-  win_rate:           number | null;
-  avg_return_trade:   number | null;
-  bh_avg_return:      number;
-  n_trades:           number;
-  n_long:             number;
-  n_short:            number;
+  interval: string;
+  n_test_samples: number;
+  holdout_f1: number;
+  sharpe: number | null;
+  win_rate: number | null;
+  avg_return_trade: number | null;
+  bh_avg_return: number;
+  n_trades: number;
+  n_long: number;
+  n_short: number;
   portfolio_eval?: {
-    sharpe:            number | null;
-    win_rate:          number | null;
-    total_return:      number | null;
-    max_drawdown:      number | null;
+    sharpe: number | null;
+    win_rate: number | null;
+    total_return: number | null;
+    max_drawdown: number | null;
     avg_period_return: number | null;
-    exposure:          number | null;
-    turnover:          number | null;
-    periods:           number;
-    n_trades:          number;
-    max_positions:     number;
-    holding_bars:      number;
-    cost_bps:          number;
+    exposure: number | null;
+    turnover: number | null;
+    periods: number;
+    n_trades: number;
+    max_positions: number;
+    holding_bars: number;
+    cost_bps: number;
   };
-  factor_ic:          FactorIC;
-  factor_icir:        FactorIC;
+  factor_ic: FactorIC;
+  factor_icir: FactorIC;
   factor_significant: Record<string, boolean>;
-  factor_order?:       string[];
+  factor_order?: string[];
 }
 
 export const fetchModelPerformance = async (
@@ -670,6 +685,27 @@ export const fetchModelPerformance = async (
   } catch {
     return null;
   }
+};
+
+export const ensureMultiTimeframeDetection = async (
+  symbol: string,
+): Promise<{
+  symbol: string;
+  status: 'ready' | 'refreshing';
+  interval_status: Record<string, boolean>;
+  jobs: Record<string, string>;
+  cached: DetectionResult | null;
+}> => {
+  const { data } = await api.post('/detection/multitimeframe/ensure', { symbol });
+  return data;
+};
+
+export const getDetectionJobStatus = async (
+  jobId: string,
+  lang = 'en',
+): Promise<any> => {
+  const { data } = await api.get(`/run-detection/status/${jobId}`, { params: { lang } });
+  return data;
 };
 
 export default api;

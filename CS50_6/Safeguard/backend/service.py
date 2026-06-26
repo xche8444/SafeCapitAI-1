@@ -13,7 +13,9 @@ from db.writer import insert_detected_pattern, insert_detected_patterns
 from pipeline.config import FAMILY_WEIGHTS, normalize_score_to_1_100
 
 _INTERVAL_WINDOWS = {
+    "30m": 200,
     "1h": 200,
+    "4h": 200,
     "1d": 200,
     "1wk": 200,
 }
@@ -252,6 +254,33 @@ def get_all_patterns(ticker=None, limit: int = 200, time_interval: str | None = 
         for r in rows
     ]
 
+def get_detection_interval_status(ticker: str, intervals: list[str] | None = None) -> dict:
+    ticker = _normalize_ticker(ticker)
+    intervals = intervals or list(_INTERVAL_WINDOWS.keys())
+
+    if not ticker:
+        return {interval: False for interval in intervals}
+
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT time_interval, COUNT(*)::int
+            FROM detected_patterns
+            WHERE ticker = %s
+              AND time_interval = ANY(%s)
+            GROUP BY time_interval
+            """,
+            (ticker, intervals),
+        )
+        rows = cur.fetchall()
+    finally:
+        cur.close()
+        conn.close()
+
+    counts = {row[0]: row[1] for row in rows}
+    return {interval: counts.get(interval, 0) > 0 for interval in intervals}
 
 # CACHED DETECTION RESULT
 def get_cached_detection_result(ticker: str) -> dict | None:
@@ -296,12 +325,18 @@ def get_cached_detection_result(ticker: str) -> dict | None:
     conn.close()
 
     rows_1h = interval_rows.get("1h", [])
-    if not rows_1h:
-        return None
-
-    final, score, details, patterns = _aggregate_rows(rows_1h)
+    rows_4h = interval_rows.get("4h", [])
+    
+    micro_final, micro_score, _, micro_patterns = _aggregate_rows(interval_rows.get("30m", []))
+    short_final, short_score, _, short_patterns = _aggregate_rows(rows_1h)
+    four_hour_final, four_hour_score, _, four_hour_patterns = _aggregate_rows(rows_4h)
     mid_final, mid_score, _, mid_patterns = _aggregate_rows(interval_rows.get("1d", []))
+    
     long_final, long_score, _, long_patterns = _aggregate_rows(interval_rows.get("1wk", []))
+    patterns = short_patterns
+    details = []
+    final = short_final
+    score = short_score
 
     # context_last5 provides a more precise overall direction (preferred)
     interpretation = f"{ticker}: Overall {final} trend based on recent pattern analysis."
@@ -355,6 +390,18 @@ def get_cached_detection_result(ticker: str) -> dict | None:
         "interpretation": interpretation,
         "cached":         True,
         "last_updated":   last_updated,
+        "microTerm": ({
+            "trend": micro_final,
+            "value": micro_score,
+            "confidence": None,
+            "patterns": [p["pattern"] for p in micro_patterns[:10]],
+            } if micro_patterns else None),
+        "fourHourTerm": {
+            "trend": four_hour_final,
+            "value": four_hour_score,
+            "confidence": None,
+            "patterns": four_hour_patterns,
+            },
         "shortTerm": {
             "trend": short_trend,
             "value": score,

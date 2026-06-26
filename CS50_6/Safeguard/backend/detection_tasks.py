@@ -226,6 +226,41 @@ def _find_job_id_by_request_key(request_key: str | None) -> str | None:
         cur.close()
         conn.close()
 
+def find_active_detection_job(symbol: str, interval: str) -> str | None:
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            SELECT job_id, status, started_at
+            FROM public.analysis_jobs
+            WHERE symbol = %s
+              AND "interval" = %s
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (symbol, interval),
+        )
+
+        row = cur.fetchone()
+
+        if not row:
+            return None
+
+        job_id, status, started_at = row
+
+        if status == "running":
+            return job_id
+
+        if status == "pending" and started_at is not None:
+            return job_id
+
+        return None
+
+    finally:
+        cur.close()
+        conn.close()
 
 def _enqueue_with_rq(
     job_id: str,
@@ -385,7 +420,13 @@ def _run_detection_job(
     )
 
     try:
-        period = {"1h": "60d", "1d": "2y", "1wk": "10y"}.get(interval, "60d")
+        period = {
+            "30m": "60d",
+            "1h": "60d",
+            "4h": "730d",
+         "1d": "2y",
+            "1wk": "10y",
+        }.get(interval, "60d")
         df = fetch_ohlcv(symbol, period=period, interval=interval, run_id=run_id)
         if df.empty:
             if job_id in _jobs:

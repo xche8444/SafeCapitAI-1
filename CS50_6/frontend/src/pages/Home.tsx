@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import KLineChart from '../components/KLineChart';
 import ResultsPanel from '../components/ResultsPanel';
+import MultiTimeframeTrendPanel from '../components/MultiTimeframeTrendPanel';
 import { ModelPerformanceCard } from '../components/ModelPerformanceCard';
 import NewsPanel from '../components/NewsPanel';
 import SocialPanel from '../components/SocialPanel';
@@ -23,6 +24,7 @@ import {
   refreshNewsLive, refreshSocialLive,
   fetchAgentScore,
   type SavedPattern, type CommentaryResult, type DeepReportStreamEvent,
+  ensureMultiTimeframeDetection, getDetectionJobStatus,
 } from '../services/api';
 import { demoAuth } from '../services/authDemo';
 import { useTranslation } from 'react-i18next';
@@ -168,11 +170,11 @@ export default function Home() {
       }
       return;
     }
-    
+
     // Clear old state before fetching new data
     setNews([]);
     setNewsScore(0.5);
-    
+
     fetchNews(selectedSymbol, lang)
       .then(data => {
         newsCacheRef.current.set(cacheKey, data);
@@ -243,43 +245,85 @@ export default function Home() {
       return () => { cancelled = true; };
     }
 
-    // 客户端缓存：同一个 (symbol, interval, lang) 已经拉过就直接复用，
-    // 切换语言/反复切图表时不再走后端。
-    const cacheKey = `${selectedSymbol}_${detectionInterval}_${lang}`;
+    // Multi-timeframe result is symbol + language based.
+    // It already contains 30m, 1H, 1D, and 1W, so it should not depend on chart interval.
+    const detectionSymbol = normalizeSymbolForDetection(selectedSymbol);
+    const cacheKey = `${detectionSymbol}_multitimeframe_${lang}`;
     const memo = detectionCacheRef.current.get(cacheKey);
     if (memo) {
       setDetectionData(memo);
       setDetectionLoading(false);
       setIsCommentaryStale(false);
-      return () => { cancelled = true; };
     }
 
-    setDetectionLoading(true);
-    setDetectionData(null);
+    setDetectionLoading(!memo);
+    if (!memo) {
+      setDetectionData(null);
+    }
     setIsCommentaryStale(false);
-    // Bug D: viewing only READS the cached result (free, 0 credits) for every
-    // interval. We no longer auto-run a full detection on cache miss — doing
-    // that on every ticker/interval switch is what caused the 5-6 min stalls.
-    // The scheduler keeps the cache fresh; the Refresh button (handleRefresh)
-    // triggers a live run on demand. getCachedDetection returns null on 404
-    // (never-scanned ticker), in which case we just show the empty state.
-    getCachedDetection(selectedSymbol, lang)
-      .then(cached => {
+    // Ensure all timeframes needed by the trend panel are available.
+    // Existing cached data is shown immediately; missing intervals are filled in the background.
+    ensureMultiTimeframeDetection(detectionSymbol)
+      .then(async response => {
         if (cancelled) return;
-        if (cached) {
-          setDetectionData(cached);
-          detectionCacheRef.current.set(cacheKey, cached);
+
+        if (response.cached) {
+          setDetectionData(response.cached);
+          detectionCacheRef.current.set(cacheKey, response.cached);
+          setDetectionLoading(false);
         }
-        setDetectionLoading(false);
+
+        const jobIds = Object.values(response.jobs || {});
+        if (!jobIds.length) {
+          if (response.cached) {
+            setDetectionData(response.cached);
+            detectionCacheRef.current.set(cacheKey, response.cached);
+          }
+          setDetectionLoading(false);
+          return;
+        }
+
+        for (let i = 0; i < 120; i++) {
+          if (cancelled) return;
+
+          await new Promise(resolve => setTimeout(resolve, 1000));
+
+          const statuses = await Promise.all(
+            jobIds.map(jobId => getDetectionJobStatus(jobId, lang))
+          );
+
+          const stillRunning = statuses.some(
+            status => status.status === 'pending' || status.status === 'running'
+          );
+
+          if (!stillRunning) {
+            const refreshed = await getCachedDetection(detectionSymbol, lang);
+
+            if (!cancelled && refreshed) {
+              const prefix = `${detectionSymbol}_`;
+
+              Array.from(detectionCacheRef.current.keys())
+                .filter(k => k.startsWith(prefix))
+                .forEach(k => detectionCacheRef.current.delete(k));
+
+              setDetectionData(refreshed);
+              detectionCacheRef.current.set(cacheKey, refreshed);
+            }
+
+            break;
+          }
+        }
+
+        if (!cancelled) setDetectionLoading(false);
       })
       .catch(err => {
         if (!cancelled) {
-          console.error("Detection cache fetch error:", err);
+          console.error("Multi-timeframe detection ensure error:", err);
           setDetectionLoading(false);
         }
       });
     return () => { cancelled = true; };
-  }, [selectedSymbol, lang, billingStatus?.is_pro, detectionInterval]);
+  }, [selectedSymbol, lang, billingStatus?.is_pro]);
 
   // Layer 3: 每次切换股票或语言时拉取 AI 综合评论
   useEffect(() => {
@@ -489,20 +533,20 @@ export default function Home() {
 
   const results = detectionData
     ? {
-        finalScore: detectionData.final,
-        // Bug C: headline is ensemble confidence% (null = model unavailable,
-        // so the UI says so instead of silently showing a rule score).
-        finalValue: detectionData.ensemble_confidence ?? null,
-        shortTerm: {
-          trend: detectionData.shortTerm?.trend ?? detectionData.final,
-          value: detectionData.shortTerm?.value ?? detectionData.score,
-          confidence: detectionData.shortTerm?.confidence ?? null,
-          patterns: detectionData.shortTerm?.patterns ?? (detectionData.patterns || []).map((p: any) => p.pattern),
-        },
-        midTerm: detectionData.midTerm ?? null,
-        longTerm: detectionData.longTerm ?? null,
-        commentary: detectionData.interpretation,
-      }
+      finalScore: detectionData.final,
+      finalValue: detectionData.ensemble_confidence ?? null,
+      microTerm: detectionData.microTerm ?? null,
+      shortTerm: {
+        trend: detectionData.shortTerm?.trend ?? detectionData.final,
+        value: detectionData.shortTerm?.value ?? detectionData.score,
+        confidence: detectionData.shortTerm?.confidence ?? null,
+        patterns: detectionData.shortTerm?.patterns ?? (detectionData.patterns || []).map((p: any) => p.pattern),
+      },
+      fourHourTerm: detectionData.fourHourTerm ?? null,
+      midTerm: detectionData.midTerm ?? null,
+      longTerm: detectionData.longTerm ?? null,
+      commentary: detectionData.interpretation,
+    }
     : null;
 
   const getPatternTime = (item: any) => {
@@ -513,39 +557,168 @@ export default function Home() {
 
   const latestDbPatterns: SavedPattern[] = dbPatterns.length
     ? [...dbPatterns]
-        .map((p: SavedPattern, index: number) => ({ p, index }))
-        .sort((a, b) => {
-          const bTime = getPatternTime(b.p);
-          const aTime = getPatternTime(a.p);
-          if (bTime !== null && aTime !== null) return bTime - aTime;
-          if (bTime !== null) return 1;
-          if (aTime !== null) return -1;
-          return b.index - a.index;
-        })
-        .map(({ p }) => p)
+      .map((p: SavedPattern, index: number) => ({ p, index }))
+      .sort((a, b) => {
+        const bTime = getPatternTime(b.p);
+        const aTime = getPatternTime(a.p);
+        if (bTime !== null && aTime !== null) return bTime - aTime;
+        if (bTime !== null) return 1;
+        if (aTime !== null) return -1;
+        return b.index - a.index;
+      })
+      .map(({ p }) => p)
     : [];
 
   const last5Patterns = latestDbPatterns.slice(0, 5);
 
   const recentPatterns = latestDbPatterns.length
     ? latestDbPatterns.map((p) => {
-          const signal = String(p.signal ?? '').toLowerCase();
-          const status = signal === 'neutral'
-            ? 'Neutral'
-            : signal === 'bullish' || signal === 'positive'
-              ? 'Positive'
-              : 'Negative';
-          const displayScore =
-            typeof p.score === 'number' && Number.isFinite(p.score) ? p.score.toFixed(2) : '—';
-          return {
-            name: p.name,
-            timeframe: formatPatternRange(p.time, p.end_time ?? undefined),
-            score: displayScore,
-            status,
-          };
-        })
+      const signal = String(p.signal ?? '').toLowerCase();
+      const status = signal === 'neutral'
+        ? 'Neutral'
+        : signal === 'bullish' || signal === 'positive'
+          ? 'Positive'
+          : 'Negative';
+      const displayScore =
+        typeof p.score === 'number' && Number.isFinite(p.score) ? p.score.toFixed(2) : '—';
+      return {
+        name: p.name,
+        timeframe: formatPatternRange(p.time, p.end_time ?? undefined),
+        score: displayScore,
+        status,
+      };
+    })
     : [];
 
+  const normalizeSymbolForDetection = (symbol: string) => {
+    if (symbol === 'BRK.B') return 'BRK-B';
+    return symbol;
+  };
+
+  const normalizeTrendLabel = (trend?: string | null) => {
+    const value = String(trend || '').trim().toLowerCase();
+
+    if (value === 'bullish' || value === 'positive') return 'Bullish';
+    if (value === 'bearish' || value === 'negative') return 'Bearish';
+    if (value === 'neutral' || value === 'sideways') return 'Sideways';
+    if (value === 'no_data') return 'No Data';
+
+    return value ? value.replace(/\b\w/g, char => char.toUpperCase()) : 'No Data';
+  };
+
+  const getTrendTone = (trend?: string | null) => {
+    const value = String(trend || '').trim().toLowerCase();
+
+    if (value === 'bullish' || value === 'positive') return 'positive' as const;
+    if (value === 'bearish' || value === 'negative') return 'negative' as const;
+
+    return 'neutral' as const;
+  };
+
+  const getConfidenceLabel = (confidence?: number | string | null, value?: number | null) => {
+    if (typeof confidence === 'string' && confidence.trim()) {
+      return confidence;
+    }
+
+    if (typeof confidence === 'number' && Number.isFinite(confidence)) {
+      if (confidence >= 0.75) return 'High';
+      if (confidence >= 0.45) return 'Medium';
+      return 'Low';
+    }
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      if (value >= 67) return 'High';
+      if (value >= 34) return 'Medium';
+      return 'Low';
+    }
+
+    return 'No Data';
+  };
+
+  const buildMultiTimeframeTrendRows = () => {
+    const rows = [
+      {
+        timeframe: '1W',
+        data: results?.longTerm ?? null,
+      },
+      {
+        timeframe: '1D',
+        data: results?.midTerm ?? null,
+      },
+      {
+        timeframe: '4H',
+        data: results?.fourHourTerm ?? null,
+      },
+      {
+        timeframe: '1H',
+        data: results?.shortTerm ?? null,
+      },
+      {
+        timeframe: '30m',
+        data: results?.microTerm ?? null,
+      },
+    ];
+
+    return rows.map(row => ({
+      timeframe: row.timeframe,
+      trend: row.data ? normalizeTrendLabel(row.data.trend) : 'Updating',
+      confidence: row.data ? getConfidenceLabel(row.data.confidence, row.data.value) : 'Pending',
+      tone: row.data ? getTrendTone(row.data.trend) : 'neutral' as const,
+    }));
+  };
+
+  const multiTimeframeTrendRows = buildMultiTimeframeTrendRows();
+
+  const getWeightedOverallTrend = () => {
+    const availableRows = multiTimeframeTrendRows.filter(
+      row => row.trend !== 'Updating' && row.confidence !== 'Pending'
+    );
+
+    if (!availableRows.length) return 'No Data';
+
+    const weights: Record<string, number> = {
+      '1W': 4,
+      '1D': 3,
+      '1H': 2,
+      '30m': 1,
+    };
+
+    const score = availableRows.reduce((total, row) => {
+      const weight = weights[row.timeframe] ?? 1;
+
+      if (row.tone === 'positive') return total + weight;
+      if (row.tone === 'negative') return total - weight;
+
+      return total;
+    }, 0);
+
+    if (score >= 2) return 'Bullish';
+    if (score <= -2) return 'Bearish';
+
+    return 'Sideways';
+  };
+
+  const getWeightedOverallConfidence = () => {
+    const availableRows = multiTimeframeTrendRows.filter(
+      row => row.confidence !== 'Pending' && row.trend !== 'Updating'
+    );
+
+    if (!availableRows.length) return 'No Data';
+
+    const highCount = availableRows.filter(row => row.confidence === 'High').length;
+    const mediumCount = availableRows.filter(row => row.confidence === 'Medium').length;
+
+    if (highCount >= 2) return 'High';
+    if (highCount === 1 || mediumCount >= 1) return 'Medium';
+
+    return 'Low';
+  };
+
+  const overallTrend = getWeightedOverallTrend();
+  const overallConfidence = getWeightedOverallConfidence();
+  const trendSummary = multiTimeframeTrendRows.length
+    ? 'Weighted by higher timeframe direction from available 30m, 1H, 1D, and 1W signals.'
+    : 'No timeframe trend data available yet.';
   const usageNotice = (() => {
     const billing = detectionData?.billing;
     if (billing?.source === 'cache' || (detectionData?.cached && !billing)) {
@@ -562,9 +735,9 @@ export default function Home() {
 
   const searchResults = searchQuery.trim()
     ? watchlist.filter(item =>
-        item.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (item.name || '').toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 8)
+      item.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.name || '').toLowerCase().includes(searchQuery.toLowerCase())
+    ).slice(0, 8)
     : [];
 
   useEffect(() => {
@@ -719,6 +892,7 @@ export default function Home() {
       )}
 
       {/* Chart + Patterns */}
+      {/* Chart + Patterns */}
       <div className="flex flex-col xl:flex-row items-stretch gap-6 mb-6 xl:h-[660px]">
         <div className="w-full xl:w-3/4 h-[500px] xl:h-auto">
           <KLineChart
@@ -729,43 +903,53 @@ export default function Home() {
             onIntervalChange={setActiveInterval}
           />
         </div>
-        <div className="w-full xl:w-1/4 h-[500px] xl:h-full">
-          {billingStatus?.is_pro ? (
-            <PatternsPanel
-              isDark={isDark}
-              patterns={recentPatterns}
-              loading={patternsLoading}
-              intervalLabel={activeInterval}
-              totalCount={patternsSummary?.total}
-              distribution={patternsSummary ? {
-                bullish: patternsSummary.bullish,
-                bearish: patternsSummary.bearish,
-                neutral: patternsSummary.neutral,
-              } : null}
-            />
-          ) : (
-            <LockedPanel
-              isDark={isDark}
-              title="Patterns"
-              description="Recent formations, pattern distribution, and technical signal breakdowns are included with Safeguard Pro."
-              onUpgrade={() => setUpgradeModalOpen(true)}
-            />
-          )}
+
+        <div className="w-full xl:w-1/4 flex flex-col gap-4">
+          <MultiTimeframeTrendPanel
+            isDark={isDark}
+            overallTrend={overallTrend}
+            overallConfidence={overallConfidence}
+            summary={trendSummary}
+            rows={multiTimeframeTrendRows}
+          />
+
+          <div className="flex-1 min-h-[300px]">
+            {billingStatus?.is_pro ? (
+              <PatternsPanel
+                isDark={isDark}
+                patterns={recentPatterns}
+                loading={patternsLoading}
+                intervalLabel={activeInterval}
+                totalCount={patternsSummary?.total}
+                distribution={patternsSummary ? {
+                  bullish: patternsSummary.bullish,
+                  bearish: patternsSummary.bearish,
+                  neutral: patternsSummary.neutral,
+                } : null}
+              />
+            ) : (
+              <LockedPanel
+                isDark={isDark}
+                title="Patterns"
+                description="Recent formations, pattern distribution, and technical signal breakdowns are included with Safeguard Pro."
+                onUpgrade={() => setUpgradeModalOpen(true)}
+              />
+            )}
+          </div>
         </div>
       </div>
-
       {/* Results Panel */}
       <div className="relative">
         {billingStatus?.is_pro ? (
           <>
-        <ResultsPanel
-          isDark={isDark}
-          results={results}
-          loading={detectionLoading}
-          activeInterval={detectionInterval}
-          selectedSymbol={selectedSymbol}
-          commentaryExpanded={commentaryExpanded}
-          onToggleExpanded={() => setCommentaryExpanded(v => !v)}
+            <ResultsPanel
+              isDark={isDark}
+              results={results}
+              loading={detectionLoading}
+              activeInterval={detectionInterval}
+              selectedSymbol={selectedSymbol}
+              commentaryExpanded={commentaryExpanded}
+              onToggleExpanded={() => setCommentaryExpanded(v => !v)}
               aiCommentary={aiCommentary}
               aiCommentaryLoading={aiCommentaryLoading}
               isCommentaryStale={isCommentaryStale}
@@ -787,13 +971,13 @@ export default function Home() {
               {detectionData?.cached && detectionData?.last_updated && (
                 <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {t('Updated')} {new Date(detectionData.last_updated).toLocaleString()}
-            </span>
-          )}
-          {detectionData?.cached && (
-            <span className={`text-xs px-1.5 py-0.5 rounded ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-600'}`}>
-              {t('cached')}
-            </span>
-          )}
+                </span>
+              )}
+              {detectionData?.cached && (
+                <span className={`text-xs px-1.5 py-0.5 rounded ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-600'}`}>
+                  {t('cached')}
+                </span>
+              )}
               <PremiumActionButton
                 onClick={handleRefresh}
                 disabled={isRefreshing || detectionLoading}
@@ -889,6 +1073,6 @@ export default function Home() {
         result={deepReportResult}
         onClose={() => setDeepReportDrawerOpen(false)}
       />
-    </div>
+    </div >
   );
 }

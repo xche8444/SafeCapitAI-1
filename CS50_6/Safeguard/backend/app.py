@@ -30,7 +30,9 @@ from routes.auth import auth_bp  # noqa: E402
 from routes.ensemble import ensemble_bp  # noqa: E402
 from routes.agent import agent_bp  # noqa: E402
 from job_schema import ensure_analysis_jobs_table, cleanup_stale_jobs  # noqa: E402
+from db.migrate_multitimeframe_trend_dependencies import run as ensure_multitimeframe_trend_schema  # noqa: E402
 
+ensure_multitimeframe_trend_schema()
 ensure_analysis_jobs_table()
 try:
     _cleared = cleanup_stale_jobs()
