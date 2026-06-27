@@ -50,7 +50,6 @@ const Navbar = () => {
   const [marketSentiment, setMarketSentiment] = useState(null);
   const [sentimentLoading, setSentimentLoading] = useState(true);
   const [usingMockData, setUsingMockData] = useState(false);
-  const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -129,7 +128,7 @@ const Navbar = () => {
   };
 
   const roleIsAdmin = String(user?.role || '').toLowerCase() === 'admin';
-  const isAdmin = roleIsAdmin || hasAdminAccess;
+  const isAdmin = roleIsAdmin;
 
   const intelligenceItems = [
     {
@@ -204,38 +203,6 @@ const Navbar = () => {
       setSentimentLoading(true);
     }
   }, [location.pathname]);
-
-  useEffect(() => {
-    let mounted = true;
-    const probeAdminAccess = async () => {
-      if (roleIsAdmin) {
-        if (mounted) setHasAdminAccess(true);
-        return;
-      }
-      try {
-        const token =
-          localStorage.getItem('cryptoai_access_token') ||
-          localStorage.getItem('access_token');
-        await apiService.makeRequest('/admin/users?limit=1&offset=0', {
-          method: 'GET',
-          ...(token
-            ? {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-              }
-            : {}),
-        });
-        if (mounted) setHasAdminAccess(true);
-      } catch (_) {
-        if (mounted) setHasAdminAccess(false);
-      }
-    };
-    probeAdminAccess();
-    return () => {
-      mounted = false;
-    };
-  }, [user, roleIsAdmin]);
 
   const NavButton = ({ active, children, icon: Icon, path, tone }) => (
     <motion.button

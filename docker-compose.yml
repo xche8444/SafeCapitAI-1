@@ -29,6 +29,26 @@ services:
       timeout: 5s
       retries: 10
 
+  db-restore:
+    image: timescale/timescaledb:latest-pg17
+    restart: "no"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password123}
+      POSTGRES_DB: ${POSTGRES_DB:-financeHub}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-password123}
+    volumes:
+      - .:/workspace:ro
+    command:
+      - /bin/bash
+      - -lc
+      - bash /workspace/scripts/restore-rds-backup.sh
+
   db-init:
     build:
       context: ./backend
@@ -37,8 +57,8 @@ services:
       - .env
     restart: "no"
     depends_on:
-      db:
-        condition: service_healthy
+      db-restore:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/${POSTGRES_DB:-financeHub}
     command: ["python", "-m", "database.scripts.run_create"]
@@ -54,6 +74,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/${POSTGRES_DB:-financeHub}
       REDIS_URL: redis://redis:6379/0
+      COMP5703_DASHBOARD_DATA_SOURCE: db
       MARKET_SHAKE_CSV_DIR: /app/data/csv
       OTP_DEV_MODE: ${OTP_DEV_MODE:-false}
       SMTP_FORCE_IPV4: ${SMTP_FORCE_IPV4:-true}

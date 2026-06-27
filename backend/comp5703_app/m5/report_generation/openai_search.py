@@ -375,7 +375,7 @@ def _domain_prompt(
     domain_text = "\n".join(f"- {domain}: {focus}" for domain, focus in FRAGILITY_DOMAINS)
 
     return f"""
-You are adding a domain-level fragility scan to a formal financial risk report for ticker {ticker_name}.
+You are adding a domain-level fragility scan to a research-only balance-sheet indicator summary for ticker {ticker_name}.
 
 Company context:
 - Ticker: {ticker_name}

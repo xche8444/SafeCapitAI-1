@@ -85,3 +85,4 @@ data/.env
 .gitignore.bak
 locales.bak/
 *.bak-*
+rds_backup.dump

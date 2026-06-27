@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from functools import lru_cache
 from typing import Any, Optional
@@ -10,6 +11,24 @@ from comp5703_app.services.dashboard_snapshot import snapshot_path
 
 ASSET_BUCKETS = ["All Sizes", "Under $75B", "$75B-$150B", "Over $150B"]
 RISK_LEVEL_FILTERS = ["All Risk Levels", "Fragile", "Warning", "Stable"]
+DATA_SOURCE_ENV = "COMP5703_DASHBOARD_DATA_SOURCE"
+
+
+@lru_cache(maxsize=1)
+def _database_has_artifacts() -> bool:
+    try:
+        return bool(db_repository.list_markets())
+    except Exception:
+        return False
+
+
+def _use_snapshot_source() -> bool:
+    source = os.getenv(DATA_SOURCE_ENV, "snapshot").strip().lower()
+    if source in {"db", "database", "postgres", "postgresql"}:
+        return False
+    if source == "auto":
+        return not _database_has_artifacts()
+    return True
 
 
 def snapshot_version() -> str:
@@ -31,6 +50,8 @@ def _load_snapshot(version: str) -> Optional[dict[str, Any]]:
 
 
 def _snapshot() -> Optional[dict[str, Any]]:
+    if not _use_snapshot_source():
+        return None
     return _load_snapshot(snapshot_version())
 
 

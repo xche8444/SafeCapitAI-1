@@ -9,7 +9,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ context.company.ticker_name }} Fragility Report</title>
+    <title>{{ context.company.ticker_name }} Balance Sheet Indicator Research Output</title>
     <style>{{ report_css }}</style>
     <style media="print">{{ print_css }}</style>
   </head>
@@ -20,7 +20,7 @@
         <div class="brand-block">
           <div class="brand-mark" aria-hidden="true">{{ shield_svg | safe }}</div>
           <div>
-            <p class="eyebrow">Safeguard Fragility Report</p>
+            <p class="eyebrow">Safeguard Research Output</p>
             <h1>{{ context.company.ticker_name }}</h1>
             <p class="subtle">
               {% if context.company.display_name and context.company.display_name != context.company.ticker_name %}{{ context.company.display_name }} | {% endif %}{{ context.company.country }} | {{ context.company.sector }} | Fiscal year {{ context.company.fiscal_year }}
@@ -34,10 +34,15 @@
         </div>
       </header>
 
+      <section class="report-disclaimer" aria-label="Research output limitations">
+        <strong>Research output only.</strong>
+        This document is not financial advice, investment research, a credit rating, real-time monitoring, or a recommendation to buy, sell, or hold securities. Scores and explanations are model outputs based on available historical financial data and external signals, which may be incomplete or inaccurate.
+      </section>
+
       <section class="section executive-grid">
         <div class="panel narrative-panel">
-          <p class="eyebrow">Executive Summary</p>
-          <h2>{{ icon_heading(section_icons["summary"], "Current fragility view") }}</h2>
+          <p class="eyebrow">Indicator Summary</p>
+          <h2>{{ icon_heading(section_icons["summary"], "Current balance-sheet indicator view") }}</h2>
           <p class="summary-copy">{{ context.ai_explanation }}</p>
           <p class="support-copy">{{ context.external_signal_summary }}</p>
           {% if context.top_risk_drivers %}
@@ -49,8 +54,8 @@
           {% endif %}
         </div>
         <div class="panel score-panel">
-          <p class="eyebrow">Score Breakdown</p>
-          <h2>{{ icon_heading(section_icons["scores"], "Composite and category scores") }}</h2>
+          <p class="eyebrow">Indicator Breakdown</p>
+          <h2>{{ icon_heading(section_icons["scores"], "Composite and category indicators") }}</h2>
           <div class="score-grid">
             {% for card in score_cards %}
               <article class="score-card score-tone-{{ card.tone }}">
@@ -159,9 +164,9 @@
       <section class="section signal-grid">
         <div class="panel">
           <p class="eyebrow">External Signals</p>
-          <h2>{{ icon_heading(section_icons["signals"], "Live news and public-discourse scan") }}</h2>
+          <h2>{{ icon_heading(section_icons["signals"], "Recent news and public-discourse scan") }}</h2>
           <p class="summary-copy">{{ context.external_signal_summary }}</p>
-          <p class="section-note">Events are sourced through live web search and normalized into a print-ready timeline.</p>
+          <p class="section-note">Events are sourced through web search enrichment and normalized into a print-ready timeline.</p>
         </div>
         <div class="panel">
           <p class="eyebrow">Regulatory Watch</p>

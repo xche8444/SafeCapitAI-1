@@ -63,6 +63,7 @@ a:hover {
 }
 
 .report-header,
+.report-disclaimer,
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -76,6 +77,20 @@ a:hover {
   gap: 28px;
   padding: 26px 28px;
   margin-bottom: 22px;
+}
+
+.report-disclaimer {
+  margin: -6px 0 22px;
+  padding: 16px 20px;
+  color: #4a2b03;
+  background: #fff7df;
+  border-color: #e3b64b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.report-disclaimer strong {
+  color: #1f2937;
 }
 
 .brand-block {

@@ -7,6 +7,7 @@
 """
 
 import os
+from pathlib import Path
 import psycopg2
 from database.db_pool import get_conn, get_cursor, release_conn
 from dotenv import load_dotenv
@@ -16,8 +17,12 @@ from jose import JWTError, jwt
 from typing import Optional, Dict, Any
 from fastapi import HTTPException, Request
 
-# Load environment variables from .env file
-load_dotenv()
+# Load local configuration independently of the process working directory.
+# Docker injects these variables through env_file; direct Uvicorn runs use the
+# backend-specific file when present, then fall back to the repository root.
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(_BACKEND_DIR / ".env")
+load_dotenv(_BACKEND_DIR.parent / ".env")
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
