@@ -92,6 +92,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+      # Started (not healthy) so the main site is never blocked by the chart module;
+      # nginx only needs these names resolvable on the network at startup.
+      chart-backend:
+        condition: service_started
+      chart-frontend:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
       interval: 15s
@@ -127,6 +133,62 @@ services:
       db-init:
         condition: service_completed_successfully
     entrypoint: ["/bin/bash", "-lc", "dos2unix /app/data/wait-for-db-init.sh 2>/dev/null || sed -i 's/\\r$//' /app/data/wait-for-db-init.sh; bash /app/data/wait-for-db-init.sh"]
+
+  # ---- Chart Pattern (CS50_6 "Safeguard") module ----
+  # Flask API. Internal only (no host ports); reached via the frontend gateway at
+  # /chart-api/. Secrets (Neon DATABASE_URL + API keys) come from its own .env.
+  chart-backend:
+    image: safecapitalai-chart-backend
+    build:
+      context: ./CS50_6/Safeguard
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./CS50_6/Safeguard/.env
+    environment:
+      # Web workers must NOT run the scheduler/bulk refresh (that's chart-scheduler).
+      SAFEGUARD_DISABLE_SCHEDULER: "1"
+      SAFEGUARD_BULK_REFRESH_MODE: "off"
+      SAFEGUARD_DISABLE_STARTUP_REFRESH: "1"
+    expose:
+      - "5001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Single background process that owns the APScheduler jobs + bulk refresh.
+  # Reuses the chart-backend image; not exposed.
+  chart-scheduler:
+    image: safecapitalai-chart-backend
+    build:
+      context: ./CS50_6/Safeguard
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./CS50_6/Safeguard/.env
+    environment:
+      SAFEGUARD_BULK_REFRESH_MODE: "async"
+    command: ["python", "backend/app.py"]
+    depends_on:
+      chart-backend:
+        condition: service_started
+
+  # Static SPA (built with base=/chart/) on its own nginx; reached via the
+  # frontend gateway at /chart/.
+  chart-frontend:
+    image: safecapitalai-chart-frontend
+    build:
+      context: ./CS50_6/frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      chart-backend:
+        condition: service_started
 
 volumes:
   pgdata:
