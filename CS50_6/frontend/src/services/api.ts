@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  // Reverse-proxied by the main site nginx: /chart-api/* -> CS50_6 Flask backend.
+  baseURL: '/chart-api',
   timeout: 60000,  // 增加到 60 秒，给后端充分的时间处理yfinance请求
   headers: { 'Content-Type': 'application/json' },
 });

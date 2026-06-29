@@ -11,9 +11,13 @@ const Register = lazy(() => import('./pages/Register'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Home = lazy(() => import('./pages/Home'));
 
+// Served under /chart/ behind the main gateway (vite base=/chart/). Router must
+// use the same basename so routes ("/", "/app", ...) match under that prefix.
+const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={ROUTER_BASENAME}>
       <Suspense
         fallback={
           <div className="min-h-screen flex items-center justify-center text-gray-400">

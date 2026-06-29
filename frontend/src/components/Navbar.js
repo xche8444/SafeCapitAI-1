@@ -46,11 +46,12 @@ import {
   SheetTrigger,
 } from './ui/sheet';
 
-// External URL of the CS50_6 "Chart Pattern" technical-analysis module.
-// Defaults to the CS50_6 frontend dev server (port 3100); override with
-// VITE_CHART_PATTERN_URL in the environment if it is hosted elsewhere.
+// Location of the CS50_6 "Chart Pattern" technical-analysis module.
+// Defaults to the same-origin gateway path `/chart/` (served live behind the
+// main nginx), so it works in deployed environments with no localhost dependency.
+// For the local 3-terminal dev flow, set VITE_CHART_PATTERN_URL=http://localhost:3100/chart/.
 const CHART_PATTERN_URL =
-  import.meta.env.VITE_CHART_PATTERN_URL || 'http://localhost:3100';
+  import.meta.env.VITE_CHART_PATTERN_URL || '/chart/';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);

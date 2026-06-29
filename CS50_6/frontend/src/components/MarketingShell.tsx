@@ -41,7 +41,7 @@ const MarketingShell = ({ children }: MarketingShellProps) => {
       <header className="relative z-50 px-4 pt-4 sm:px-6 lg:px-8">
         <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3 shadow-2xl shadow-black/30 backdrop-blur-xl">
           <Link to="/" className="flex items-center gap-3">
-            <img src="/logo.png" alt="Safeguard AI" className="h-9 w-9 object-contain" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Safeguard AI" className="h-9 w-9 object-contain" />
             <span className="text-lg font-bold tracking-wide">Safeguard AI</span>
           </Link>
 
