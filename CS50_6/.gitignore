@@ -53,6 +53,11 @@ Safeguard/.matplotlib-cache/
 .env
 .env.local
 
+# Exception: share these inside the PRIVATE team repo so teammates can run the
+# Chart Pattern module without copying secrets manually. Keep the repo private.
+!/Safeguard/.env
+!/Safeguard/.env.example
+
 # Test output
 pattern_test_output/
 Safeguard/data/charts/

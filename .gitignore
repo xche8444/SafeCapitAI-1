@@ -59,6 +59,12 @@ ollama_data/
 *.tflite
 *.bin
 
+# Exception: commit the CS50_6 Chart Pattern ML models (~26MB, .pkl).
+# Required at runtime for pattern boost/ensemble/context scoring, so teammates
+# must get them on clone instead of copying them manually.
+!CS50_6/Safeguard/models/
+!CS50_6/Safeguard/models/**
+
 # Training data
 backend/database/data/
 datasets/
@@ -76,6 +82,14 @@ task_asset/*
 .env.*
 *.env
 data/.env
+
+# Exceptions: share these env files inside the PRIVATE team repo (root-anchored
+# so only these exact files are tracked; data/.env and any other .env stay ignored).
+# NOTE: contains live secrets (Neon, API/payment keys) — keep this repo private.
+!/.env
+!/.env.example
+!/CS50_6/Safeguard/.env
+!/CS50_6/Safeguard/.env.example
 
 # Backup files (never commit these)
 *.bak
