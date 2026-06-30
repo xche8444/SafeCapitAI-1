@@ -60,6 +60,34 @@ tags_metadata = [
 
 app = FastAPI(title="SafeCapitAI Investment Assistant API", version="1.0", openapi_tags=tags_metadata)
 
+
+# External Safeguard Flask backend proxy
+EXTERNAL_SAFEGUARD_BACKEND_URL = os.getenv(
+    "EXTERNAL_SAFEGUARD_BACKEND_URL",
+    "http://127.0.0.1:5001",
+)
+
+
+async def _external_get(path: str, params: dict):
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(
+                f"{EXTERNAL_SAFEGUARD_BACKEND_URL}{path}",
+                params=params,
+            )
+        response.raise_for_status()
+        return response.json()
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=exc.response.status_code,
+            detail=exc.response.text,
+        )
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"External Safeguard backend unavailable: {exc}",
+        )
+
 try:
     from comp5703_app.api.routes import router as comp5703_api_router
     from comp5703_app.db.session import init_db as init_comp5703_db
@@ -2777,27 +2805,78 @@ async def get_market_summary_with_technical_indicators(
 async def chart_pattern_summary(
     symbol: str = Query(..., description="Ticker symbol, e.g. AAPL"),
     interval: str = Query("1d", description="Pattern interval: 1h, 1d, or 1wk"),
+    limit: int = Query(3, description="Number of recent patterns to return"),
 ):
     endpoint = "GET /api/chart-pattern/summary"
-    params = {"symbol": symbol, "interval": interval}
+    params = {"symbol": symbol, "interval": interval, "limit": limit}
     log_request(logger, endpoint, params)
 
     try:
-        result = await asyncio.to_thread(
-            get_chart_pattern_summary,
-            symbol=symbol,
-            interval=interval,
+        summary = await _external_get(
+            "/patterns/summary",
+            {
+                "ticker": symbol,
+                "interval": interval,
+            },
         )
 
-        if result is None:
-            raise HTTPException(
-                status_code=404,
-                detail={
-                    "message": "no cached chart pattern data",
-                    "symbol": symbol,
-                    "interval": interval,
-                },
+        recent_patterns = await _external_get(
+            "/patterns",
+            {
+                "ticker": symbol,
+                "interval": interval,
+                "limit": limit,
+            },
+        )
+
+        total = summary.get("total", 0) or 0
+        bullish = summary.get("bullish", 0) or 0
+        bearish = summary.get("bearish", 0) or 0
+        neutral = summary.get("neutral", 0) or 0
+
+        if bullish > bearish and bullish > neutral:
+            overall_signal = "bullish"
+        elif bearish > bullish and bearish > neutral:
+            overall_signal = "bearish"
+        else:
+            overall_signal = "neutral"
+
+        top_patterns = []
+        for item in recent_patterns[:limit]:
+            top_patterns.append(
+                {
+                    "pattern": item.get("name") or item.get("pattern") or "Unknown Pattern",
+                    "signal": item.get("signal") or "neutral",
+                    "family": item.get("family") or "technical",
+                    "score": item.get("score"),
+                    "time": item.get("end_time") or item.get("time"),
+                }
             )
+
+        pattern_scores = [
+            float(p["score"])
+            for p in top_patterns
+            if p.get("score") is not None
+        ]
+        display_score = round(sum(pattern_scores) / len(pattern_scores) * 100, 2) if pattern_scores else 0
+
+        result = {
+            "symbol": symbol,
+            "interval": interval,
+            "overallSignal": overall_signal,
+            "score": display_score,
+            "summary": summary,
+            "topPatterns": top_patterns,
+            "shortTerm": {
+                "trend": overall_signal,
+                "value": display_score,
+                "confidence": None,
+                "patterns": [p["pattern"] for p in top_patterns],
+            },
+            "midTerm": None,
+            "longTerm": None,
+            "source": "external_safeguard",
+        }
 
         log_response(
             logger,
@@ -2815,6 +2894,10 @@ async def chart_pattern_summary(
         raise
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        log_error(logger, endpoint, str(exc))
+        raise HTTPException(status_code=500, detail=str(exc))
+
     except Exception as exc:
         log_error(logger, endpoint, exc)
         raise HTTPException(status_code=500, detail=str(exc))
@@ -4429,3 +4512,29 @@ def _generate_generic_country_mock(country_code: str):
         "overall": overall,
         "metrics": metrics,
     }
+
+# External Safeguard test proxy routes
+@app.get("/api/external/kline")
+async def external_kline(symbol: str = "AAPL", interval: str = "1d"):
+    return await _external_get(
+        "/kline",
+        {
+            "symbol": symbol,
+            "interval": interval,
+        },
+    )
+
+
+@app.get("/api/external/patterns/summary")
+async def external_patterns_summary(
+    ticker: str = "AAPL",
+    interval: str = "1d",
+):
+    return await _external_get(
+        "/patterns/summary",
+        {
+            "ticker": ticker,
+            "interval": interval,
+        },
+    )
+
