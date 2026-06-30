@@ -53,9 +53,9 @@ const Layout = () => {
           
           {/* LEFT: Logo & Brand */}
           <div className="flex items-center gap-3">
-            <img 
-              src="/logo.png" 
-              alt="Safeguard AI" 
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="Safeguard AI"
               className="w-8 h-8 object-contain"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';

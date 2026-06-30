@@ -1,0 +1,13 @@
+# Never copy the host's node_modules into the image — it contains platform-native
+# binaries (esbuild/rollup) built for the host OS and breaks `vite build` on Linux.
+node_modules
+dist
+.git
+.gitignore
+.vscode
+.idea
+.claude
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
