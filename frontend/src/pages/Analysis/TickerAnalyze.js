@@ -24,6 +24,54 @@ import SentimentAnalysisNoCoin from '../../components/SentimentAnalysisNoCoin';
 import Correlation from '../../components/ResearchHub/Correlation';
 import DashboardTradeChartSingle from '../../components/DashboardTradeChartSingle';
 
+const FALLBACK_BASE_PRICE_BY_SYMBOL = {
+    BTCUSD: 105000,
+    ETHUSD: 3600,
+    NVDA: 900,
+    AAPL: 210,
+    MSFT: 460,
+    AMZN: 190,
+    TSLA: 260,
+    META: 620,
+};
+
+const fallbackPointCountByRange = {
+    '1M': 30,
+    '3M': 90,
+    '6M': 180,
+    '1Y': 365,
+};
+
+const buildFallbackTickerSeries = (symbol, range) => {
+    const cleanSymbol = String(symbol || 'ASSET').replace(/^[XC]:/, '').toUpperCase();
+    const points = fallbackPointCountByRange[range] || 30;
+    const basePrice = FALLBACK_BASE_PRICE_BY_SYMBOL[cleanSymbol] || 100;
+    const seed = cleanSymbol.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const now = new Date();
+
+    return Array.from({ length: points }, (_, index) => {
+        const remaining = points - index - 1;
+        const date = new Date(now);
+        date.setDate(now.getDate() - remaining);
+        const wave = Math.sin((index + seed) / 5) * 0.018;
+        const drift = (index - points / 2) * 0.0008;
+        const close = basePrice * (1 + wave + drift);
+        const open = close * (1 - Math.sin((index + seed) / 7) * 0.006);
+        const high = Math.max(open, close) * 1.012;
+        const low = Math.min(open, close) * 0.988;
+
+        return {
+            date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            timestamp: date.getTime(),
+            price: Number(close.toFixed(2)),
+            open: Number(open.toFixed(2)),
+            high: Number(high.toFixed(2)),
+            low: Number(low.toFixed(2)),
+            volume: Math.round(1_000_000 + ((seed + index * 7919) % 9_000_000)),
+        };
+    });
+};
+
 const TickerAnalyze = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
@@ -40,6 +88,8 @@ const TickerAnalyze = () => {
     const [viewMode, setViewMode] = useState('single'); // 'single' or 'multi'
     const [patternData, setPatternData] = useState(null);
     const [patternLoading, setPatternLoading] = useState(false);
+    const [usingFallbackData, setUsingFallbackData] = useState(false);
+    const [fallbackReason, setFallbackReason] = useState(null);
 
     useEffect(() => {
         if (viewMode === 'multi' && selectedSymbols.length > 0) {
@@ -94,6 +144,8 @@ const TickerAnalyze = () => {
         try {
             setLoading(true);
             setError(null);
+            setUsingFallbackData(false);
+            setFallbackReason(null);
             const { start, end } = getDateRange();
 
             const response = await apiService.makeRequest(
@@ -107,13 +159,19 @@ const TickerAnalyze = () => {
             }
 
             setTickerData(response.data.map(item => transformToChartData(item)));
+            setUsingFallbackData(false);
+            setFallbackReason(null);
         } catch (err) {
             console.error('Error fetching ticker data:', err);
-            setError(err.message || 'Failed to fetch ticker data');
+            setTickerData(buildFallbackTickerSeries(symbol, dateRange));
+            setPatternData(null);
+            setUsingFallbackData(true);
+            setFallbackReason(err.message || 'Failed to fetch ticker data');
+            setError(null);
         } finally {
             setLoading(false);
         }
-    }, [symbol, market, getDateRange, transformToChartData]);
+    }, [symbol, market, dateRange, getDateRange, transformToChartData]);
 
     const fetchMultipleTickers = useCallback(async (symbols) => {
         if (!symbols || symbols.length === 0) return;
@@ -197,7 +255,7 @@ const TickerAnalyze = () => {
         return value.toLocaleString();
     }, []);
 
-    const handleMultiSelectApply = useCallback((symbols, items) => {
+    const handleMultiSelectApply = useCallback((symbols) => {
         setSelectedSymbols(symbols);
         setViewMode('multi');
         fetchMultipleTickers(symbols);
@@ -433,6 +491,25 @@ const TickerAnalyze = () => {
                     >
                         Retry
                     </button>
+                </div>
+            )}
+
+            {usingFallbackData && !loading && viewMode === 'single' && (
+                <div className="mb-8 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-4">
+                    <div className="flex items-start gap-3">
+                        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-cyan-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                        </svg>
+                        <div>
+                            <h3 className="text-sm font-semibold text-cyan-100">Live historical data unavailable</h3>
+                            <p className="mt-1 text-xs leading-5 text-cyan-50/75">
+                                The technical analysis API returned an error, so this page is showing demo fallback data to keep the workflow available. This fallback is not live market data and is not investment advice.
+                            </p>
+                            {fallbackReason && (
+                                <p className="mt-2 text-[11px] text-cyan-50/45">API error: {fallbackReason}</p>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
 

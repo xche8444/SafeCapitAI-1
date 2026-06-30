@@ -26,6 +26,7 @@ import CalendarPage from './pages/CalendarPage';
 import Userguide from './pages/Userguide';
 import CopilotChat from './pages/CopilotChat';
 import LandingChat_new from './pages/LandingChat_new';
+import HomepageOpportunitiesPage from './pages/HomepageOpportunitiesPage';
 import PaymentSuccess from './pages/PaymentSuccess.jsx';
 import PaymentCancel from './pages/PaymentCancel.jsx';
 import AdminPanel from './pages/AdminPanel.jsx';
@@ -110,6 +111,7 @@ function AppShell() {
           <Route path="/chat" element={<CopilotGate />} />
           {/* Guided (rule-based) chat, always reachable at its legacy URL */}
           <Route path="/landing-chat" element={<LandingChat_new />} />
+          <Route path="/opportunities" element={<HomepageOpportunitiesPage />} />
           <Route path="/landing-chat-smart" element={<Navigate to="/chat" replace />} />
           <Route path="/chat-next" element={<Navigate to="/" replace />} />
           {/* <Route path="/" element={<ComprehensiveTable isLandingPage={true} />} /> */}
