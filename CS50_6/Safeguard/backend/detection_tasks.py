@@ -424,7 +424,7 @@ def _run_detection_job(
             "30m": "60d",
             "1h": "60d",
             "4h": "730d",
-         "1d": "2y",
+            "1d": "2y",
             "1wk": "10y",
         }.get(interval, "60d")
         df = fetch_ohlcv(symbol, period=period, interval=interval, run_id=run_id)

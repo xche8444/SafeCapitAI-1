@@ -50,6 +50,7 @@ export default function Home() {
   const [newsAgentInsight, setNewsAgentInsight] = useState<AgentInsight | null>(null);
   const [socialAgentInsight, setSocialAgentInsight] = useState<AgentInsight | null>(null);
   const [detectionData, setDetectionData] = useState<any>(null);
+  const [multiTimeframeStatus, setMultiTimeframeStatus] = useState<Record<string, boolean> | null>(null);
   const [detectionLoading, setDetectionLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [patternsLoading, setPatternsLoading] = useState(true);
@@ -237,10 +238,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    console.log("===== MULTITIMEFRAME useEffect =====", billingStatus, selectedSymbol);
     let cancelled = false;
     if (!billingStatus) return () => { cancelled = true; };
     if (!billingStatus.is_pro) {
       setDetectionData(null);
+      setMultiTimeframeStatus(null);
       setDetectionLoading(false);
       return () => { cancelled = true; };
     }
@@ -263,22 +266,16 @@ export default function Home() {
     setIsCommentaryStale(false);
     // Ensure all timeframes needed by the trend panel are available.
     // Existing cached data is shown immediately; missing intervals are filled in the background.
+    console.log("calling ensure", detectionSymbol);
     ensureMultiTimeframeDetection(detectionSymbol)
       .then(async response => {
         if (cancelled) return;
 
-        if (response.cached) {
-          setDetectionData(response.cached);
-          detectionCacheRef.current.set(cacheKey, response.cached);
-          setDetectionLoading(false);
-        }
+        setDetectionData(response.cached);
 
         const jobIds = Object.values(response.jobs || {});
         if (!jobIds.length) {
-          if (response.cached) {
-            setDetectionData(response.cached);
-            detectionCacheRef.current.set(cacheKey, response.cached);
-          }
+          setDetectionData(response.cached);
           setDetectionLoading(false);
           return;
         }
@@ -621,8 +618,10 @@ export default function Home() {
     }
 
     if (typeof confidence === 'number' && Number.isFinite(confidence)) {
-      if (confidence >= 0.75) return 'High';
-      if (confidence >= 0.45) return 'Medium';
+      const confidenceValue = confidence <= 1 ? confidence * 100 : confidence;
+
+      if (confidenceValue >= 67) return 'High';
+      if (confidenceValue >= 34) return 'Medium';
       return 'Low';
     }
 
@@ -659,12 +658,27 @@ export default function Home() {
       },
     ];
 
-    return rows.map(row => ({
-      timeframe: row.timeframe,
-      trend: row.data ? normalizeTrendLabel(row.data.trend) : 'Updating',
-      confidence: row.data ? getConfidenceLabel(row.data.confidence, row.data.value) : 'Pending',
-      tone: row.data ? getTrendTone(row.data.trend) : 'neutral' as const,
-    }));
+    const statusKey: Record<string, string> = {
+      '30m': '30m',
+      '1H': '1h',
+      '4H': '4h',
+      '1D': '1d',
+      '1W': '1wk',
+    };
+    void multiTimeframeStatus;
+    void statusKey;
+
+    return rows.map(row => {
+
+      const hasRealData = !!row.data;
+
+      return {
+        timeframe: row.timeframe,
+        trend: hasRealData && row.data ? normalizeTrendLabel(row.data.trend) : 'Updating',
+        confidence: hasRealData && row.data ? getConfidenceLabel(row.data.confidence, row.data.value) : 'Pending',
+        tone: hasRealData && row.data ? getTrendTone(row.data.trend) : 'neutral' as const,
+      };
+    });
   };
 
   const multiTimeframeTrendRows = buildMultiTimeframeTrendRows();
