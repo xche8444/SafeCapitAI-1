@@ -204,7 +204,13 @@ def ensure_multitimeframe_detection():
 def run_detection():
     """Enqueue detection as a background job; poll status via /run-detection/status/<job_id>."""
     body = request.get_json(silent=True) or {}
-    requested_symbol = body.get("symbol") or request.args.get("symbol") or "USO"
+    requested_symbol = (
+        body.get("symbol")
+        or body.get("ticker")
+        or request.args.get("symbol")
+        or request.args.get("ticker")
+        or "USO"
+        )
     symbol, symbol_error = _normalize_symbol(requested_symbol)
     if symbol_error:
         return jsonify({"error": symbol_error}), 400

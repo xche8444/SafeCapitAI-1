@@ -338,6 +338,12 @@ def get_cached_detection_result(ticker: str) -> dict | None:
     final = short_final
     score = short_score
 
+    print("30m rows:", len(micro_patterns))
+    print("1h rows :", len(short_patterns))
+    print("4h rows :", len(four_hour_patterns))
+    print("1d rows :", len(mid_patterns))
+    print("1wk rows:", len(long_patterns))
+
     # context_last5 provides a more precise overall direction (preferred)
     interpretation = f"{ticker}: Overall {final} trend based on recent pattern analysis."
     last_updated = None
@@ -375,52 +381,61 @@ def get_cached_detection_result(ticker: str) -> dict | None:
     def _conf(res):
         return round(max(res["probabilities"].values()) * 100) if res else None
 
-    agg_trend      = _verdict(res_agg) or "neutral"   # AGGREGATED: ensemble only, no pattern fallback
-    agg_confidence = _conf(res_agg)
-    short_trend    = _verdict(res_1h)  or final
-    mid_trend      = _verdict(res_agg) or mid_final
-    long_trend     = _verdict(res_1wk) or long_final
+        # Multi-timeframe trend must come from real detected pattern rows only.
+    # Do not use ensemble/default fallback to create fake timeframe trends.
+    agg_trend = None
+    agg_confidence = None
+
+    short_trend = short_final
+    mid_trend = mid_final
+    long_trend = long_final
 
     return {
         "patterns":           patterns,
-        "final":              agg_trend,
+        "final":              final,
         "score":              score,
         "ensemble_confidence": agg_confidence,
-        "details":        details,
-        "interpretation": interpretation,
-        "cached":         True,
-        "last_updated":   last_updated,
+        "details":            details,
+        "interpretation":     interpretation,
+        "cached":             True,
+        "last_updated":       last_updated,
+
         "microTerm": ({
             "trend": micro_final,
             "value": micro_score,
             "confidence": None,
             "patterns": [p["pattern"] for p in micro_patterns[:10]],
-            } if micro_patterns else None),
-        "fourHourTerm": {
+        } if micro_patterns else None),
+
+        "fourHourTerm": ({
             "trend": four_hour_final,
             "value": four_hour_score,
             "confidence": None,
-            "patterns": four_hour_patterns,
-            },
-        "shortTerm": {
+            "patterns": [p["pattern"] for p in four_hour_patterns[:10]],
+        } if four_hour_patterns else None),
+
+        "shortTerm": ({
             "trend": short_trend,
-            "value": score,
-            "confidence": _conf(res_1h),
-            "patterns": [p["pattern"] for p in patterns[:10]],
-        },
+            "value": short_score,
+            "confidence": None,
+            "patterns": [p["pattern"] for p in short_patterns[:10]],
+        } if short_patterns else None),
+
         "midTerm": ({
             "trend": mid_trend,
             "value": mid_score,
-            "confidence": _conf(res_agg),
+            "confidence": None,
             "patterns": [p["pattern"] for p in mid_patterns[:10]],
         } if mid_patterns else None),
+
         "longTerm": ({
             "trend": long_trend,
             "value": long_score,
-            "confidence": _conf(res_1wk),
+            "confidence": None,
             "patterns": [p["pattern"] for p in long_patterns[:10]],
         } if long_patterns else None),
     }
+
 
 
 def get_patterns_summary(ticker: str | None = None, time_interval: str | None = None) -> dict:
