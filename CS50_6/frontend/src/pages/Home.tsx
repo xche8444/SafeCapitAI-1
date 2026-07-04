@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import KLineChart from '../components/KLineChart';
 import ResultsPanel from '../components/ResultsPanel';
 import MultiTimeframeTrendPanel from '../components/MultiTimeframeTrendPanel';
+import TrendIndicatorBanner from '../components/TrendIndicatorBanner';
 import { ModelPerformanceCard } from '../components/ModelPerformanceCard';
 import NewsPanel from '../components/NewsPanel';
 import SocialPanel from '../components/SocialPanel';
@@ -730,6 +731,56 @@ export default function Home() {
 
   const overallTrend = getWeightedOverallTrend();
   const overallConfidence = getWeightedOverallConfidence();
+
+  // Headline Trend Indicator (task 1-c). Prefer the authoritative backend
+  // classification (it is volatility-aware); fall back to a client-side read
+  // from the multi-timeframe rows when the field is absent (e.g. older cache),
+  // which can still surface Bullish/Bearish/Sideways/Reversal Risk.
+  const deriveTrendIndicator = () => {
+    const backend = detectionData?.trendIndicator;
+    if (backend?.state) {
+      return {
+        state: backend.state as string,
+        confidence: backend.confidence ?? overallConfidence,
+        reason: backend.reason ?? '',
+      };
+    }
+
+    const availableRows = multiTimeframeTrendRows.filter(
+      row => row.trend !== 'Updating' && row.confidence !== 'Pending'
+    );
+    if (!availableRows.length) {
+      return {
+        state: 'No Data',
+        confidence: '',
+        reason: 'Run a technical analysis on this symbol to see the overall trend.',
+      };
+    }
+
+    const weights: Record<string, number> = { '1W': 4, '1D': 3, '4H': 2, '1H': 1.5, '30m': 1 };
+    const signed = (tone: string) => (tone === 'positive' ? 1 : tone === 'negative' ? -1 : 0);
+    const netOf = (tfs: string[]) =>
+      availableRows
+        .filter(r => tfs.includes(r.timeframe))
+        .reduce((sum, r) => sum + signed(r.tone) * (weights[r.timeframe] ?? 1), 0);
+
+    const higherNet = netOf(['1W', '1D', '4H']);
+    const lowerNet = netOf(['1H', '30m']);
+    const total = netOf(['1W', '1D', '4H', '1H', '30m']);
+
+    let state = 'Sideways';
+    if ((higherNet > 0 && lowerNet < 0) || (higherNet < 0 && lowerNet > 0)) {
+      state = 'Reversal Risk';
+    } else if (total >= 2) {
+      state = 'Bullish';
+    } else if (total <= -2) {
+      state = 'Bearish';
+    }
+
+    return { state, confidence: overallConfidence, reason: '' };
+  };
+  const trendIndicator = deriveTrendIndicator();
+
   const trendSummary = multiTimeframeTrendRows.length
     ? 'Weighted by higher timeframe direction from available 30m, 1H, 1D, and 1W signals.'
     : 'No timeframe trend data available yet.';
@@ -905,7 +956,14 @@ export default function Home() {
         </div>
       )}
 
-      {/* Chart + Patterns */}
+      {/* Trend Indicator — headline market direction (task 1-c) */}
+      <TrendIndicatorBanner
+        isDark={isDark}
+        state={trendIndicator.state}
+        confidence={trendIndicator.confidence}
+        reason={trendIndicator.reason}
+      />
+
       {/* Chart + Patterns */}
       <div className="flex flex-col xl:flex-row items-stretch gap-6 mb-6 xl:h-[660px]">
         <div className="w-full xl:w-3/4 h-[500px] xl:h-auto">

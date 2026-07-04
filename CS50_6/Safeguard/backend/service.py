@@ -5,6 +5,7 @@ Responsibility: provide CRUD operations for routes; writes are delegated to db/w
 import sys
 import os
 import json
+import numpy as np
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -282,6 +283,140 @@ def get_detection_interval_status(ticker: str, intervals: list[str] | None = Non
     counts = {row[0]: row[1] for row in rows}
     return {interval: counts.get(interval, 0) > 0 for interval in intervals}
 
+
+# ── Trend Indicator (technical-analysis plan task 1-c) ────────────────
+# A single headline market-direction indicator, shown prominently on the
+# analysis screen to convey the overall picture "at a glance". Five states:
+#     Bullish · Bearish · Sideways · Reversal Risk · High Volatility
+# It reuses the multi-timeframe pattern trends built for the trend panel
+# (task 1-b) for direction/reversal, and adds a real ATR-based volatility
+# read for the "High Volatility" state.
+
+_TREND_TF_WEIGHTS = {"1wk": 4.0, "1d": 3.0, "4h": 2.0, "1h": 1.5, "30m": 1.0}
+_HIGHER_TFS = ("1wk", "1d", "4h")
+_LOWER_TFS = ("1h", "30m")
+# ATR(14)/price fraction at/above which the market is flagged "High Volatility".
+_HIGH_VOL_ATR_PCT = float(os.getenv("TREND_HIGH_VOL_ATR_PCT", "0.05"))
+# Weighted-vote magnitude needed to call a clear Bullish/Bearish direction.
+_DIRECTION_THRESHOLD = float(os.getenv("TREND_DIRECTION_THRESHOLD", "2.0"))
+
+
+def _tf_signed(trend) -> int:
+    """Map a trend label to +1 (up) / -1 (down) / 0 (neutral or missing)."""
+    t = (trend or "").strip().lower()
+    if t in ("bullish", "positive"):
+        return 1
+    if t in ("bearish", "negative"):
+        return -1
+    return 0
+
+
+def classify_trend_indicator(trends: dict, volatility_pct: float | None = None) -> dict:
+    """Pure classifier for the headline trend indicator.
+
+    Args:
+        trends: maps a timeframe key (30m/1h/4h/1d/1wk) to a trend label
+                ('bullish'/'bearish'/'neutral'/None).
+        volatility_pct: ATR(14)/price fraction, or None when unavailable.
+
+    Returns a dict: {state, confidence, reason, score, strength, volatilityPct}.
+    """
+    weighted = 0.0
+    max_weight = 0.0
+    coverage = 0
+    for k, w in _TREND_TF_WEIGHTS.items():
+        s = _tf_signed(trends.get(k))
+        if s != 0:
+            weighted += s * w
+            max_weight += w
+            coverage += 1
+
+    higher_net = sum(_tf_signed(trends.get(k)) * _TREND_TF_WEIGHTS[k] for k in _HIGHER_TFS)
+    lower_net = sum(_tf_signed(trends.get(k)) * _TREND_TF_WEIGHTS[k] for k in _LOWER_TFS)
+    strength = (abs(weighted) / max_weight) if max_weight else 0.0
+
+    if strength >= 0.66 and coverage >= 3:
+        confidence = "High"
+    elif strength >= 0.33 and coverage >= 2:
+        confidence = "Medium"
+    else:
+        confidence = "Low"
+
+    # Precedence: a real volatility spike first, then a higher/lower-timeframe
+    # conflict (reversal), then the weighted direction.
+    if volatility_pct is not None and volatility_pct >= _HIGH_VOL_ATR_PCT:
+        state = "High Volatility"
+        reason = (
+            f"Elevated volatility (ATR {volatility_pct * 100:.1f}% of price) — "
+            "manage position size and avoid over-trading."
+        )
+        confidence = "High" if volatility_pct >= _HIGH_VOL_ATR_PCT * 1.5 else "Medium"
+    elif max_weight == 0:
+        state = "Sideways"
+        reason = "No directional pattern signal across timeframes yet."
+        confidence = "Low"
+    elif (higher_net > 0 and lower_net < 0) or (higher_net < 0 and lower_net > 0):
+        state = "Reversal Risk"
+        hi = "bullish" if higher_net > 0 else "bearish"
+        lo = "bullish" if lower_net > 0 else "bearish"
+        reason = (
+            f"Higher timeframes {hi} while lower timeframes {lo} — "
+            "possible turning point."
+        )
+    elif weighted >= _DIRECTION_THRESHOLD:
+        state = "Bullish"
+        reason = "Upward agreement across weighted timeframes."
+    elif weighted <= -_DIRECTION_THRESHOLD:
+        state = "Bearish"
+        reason = "Downward agreement across weighted timeframes."
+    else:
+        state = "Sideways"
+        reason = "Mixed or weak signals — no clear directional edge."
+
+    return {
+        "state": state,
+        "confidence": confidence,
+        "reason": reason,
+        "score": round(weighted, 2),
+        "strength": round(strength, 2),
+        "volatilityPct": round(volatility_pct, 4) if volatility_pct is not None else None,
+    }
+
+
+def _compute_volatility_pct(ticker: str) -> float | None:
+    """ATR(14)/close on daily bars as a volatility read.
+
+    Guarded end to end: disabled via TREND_INDICATOR_VOLATILITY=0, and any
+    failure (network, sparse data) returns None so the indicator degrades to
+    direction-only rather than erroring on the cached path.
+    """
+    if os.getenv("TREND_INDICATOR_VOLATILITY", "1") == "0":
+        return None
+    try:
+        from pipeline.fetcher import fetch_ohlcv
+
+        df = fetch_ohlcv(ticker, period="3mo", interval="1d")
+        if df is None or df.empty or len(df) < 15:
+            return None
+
+        high = df["High"].astype(float).to_numpy()
+        low = df["Low"].astype(float).to_numpy()
+        close = df["Close"].astype(float).to_numpy()
+        prev_close = close[:-1]
+        true_range = np.maximum(
+            high[1:] - low[1:],
+            np.maximum(np.abs(high[1:] - prev_close), np.abs(low[1:] - prev_close)),
+        )
+        atr = float(np.mean(true_range[-14:]))
+        ref = float(close[-1])
+        if ref <= 0:
+            return None
+        return atr / ref
+    except Exception as exc:  # pragma: no cover - defensive I/O guard
+        print(f"[trend-indicator] volatility calc failed for {ticker}: {exc}")
+        return None
+
+
 # CACHED DETECTION RESULT
 def get_cached_detection_result(ticker: str) -> dict | None:
     """
@@ -390,6 +525,20 @@ def get_cached_detection_result(ticker: str) -> dict | None:
     mid_trend = mid_final
     long_trend = long_final
 
+    # Headline trend indicator (task 1-c). Only feed a timeframe into the
+    # classifier when it actually has detected patterns, so empty timeframes
+    # do not masquerade as a "neutral" vote.
+    _tf_trends = {
+        "30m": micro_final if micro_patterns else None,
+        "1h": short_final if short_patterns else None,
+        "4h": four_hour_final if four_hour_patterns else None,
+        "1d": mid_final if mid_patterns else None,
+        "1wk": long_final if long_patterns else None,
+    }
+    trend_indicator = classify_trend_indicator(
+        _tf_trends, _compute_volatility_pct(ticker)
+    )
+
     return {
         "patterns":           patterns,
         "final":              final,
@@ -399,6 +548,7 @@ def get_cached_detection_result(ticker: str) -> dict | None:
         "interpretation":     interpretation,
         "cached":             True,
         "last_updated":       last_updated,
+        "trendIndicator":     trend_indicator,
 
         "microTerm": ({
             "trend": micro_final,
