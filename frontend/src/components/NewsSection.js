@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
 import { Newspaper, ExternalLink, Clock, Loader2, Badge } from 'lucide-react';
@@ -7,11 +7,18 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
   const preferredKey = preferredCoins.join(',');
   const marketType = isStock ? 'stock' : isForex ? 'forex' : 'crypto';
   const cacheKey = `news-section:${marketType}:${coin?.symbol || ''}:${preferredKey}`;
+  const assetRequestKey = `${coin?.symbol || 'general'}:${coin?.name || ''}:${isStock}:${isForex}:${marketType}`;
   const [news, setNews] = useState([]);
+  const [newsAssetKey, setNewsAssetKey] = useState(assetRequestKey);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedNews, setExpandedNews] = useState({});
+  const newsRequestSeqRef = useRef(0);
+  const summaryRequestSeqRef = useRef(0);
+  const latestAssetKeyRef = useRef(assetRequestKey);
+  const lastSuccessfulNewsByAssetRef = useRef({});
+  latestAssetKeyRef.current = assetRequestKey;
 
   const PAGE_SIZE = 5;
   const [relatedPage, setRelatedPage] = useState(1);
@@ -90,6 +97,14 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
 
   useEffect(() => {
     let isMounted = true;
+    const requestAssetKey = assetRequestKey;
+    const requestId = newsRequestSeqRef.current + 1;
+    newsRequestSeqRef.current = requestId;
+    const isLatestRequest = () => (
+      isMounted
+      && requestId === newsRequestSeqRef.current
+      && latestAssetKeyRef.current === requestAssetKey
+    );
     setLoading(true);
 
     const readCachedNews = () => {
@@ -119,17 +134,18 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
 
     const mapSentimentItems = (items = []) =>
       items.map(item => ({
-        headline: item.title || '',
+        headline: item.title || item.headline || '',
         source: item.source || '',
-        time: item.time_published || '',
+        time: item.time_published || item.published_at || item.time || '',
         url: item.url || '',
         sentiment: item.overall_sentiment_label || 'Neutral',
-        sentimentScore: item.overall_sentiment_score || 0,
+        sentimentScore: item.overall_sentiment_score ?? item.sentiment_score ?? 0,
         authors: item.authors || [],
         summary: item.summary || '',
         bannerImage: item.banner_image || '',
         category: item.category || '',
         tickerSentiments: item.ticker_sentiment || item.ticker_sentiments || [],
+        tickers: item.tickers || item.symbols || item.relatedTickers || item.related_tickers || [],
       }));
 
     const mapCurrentNewsItems = (rows = []) =>
@@ -185,8 +201,17 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
             { method: 'GET' },
             '/api'
           );
-          return response?.success && Array.isArray(response.items)
-            ? mapSentimentItems(response.items)
+          const responseItems =
+            (Array.isArray(response?.items) && response.items)
+            || (Array.isArray(response?.articles) && response.articles)
+            || (Array.isArray(response?.news_items) && response.news_items)
+            || (Array.isArray(response?.feed) && response.feed)
+            || (Array.isArray(response?.data) && response.data)
+            || (Array.isArray(response?.data?.items) && response.data.items)
+            || (Array.isArray(response?.data?.articles) && response.data.articles)
+            || [];
+          return response?.success && responseItems.length > 0
+            ? mapSentimentItems(responseItems)
             : [];
         };
 
@@ -203,61 +228,144 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
         let tickerNews = [];
         let generalNews = [];
         let currentNews = [];
+        let messageFetchFailed = false;
+        let tickerFetchFailed = false;
+        let generalFetchFailed = false;
+        let currentFetchFailed = false;
 
         if (messageAssetParams) {
-          const messageFeed = await messageIntelligenceService.getNewsFeed({
-            ...messageAssetParams,
-            limit: 30,
-          });
-          if (Array.isArray(messageFeed?.items) && messageFeed.items.length > 0) {
-            messageNews = mapMessageNewsItems(messageFeed.items);
-            console.log('[NewsSection] Message Intelligence asset feed fetched:', messageNews.length, 'articles');
+          try {
+            const messageFeed = await messageIntelligenceService.getNewsFeed({
+              ...messageAssetParams,
+              limit: 30,
+            });
+            if (Array.isArray(messageFeed?.items) && messageFeed.items.length > 0) {
+              messageNews = mapMessageNewsItems(messageFeed.items);
+            }
+            console.log('[NewsSection] Message Intelligence asset feed fetched:', {
+              assetKey: requestAssetKey,
+              messageNewsCount: messageNews.length,
+            });
+          } catch (messageErr) {
+            messageFetchFailed = true;
+            console.warn('[NewsSection] Message Intelligence asset feed failed:', {
+              assetKey: requestAssetKey,
+              error: messageErr,
+            });
           }
         }
 
         // Keep the older ticker-specific ingestion sources in the mix instead of
         // hiding them whenever Message Intelligence returns only a few articles.
         if (tickers) {
-          tickerNews = await fetchSentimentNews(
-            `/news/sentiment?tickers=${tickers}&limit=100&sort=LATEST&market=${marketType}`
-          );
-          console.log(`[NewsSection] ${marketType} ticker news fetched:`, tickerNews.length, 'articles');
+          try {
+            tickerNews = await fetchSentimentNews(
+              `/news/sentiment?tickers=${tickers}&limit=100&sort=LATEST&market=${marketType}`
+            );
+            console.log(`[NewsSection] ${marketType} ticker news fetched:`, {
+              assetKey: requestAssetKey,
+              tickerNewsCount: tickerNews.length,
+            });
+            if (tickerNews.length === 0) {
+              console.warn('[NewsSection] Ticker news returned 0 articles:', {
+                assetKey: requestAssetKey,
+                tickers,
+                marketType,
+              });
+            }
+          } catch (tickerErr) {
+            tickerFetchFailed = true;
+            console.warn('[NewsSection] Ticker news request failed:', {
+              assetKey: requestAssetKey,
+              tickers,
+              marketType,
+              error: tickerErr,
+            });
+          }
         }
 
         newsData = mergeUniqueNewsItems(messageNews, tickerNews);
+        const assetSpecificNews = mergeUniqueNewsItems(messageNews, tickerNews);
 
         // Backfill with the broader stored-news routes when asset-specific coverage
         // is too thin, so the Dashboard still exposes the older ingestion sources.
         if (newsData.length < 8 || countUniqueSources(newsData) < 4) {
-          generalNews = await fetchSentimentNews('/news/sentiment?limit=100&sort=LATEST');
+          try {
+            generalNews = await fetchSentimentNews('/news/sentiment?limit=100&sort=LATEST');
+          } catch (fallbackErr) {
+            generalFetchFailed = true;
+            console.warn('[NewsSection] General sentiment fallback failed:', fallbackErr);
+            generalNews = [];
+          }
           console.log('[NewsSection] General sentiment supplement fetched:', generalNews.length, 'articles');
           newsData = mergeUniqueNewsItems(newsData, generalNews);
         }
 
         if (newsData.length < 8 || countUniqueSources(newsData) < 4) {
-          currentNews = await fetchCurrentNews();
+          try {
+            currentNews = await fetchCurrentNews();
+          } catch (fallbackErr) {
+            currentFetchFailed = true;
+            console.warn('[NewsSection] Current news fallback failed:', fallbackErr);
+            currentNews = [];
+          }
           console.log('[NewsSection] Current news fallback fetched:', currentNews.length, 'articles');
           newsData = mergeUniqueNewsItems(newsData, currentNews);
         }
 
         const uniqueNews = mergeUniqueNewsItems(newsData);
 
-        if (isMounted) {
-          const finalNews = uniqueNews.length > 0 ? uniqueNews : (cachedNews || []);
-          if (uniqueNews.length > 0) {
+        if (isLatestRequest()) {
+          const lastSuccessfulAssetNews = lastSuccessfulNewsByAssetRef.current[requestAssetKey] || [];
+          const sameAssetCachedNews = lastSuccessfulAssetNews.length > 0 ? lastSuccessfulAssetNews : (cachedNews || []);
+          const hadTransientFailure = messageFetchFailed || tickerFetchFailed || generalFetchFailed || currentFetchFailed;
+          const shouldReuseAssetCache = assetSpecificNews.length === 0 && sameAssetCachedNews.length > 0;
+          const finalNews = shouldReuseAssetCache
+            ? sameAssetCachedNews
+            : (uniqueNews.length > 0 ? uniqueNews : (cachedNews || []));
+          if (assetSpecificNews.length > 0 && uniqueNews.length > 0) {
+            lastSuccessfulNewsByAssetRef.current[requestAssetKey] = uniqueNews;
             persistNews(uniqueNews);
+          } else if (shouldReuseAssetCache) {
+            console.warn('[NewsSection] Reusing cached asset news after empty/failed fetch:', {
+              assetKey: requestAssetKey,
+              cachedCount: sameAssetCachedNews.length,
+              assetSpecificCount: assetSpecificNews.length,
+              finalResponseCount: uniqueNews.length,
+              hadTransientFailure,
+            });
           }
           setNews(finalNews);
+          setNewsAssetKey(requestAssetKey);
           setError(null);
           setLoading(false);
-          console.log('[NewsSection] Final news set:', finalNews.length, 'articles');
+          console.log('[NewsSection] Final news set:', {
+            assetKey: requestAssetKey,
+            newsAssetKey: requestAssetKey,
+            messageNewsCount: messageNews.length,
+            tickerNewsCount: tickerNews.length,
+            assetSpecificCount: assetSpecificNews.length,
+            hadTransientFailure,
+            totalNews: finalNews.length,
+            sampleTitles: finalNews.slice(0, 2).map(item => item.headline),
+            sampleTickers: finalNews.slice(0, 2).map(item => item.tickers || item.tickerSentiments || []),
+          });
         }
       } catch (err) {
         console.error('Error fetching news:', err);
-        if (isMounted) {
+        if (isLatestRequest()) {
+          const lastSuccessfulAssetNews = lastSuccessfulNewsByAssetRef.current[requestAssetKey] || [];
           const cachedNews = readCachedNews();
-          if (cachedNews && cachedNews.length > 0) {
-            setNews(cachedNews);
+          const fallbackNews = lastSuccessfulAssetNews.length > 0 ? lastSuccessfulAssetNews : cachedNews;
+          if (fallbackNews && fallbackNews.length > 0) {
+            if (lastSuccessfulAssetNews.length > 0) {
+              console.warn('[NewsSection] Reusing cached asset news after fetch error:', {
+                assetKey: requestAssetKey,
+                cachedCount: lastSuccessfulAssetNews.length,
+              });
+            }
+            setNews(fallbackNews);
+            setNewsAssetKey(requestAssetKey);
             setError(null);
           } else {
             setError('Failed to load news.');
@@ -270,10 +378,35 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     fetchNews();
 
     return () => { isMounted = false; };
-  }, [cacheKey, coin, preferredCoins, isStock, isForex, marketType]);
+  }, [cacheKey, coin, preferredCoins, isStock, isForex, marketType, assetRequestKey]);
+
+  const getValidNewsSentimentScore = (item) => {
+    const candidates = [
+      item?.sentimentScore,
+      item?.sentiment_score,
+      item?.overallSentimentScore,
+      item?.overall_sentiment_score,
+      item?.average_sentiment,
+      item?.score,
+    ];
+    for (const candidate of candidates) {
+      if (candidate === null || candidate === undefined || candidate === '') continue;
+      const value = Number(candidate);
+      if (Number.isFinite(value)) return value;
+    }
+    return null;
+  };
 
   useEffect(() => {
     let isMounted = true;
+    const requestAssetKey = assetRequestKey;
+    const requestId = summaryRequestSeqRef.current + 1;
+    summaryRequestSeqRef.current = requestId;
+    const isLatestRequest = () => (
+      isMounted
+      && requestId === summaryRequestSeqRef.current
+      && latestAssetKeyRef.current === requestAssetKey
+    );
 
     const fetchSummary = async () => {
       try {
@@ -282,34 +415,36 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
         if (messageAssetParams) {
           const messageSummary = await messageIntelligenceService.getNewsSummary(messageAssetParams);
           const assetSentiment = messageSummary?.summary?.asset_sentiment;
-          if (!isMounted) return;
+          if (!isLatestRequest()) return;
           if (assetSentiment && assetSentiment.average_sentiment !== null && assetSentiment.average_sentiment !== undefined) {
             setSummary({
               averageScore: Number(assetSentiment.average_sentiment),
-              totalItems: assetSentiment.matched_articles || assetSentiment.article_count || 0,
+              totalItems: assetSentiment.matched_articles ?? assetSentiment.article_count ?? 0,
             });
             return;
           }
         }
 
-        const response = await apiService.makeRequest(
-          `/news/sentiment/summary?market=${marketType}&window_hours=24&limit=1000`,
-          { method: 'GET' },
-          '/api'
-        );
+        if (!isLatestRequest()) return;
 
-        if (!isMounted) return;
+        const currentAssetNews = newsAssetKey === assetRequestKey ? news : [];
+        const assetNews = coin?.symbol
+          ? currentAssetNews.filter(item => isRelatedToCoin(item, coin))
+          : [];
+        const validScores = assetNews
+          .map(getValidNewsSentimentScore)
+          .filter(score => score !== null);
 
-        if (response?.success && response.average_sentiment_score !== undefined) {
+        if (validScores.length > 0) {
           setSummary({
-            averageScore: Number(response.average_sentiment_score),
-            totalItems: response.total_articles || response.count || 0,
+            averageScore: validScores.reduce((total, score) => total + score, 0) / validScores.length,
+            totalItems: validScores.length,
           });
         } else {
           setSummary(null);
         }
       } catch {
-        if (isMounted) {
+        if (isLatestRequest()) {
           setSummary(null);
         }
       }
@@ -320,21 +455,22 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     return () => {
       isMounted = false;
     };
-  }, [coin?.category, coin?.name, coin?.symbol, isForex, isStock, marketType]);
+  }, [coin?.category, coin?.name, coin?.symbol, isForex, isStock, marketType, news, newsAssetKey, assetRequestKey]);
 
   useEffect(() => {
     const sortByTimeDesc = (arr) => arr.slice().sort((a, b) => new Date(b.time) - new Date(a.time));
     let rn = [];
     let gn = [];
+    const currentAssetNews = newsAssetKey === assetRequestKey ? news : [];
     if (coin?.symbol) {
-      rn = sortByTimeDesc(news.filter(item => isRelatedToCoin(item, coin)));
-      gn = sortByTimeDesc(news.filter(item => !isRelatedToCoin(item, coin)));
+      rn = sortByTimeDesc(currentAssetNews.filter(item => isRelatedToCoin(item, coin)));
+      gn = sortByTimeDesc(currentAssetNews.filter(item => !isRelatedToCoin(item, coin)));
     } else if (preferredCoins.length > 0) {
-      rn = sortByTimeDesc(news.filter(isRelatedToAnyPreferred));
-      gn = sortByTimeDesc(news.filter(item => !isRelatedToAnyPreferred(item)));
+      rn = sortByTimeDesc(currentAssetNews.filter(isRelatedToAnyPreferred));
+      gn = sortByTimeDesc(currentAssetNews.filter(item => !isRelatedToAnyPreferred(item)));
     } else {
       rn = [];
-      gn = sortByTimeDesc(news);
+      gn = sortByTimeDesc(currentAssetNews);
     }
     const maxRelated = Math.max(1, Math.ceil(rn.length / PAGE_SIZE));
     const maxGeneral = Math.max(1, Math.ceil(gn.length / PAGE_SIZE));
@@ -342,7 +478,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     setGeneralPage(prev => Math.min(Math.max(prev, 1), maxGeneral));
     setRelatedInput(prev => String(Math.min(Math.max(parseInt(prev || '1', 10) || 1, 1), maxRelated)));
     setGeneralInput(prev => String(Math.min(Math.max(parseInt(prev || '1', 10) || 1, 1), maxGeneral)));
-  }, [news, coin, preferredCoins]);
+  }, [news, newsAssetKey, assetRequestKey, coin, preferredCoins]);
 
   useEffect(() => {
     setRelatedPage(1);
@@ -402,6 +538,28 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     return `${normalizedText.slice(0, maxChars).trimEnd()}...`;
   };
 
+  const getAssetSearchTerms = (coinObj) => {
+    const symbol = `${coinObj?.symbol || ''}`.trim();
+    const normalizedSymbol = symbol.toUpperCase().replace('USD', '').split('/')[0];
+    const aliasMap = {
+      BTC: ['Bitcoin'],
+      ETH: ['Ethereum'],
+      SOL: ['Solana'],
+      AAPL: ['Apple'],
+    };
+    return [
+      symbol,
+      normalizedSymbol,
+      coinObj?.name,
+      ...(aliasMap[normalizedSymbol] || []),
+    ]
+      .filter(Boolean)
+      .map(term => `${term}`.trim())
+      .filter(Boolean);
+  };
+
+  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
   const isRelatedToCoin = (item, coinObj) => {
     if (!coinObj) return false;
 
@@ -409,7 +567,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     if (item.tickerSentiments && Array.isArray(item.tickerSentiments)) {
       const symbol = coinObj.symbol?.toUpperCase();
       if (symbol) {
-        return item.tickerSentiments.some(ts => {
+        const hasTickerSentimentMatch = item.tickerSentiments.some(ts => {
           const ticker = ts.ticker?.toUpperCase() || '';
           
           // For forex: match "FOREX:EUR" with "EUR/USD" or "EUR"
@@ -428,16 +586,31 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
           // For stock or exact match: direct comparison
           return ticker === symbol;
         });
+        if (hasTickerSentimentMatch) return true;
+      }
+    }
+
+    const explicitTickers = [
+      ...(Array.isArray(item.tickers) ? item.tickers : []),
+      ...(Array.isArray(item.symbols) ? item.symbols : []),
+      ...(Array.isArray(item.relatedTickers) ? item.relatedTickers : []),
+    ];
+    if (explicitTickers.length > 0 && coinObj.symbol) {
+      const symbol = coinObj.symbol.toUpperCase();
+      const baseSymbol = symbol.replace('USD', '').split('/')[0];
+      if (explicitTickers.some(value => {
+        const ticker = `${value || ''}`.toUpperCase().replace('CRYPTO:', '').replace('FOREX:', '');
+        return ticker === symbol || ticker === baseSymbol;
+      })) {
+        return true;
       }
     }
 
     // Fallback to headline/source matching if ticker_sentiments not available
-    const termsToMatch = [];
-    if (coinObj.symbol) termsToMatch.push(coinObj.symbol.toUpperCase());
-    if (coinObj.name) termsToMatch.push(coinObj.name.toLowerCase());
+    const termsToMatch = getAssetSearchTerms(coinObj);
     if (termsToMatch.length === 0) return false;
-    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.join('|')})([^a-zA-Z0-9]|$)`, 'i');
-    return regex.test(item.headline) || regex.test(item.source);
+    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.map(escapeRegExp).join('|')})([^a-zA-Z0-9]|$)`, 'i');
+    return regex.test(item.headline) || regex.test(item.source) || regex.test(item.summary) || regex.test(item.url);
   };
 
   const isRelatedToAnyPreferred = (item) => {
@@ -446,27 +619,36 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
 
   let relatedNews = [];
   let generalNews = [];
+  const currentAssetNews = newsAssetKey === assetRequestKey ? news : [];
 
   if (coin?.symbol) {
-    relatedNews = news.filter(item => isRelatedToCoin(item, coin));
-    generalNews = news.filter(item => !isRelatedToCoin(item, coin));
+    relatedNews = currentAssetNews.filter(item => isRelatedToCoin(item, coin));
+    generalNews = currentAssetNews.filter(item => !isRelatedToCoin(item, coin));
     console.log('[NewsSection] Filtered by coin:', { 
+      assetKey: assetRequestKey,
+      newsAssetKey,
       coinSymbol: coin.symbol, 
-      totalNews: news.length,
+      totalNews: currentAssetNews.length,
       relatedCount: relatedNews.length, 
-      generalCount: generalNews.length 
+      generalCount: generalNews.length,
+      sampleTitles: currentAssetNews.slice(0, 2).map(item => item.headline),
+      sampleTickers: currentAssetNews.slice(0, 2).map(item => item.tickers || item.tickerSentiments || []),
     });
   } else if (preferredCoins.length > 0) {
-    relatedNews = news.filter(isRelatedToAnyPreferred);
-    generalNews = news.filter(item => !isRelatedToAnyPreferred(item));
+    relatedNews = currentAssetNews.filter(isRelatedToAnyPreferred);
+    generalNews = currentAssetNews.filter(item => !isRelatedToAnyPreferred(item));
     console.log('[NewsSection] Filtered by preferred coins:', { 
+      assetKey: assetRequestKey,
+      newsAssetKey,
       preferredCoins,
-      totalNews: news.length,
+      totalNews: currentAssetNews.length,
       relatedCount: relatedNews.length, 
-      generalCount: generalNews.length 
+      generalCount: generalNews.length,
+      sampleTitles: currentAssetNews.slice(0, 2).map(item => item.headline),
+      sampleTickers: currentAssetNews.slice(0, 2).map(item => item.tickers || item.tickerSentiments || []),
     });
   } else {
-    generalNews = news;
+    generalNews = currentAssetNews;
   }
 
   const sortByTimeDesc = arr => arr.slice().sort((a, b) => new Date(b.time) - new Date(a.time));
@@ -484,12 +666,6 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
   }
   const hasMoreRelated = userMode === "demo" && relatedNews.length >= 6;
   const hasMoreGeneral = userMode === "demo" && generalNews.length >= 6;
-
-  useEffect(() => {
-    if (mode === 'related' && relatedNews.length === 0 && generalNews.length > 0) {
-      setMode('general');
-    }
-  }, [mode, relatedNews.length, generalNews.length]);
 
   //
   const relatedTotalPages = Math.max(1, Math.ceil(relatedNews.length / PAGE_SIZE));
@@ -769,14 +945,16 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
           </div>
         ) : error ? (
           <div className="mt-4 text-red-500">{error}</div>
-        ) : news.length === 0 ? (
+        ) : currentAssetNews.length === 0 ? (
           <div className="mt-4 text-muted-foreground">No news found.</div>
         ) : (
           <div className="mt-4 space-y-4">
             {mode === 'related' ? (
               <div>
                 {relatedNews.length === 0 ? (
-                  <div className="text-muted-foreground">No news found.</div>
+                  <div className="text-muted-foreground">
+                    No related news for {coin?.symbol || 'the selected asset'}.
+                  </div>
                 ) : (
                   <>
                     {displayRelatedNews.map((n, i) => {
