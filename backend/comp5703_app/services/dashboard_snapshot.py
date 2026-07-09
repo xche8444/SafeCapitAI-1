@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from comp5703_app.repositories import db_repository
+from comp5703_app.services.canonical_companies import canonical_filter_report, filter_canonical_companies
 
 DEFAULT_SNAPSHOT_PATH = Path(os.getenv("COMP5703_DASHBOARD_SNAPSHOT_PATH", "/app/data/comp5703_dashboard_snapshot.json"))
 
@@ -132,7 +133,9 @@ def build_dashboard_snapshot(
         europe_candidates.extend(_companies_for_market(market_id=market_id, year=year, limit=europe_country_limit))
     europe_companies = _sort_by_assets(_unique_companies(europe_candidates))[:europe_limit]
 
-    companies = _unique_companies([*us_companies, *europe_companies, *australia_companies])
+    raw_companies = _unique_companies([*us_companies, *europe_companies, *australia_companies])
+    canonical_report = canonical_filter_report(raw_companies)
+    companies = _unique_companies(list(filter_canonical_companies(raw_companies)))
     payloads = _company_payloads(companies, year=year)
 
     return {
@@ -144,6 +147,7 @@ def build_dashboard_snapshot(
             "europe": {"requested": europe_limit, "actual": len(europe_companies), "markets": EUROPE_MARKETS},
             "australia": {"requested": australia_limit, "actual": len(australia_companies)},
         },
+        "canonicalFilter": canonical_report,
         "markets": _snapshot_markets(companies),
         "companies": companies,
         **payloads,

@@ -6,7 +6,9 @@ import re
 from functools import lru_cache
 from typing import Any, Optional
 
+from comp5703_app.languages import language_options
 from comp5703_app.repositories import db_repository
+from comp5703_app.services.canonical_companies import filter_canonical_companies
 from comp5703_app.services.dashboard_snapshot import snapshot_path
 
 ASSET_BUCKETS = ["All Sizes", "Under $75B", "$75B-$150B", "Over $150B"]
@@ -57,7 +59,8 @@ def _snapshot() -> Optional[dict[str, Any]]:
 
 def _companies() -> list[dict[str, Any]]:
     data = _snapshot()
-    return list(data.get("companies") or []) if data else []
+    companies = list(data.get("companies") or []) if data else []
+    return list(filter_canonical_companies(companies))
 
 
 def _asset_bucket(assets: float) -> str:
@@ -182,7 +185,18 @@ def list_markets() -> list[dict]:
     data = _snapshot()
     if data is None:
         return db_repository.list_markets()
-    return list(data.get("markets") or [])
+    counts: dict[str, int] = {}
+    for company in _companies():
+        market_id = str(company.get("countryId") or "")
+        if market_id:
+            counts[market_id] = counts.get(market_id, 0) + 1
+    markets: list[dict] = []
+    for market in data.get("markets") or []:
+        market_id = str(market.get("id") or "")
+        if market_id not in counts:
+            continue
+        markets.append({**market, "companyCount": counts[market_id]})
+    return markets
 
 
 def get_market_detail(*, market_id: str, year: int) -> Optional[dict]:
@@ -384,7 +398,7 @@ def get_filters() -> dict:
         "sectors": sectors,
         "assetBuckets": ASSET_BUCKETS,
         "riskLevels": RISK_LEVEL_FILTERS,
-        "languages": db_repository.get_filters().get("languages", []),
+        "languages": language_options(),
     }
 
 

@@ -216,7 +216,7 @@ const SEARCH_COMPANY_LIMIT = 200
 const STARTUP_POLL_INTERVAL_MS = 900
 const INIT_RETRY_DELAY_MS = 1200
 const STARTUP_PROGRESS_TICK_MS = 220
-const STARTUP_EXIT_DELAY_MS = 420
+const STARTUP_EXIT_DELAY_MS = 120
 const DEFAULT_LANGUAGE = 'en'
 const ALL_INDUSTRIES = 'All Industries'
 const ALL_RISK_LEVELS = 'All Risk Levels'
@@ -1197,6 +1197,10 @@ function App() {
   const [hoveredHistoryIndex, setHoveredHistoryIndex] = useState<number | null>(null)
   const [searchDropdownOpen, setSearchDropdownOpen] = useState<'hero' | 'filter' | null>(null)
   const companyDataCacheRef = useRef<Record<string, CompanyCacheEntry>>({})
+  const companyCacheLanguageRef = useRef(DEFAULT_LANGUAGE)
+  const skipNextLanguageMetadataLoadRef = useRef(false)
+  const skipNextKpisLoadRef = useRef(false)
+  const skipNextCompaniesLoadRef = useRef(false)
 
   const debouncedFragilityMin = useDebouncedValue(filters.fragilityMin, 180)
 
@@ -1403,23 +1407,30 @@ function App() {
         fetchDashboardInitial(targetYear, language),
         fetchMarkets(language),
       ])
+      const defaultCompanyId = data.defaultCompanyId
       setYear(targetYear)
       setDetailYear(targetYear)
       setKpis(data.kpis)
       setCompanies(data.companies)
       setSelectedCountryId(null)
-      setSelectedCompanyId(data.defaultCompanyId)
+      setSelectedCompanyId(defaultCompanyId)
       setDetail(null)
       setInsight(null)
       setHistory([])
       setBalanceSheet(null)
       setScoringTrends(null)
+      setPeerConstellation(null)
       setYears(data.filters.years)
       setSectors(data.filters.sectors?.length ? [ALL_INDUSTRIES, ...data.filters.sectors.filter((sector) => sector !== ALL_INDUSTRIES)] : [ALL_INDUSTRIES])
       setAssetBuckets(data.filters.assetBuckets)
       setRiskLevels(data.filters.riskLevels?.length ? data.filters.riskLevels : DEFAULT_RISK_LEVELS)
       setLanguageOptions(data.filters.languages?.length ? data.filters.languages : DEFAULT_LANGUAGE_OPTIONS)
       setMarkets(marketList)
+      companyDataCacheRef.current = {}
+      companyCacheLanguageRef.current = language
+      skipNextLanguageMetadataLoadRef.current = true
+      skipNextKpisLoadRef.current = true
+      skipNextCompaniesLoadRef.current = true
       return true
     } catch (initError) {
       console.error(initError)
@@ -1468,11 +1479,17 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (companyCacheLanguageRef.current === selectedLanguage) return
+    companyCacheLanguageRef.current = selectedLanguage
     companyDataCacheRef.current = {}
   }, [booting, selectedLanguage])
 
   useEffect(() => {
     if (booting) return
+    if (skipNextLanguageMetadataLoadRef.current) {
+      skipNextLanguageMetadataLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadLanguageMetadata = async (): Promise<void> => {
       try {
@@ -1784,6 +1801,10 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (skipNextKpisLoadRef.current) {
+      skipNextKpisLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadKpis = async (): Promise<void> => {
       setError('')
@@ -1816,6 +1837,10 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (skipNextCompaniesLoadRef.current) {
+      skipNextCompaniesLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadCompanies = async (): Promise<void> => {
       setLoadingList(true)

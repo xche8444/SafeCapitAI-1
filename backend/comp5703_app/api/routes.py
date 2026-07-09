@@ -277,7 +277,7 @@ def company_scoring_trends(
 def company_peer_risk_constellation(
     company_id: str,
     limit: int = Query(10, ge=1, le=50),
-    provider: Literal["auto", "openai", "local"] = Query("auto"),
+    provider: Literal["auto", "openai", "local"] = Query("local"),
 ) -> PeerRiskConstellationResponseSchema:
     try:
         constellation = get_peer_risk_constellation(
@@ -288,7 +288,17 @@ def company_peer_risk_constellation(
     except SimilarCompanySearchError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     if constellation is None:
-        raise HTTPException(status_code=404, detail="Company not found")
+        return PeerRiskConstellationResponseSchema(
+            companyId=company_id,
+            renderable=False,
+            reason="company_or_scores_not_found",
+            candidateCount=0,
+            preservedPeerCount=0,
+            omittedPeerCount=0,
+            axisPair=None,
+            selected=None,
+            peers=[],
+        )
     return PeerRiskConstellationResponseSchema(**constellation)
 
 

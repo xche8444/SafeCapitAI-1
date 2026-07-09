@@ -1,0 +1,16 @@
+{
+  "preferredStockCodes": {
+    "abn amro bank": "ABN.AS",
+    "agricultural bank of china": "ACGBY",
+    "aia group": "AAGIY",
+    "alibaba group holding": "BABA",
+    "alphabet": "GOOGL",
+    "berkshire hathaway": "BRK-B",
+    "china construction bank": "CICHY",
+    "hsbc holdings": "HSBC",
+    "industrial and commercial bank of china": "IDCBY",
+    "petroleo brasileiro petrobras": "XPBR.MC",
+    "tencent holdings": "TCEHY",
+    "turkiye is bankasi": "ISCTR.IS"
+  }
+}

@@ -18,6 +18,7 @@ from ..m4_analysis.artifact_store import (
     discover_artifact_countries,
 )
 from ..m4_analysis.config import get_rule_config
+from ..services.canonical_companies import canonical_company_ids
 
 ASSET_BUCKETS = ["All Sizes", "Under $75B", "$75B-$150B", "Over $150B"]
 RISK_LEVEL_FILTERS = ["All Risk Levels", "Fragile", "Warning", "Stable"]
@@ -499,6 +500,7 @@ def clear_metadata_cache() -> None:
     _line_item_table.cache_clear()
     _company_name_lookup.cache_clear()
     _cached_latest_rows.cache_clear()
+    _canonical_company_ids_for_year.cache_clear()
     _sector_lookup.cache_clear()
 
 
@@ -587,6 +589,35 @@ def _row_matches_filters(
     company_code = str(row["company_code"])
     company_name = _company_display_name(country_slug, company_code, row.get("company_name"))
     return _matches_search(country_slug, company_name, company_code, search, resolved_sector)
+
+
+def _canonical_candidate_from_row(market_id: str, row: Mapping[str, Any], resolved_sector: str = FINANCIAL_SECTOR) -> dict[str, Any]:
+    company_code = str(row["company_code"])
+    company_name = _company_display_name(market_id, company_code, row.get("company_name"))
+    return {
+        "id": _company_id(market_id, company_code),
+        "stockCode": company_code,
+        "name": company_name,
+        "countryId": market_id,
+        "country": _market_name(market_id),
+        "sector": resolved_sector,
+        "riskLevel": str(row.get("risk_level") or "unknown"),
+        "riskState": str(row.get("risk_state") or "Unknown"),
+        "snapshot": _snapshot_from_artifact(row),
+    }
+
+
+@lru_cache(maxsize=16)
+def _canonical_company_ids_for_year(year: int) -> frozenset[str]:
+    candidates = []
+    for market_id, row in _cached_latest_rows(year, None):
+        company_name = str(row.get("company_name") or row.get("company_code") or "")
+        candidates.append(_canonical_candidate_from_row(market_id, row, _resolve_sector_cached(market_id, company_name)))
+    return frozenset(canonical_company_ids(candidates))
+
+
+def _is_canonical_row(year: int, market_id: str, row: Mapping[str, Any]) -> bool:
+    return _company_id(market_id, str(row["company_code"])) in _canonical_company_ids_for_year(year)
 
 
 def _pick_first(data: dict[str, float], *keys: str) -> Optional[float]:
@@ -823,37 +854,40 @@ def _previous_company_row(session, market_id: str, company_code: str, year: int)
 
 
 def list_markets() -> list[dict]:
-    with SessionLocal() as session:
-        items: list[dict] = []
-        reference = _company_reference_table()
-        for market_id in _artifact_countries():
-            artifact = _artifact_table(market_id)
-            company_count = 0
-            if reference is not None:
-                company_count = session.scalar(
-                    select(func.count()).select_from(reference).where(reference.c.market_id == market_id)
-                ) or 0
-            # In some datasets `companies` may be empty or partially populated;
-            # fall back to artifact-derived distinct companies for accurate counts.
-            if company_count == 0:
-                company_count = session.scalar(select(func.count(func.distinct(artifact.c.company_code)))) or 0
-            lat, lon = _market_coords(market_id)
-            items.append(
-                {
-                    "id": market_id,
-                    "name": _market_name(market_id),
-                    "lat": lat,
-                    "lon": lon,
-                    "companyCount": int(company_count),
-                }
-            )
-        return sorted(items, key=lambda item: item["name"])
+    years = _available_years()
+    count_year = max(years) if years else 2026
+    canonical_ids = _canonical_company_ids_for_year(count_year)
+    counts: dict[str, int] = defaultdict(int)
+    for market_id, row in _cached_latest_rows(count_year, None):
+        if _company_id(market_id, str(row["company_code"])) in canonical_ids:
+            counts[market_id] += 1
+
+    items: list[dict] = []
+    for market_id in _artifact_countries():
+        company_count = int(counts.get(market_id, 0))
+        if company_count <= 0:
+            continue
+        lat, lon = _market_coords(market_id)
+        items.append(
+            {
+                "id": market_id,
+                "name": _market_name(market_id),
+                "lat": lat,
+                "lon": lon,
+                "companyCount": company_count,
+            }
+        )
+    return sorted(items, key=lambda item: item["name"])
 
 
 def get_market_detail(*, market_id: str, year: int) -> Optional[dict]:
     if market_id not in _artifact_countries():
         return None
-    rows = _cached_latest_rows(year, market_id)
+    rows = [
+        (country_slug, row)
+        for country_slug, row in _cached_latest_rows(year, market_id)
+        if _is_canonical_row(year, country_slug, row)
+    ]
     scores = [int(row["fragility_score"] or 0) for _, row in rows]
     confidences = [int(row["confidence_score"] or 0) for _, row in rows]
     lat, lon = _market_coords(market_id)
@@ -891,6 +925,8 @@ def get_kpis(
 ) -> dict:
     rows: list[tuple[str, Mapping[str, Any], str]] = []
     for market_id, row in _cached_latest_rows(year, country_id):
+        if not _is_canonical_row(year, market_id, row):
+            continue
         company_name = str(row["company_name"] or row["company_code"])
         resolved_sector = _resolve_sector_cached(market_id, company_name)
         if not _row_matches_filters(
@@ -935,6 +971,8 @@ def list_companies(
     with SessionLocal() as session:
         rows: list[tuple[str, Mapping[str, Any], str]] = []
         for market_id, row in _cached_latest_rows(year, country_id):
+            if not _is_canonical_row(year, market_id, row):
+                continue
             company_name = str(row["company_name"] or row["company_code"])
             resolved_sector = _resolve_sector_cached(market_id, company_name)
             if not _row_matches_filters(
