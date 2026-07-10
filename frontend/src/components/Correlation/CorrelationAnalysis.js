@@ -1,10 +1,37 @@
 import React, { useState } from 'react';
 import { apiService } from '../../services/api';
 
+const formatCorrelation = (value) => {
+  if (!Number.isFinite(Number(value))) return 'not available';
+  return Number(value).toFixed(3);
+};
+
+const getStrongestPair = (correlationData) => {
+  const pairs = correlationData?.strongest_correlations || [];
+  return pairs.length > 0 ? pairs[0] : null;
+};
+
+const buildFallbackAnalysis = (correlationData) => {
+  const symbols = correlationData?.symbols || [];
+  const strongestPair = getStrongestPair(correlationData);
+  const averageVolatility = correlationData?.summary_stats?.average_volatility;
+  const averageReturn = correlationData?.summary_stats?.average_daily_return;
+
+  return {
+    title: `Correlation overview for ${symbols.join(', ')}`,
+    summary: strongestPair
+      ? `${strongestPair.symbol1} and ${strongestPair.symbol2} have the strongest observed relationship in this comparison, with a correlation of ${formatCorrelation(strongestPair.correlation)}. Average daily return is ${formatCorrelation(averageReturn)} and average volatility is ${formatCorrelation(averageVolatility)} based on the loaded price series.`
+      : `Correlation data is available for ${symbols.join(', ')}, but no pairwise relationship could be summarized from the current selection.`,
+    suggestion: 'Use this as a research summary only. Correlation is based on historical price movement and does not predict future returns.',
+    provider: 'Browser fallback',
+  };
+};
+
 const CorrelationAnalysis = ({ correlationData }) => {
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [usingFallbackAnalysis, setUsingFallbackAnalysis] = useState(false);
 
   const generateAnalysis = async () => {
     setLoading(true);
@@ -22,8 +49,11 @@ const CorrelationAnalysis = ({ correlationData }) => {
       );
       
       setAnalysis(response);
+      setUsingFallbackAnalysis(false);
     } catch (err) {
-      setError(err.message || 'Failed to generate AI analysis');
+      setAnalysis(buildFallbackAnalysis(correlationData));
+      setUsingFallbackAnalysis(true);
+      setError(null);
       console.error('AI analysis error:', err);
     } finally {
       setLoading(false);
@@ -58,6 +88,12 @@ const CorrelationAnalysis = ({ correlationData }) => {
       {error && (
         <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-lg p-4 mb-4">
           <p className="text-sm font-medium">Error: {error}</p>
+        </div>
+      )}
+
+      {usingFallbackAnalysis && (
+        <div className="mt-4 rounded-lg border border-cyan-400/30 bg-cyan-400/10 p-3 text-xs text-cyan-50/75">
+          AI correlation summary API is unavailable, so this summary was generated from local correlation metrics. It is informational only and not investment advice.
         </div>
       )}
 

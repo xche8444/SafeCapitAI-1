@@ -249,16 +249,20 @@ export const buildAnalysisRoute = (asset) => {
   const normalizedAsset = normalizeLandingAsset(asset);
   if (!normalizedAsset?.ticker) return '/dashboard';
 
+  const analysisSymbol = normalizedAsset.category === 'crypto' && !/USD(T)?$/i.test(normalizedAsset.ticker)
+    ? `${normalizedAsset.ticker}USD`
+    : normalizedAsset.ticker;
+
   if (normalizedAsset.category === 'futures') {
     const params = new URLSearchParams({
-      symbol: normalizedAsset.ticker,
+      symbol: analysisSymbol,
       name: normalizedAsset.name,
     });
     return `/analysis/futures?${params.toString()}`;
   }
 
   const params = new URLSearchParams({
-    symbol: normalizedAsset.ticker,
+    symbol: analysisSymbol,
     name: normalizedAsset.name,
     market: normalizedAsset.category === 'stock' ? 'stocks' : normalizedAsset.category,
   });
@@ -365,7 +369,7 @@ export const resolveLandingAssetQuery = async (
         const options = Array.isArray(response?.assets) ? response.assets : [];
         const best = pickBestLandingAssetMatch(candidate, options, candidatePreset);
         if (best?.ticker) return best;
-      } catch (_) {
+      } catch {
         // Keep falling back to preset / local normalization.
       }
     }
