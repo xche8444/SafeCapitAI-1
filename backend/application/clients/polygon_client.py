@@ -68,7 +68,7 @@ class PolygonClient:
         }
         
         try:
-            async with session.get(url, params=params) as response:
+            async with session.get(url, ssl=False, params=params) as response:
                 print(f"Fetching {symbol}: {url}")
                 print(f"Response status for {symbol}: {response.status}")
                 
@@ -116,7 +116,7 @@ class PolygonClient:
         
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
+                async with session.get(url, ssl=False, params=params) as response:
                     if response.status == 200:
                         data = await response.json()
                         return data.get('results', {})
@@ -140,7 +140,7 @@ class PolygonClient:
         
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
-                async with session.get(url, params=params) as response:
+                async with session.get(url, ssl=False, params=params) as response:
                     if response.status == 200:
                         data = await response.json()
                         return data.get('results', [])
@@ -171,7 +171,7 @@ class PolygonClient:
         for attempt in range(1, 4):
             try:
                 async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-                    async with session.get(url, params=params) as response:
+                    async with session.get(url, ssl=False, params=params) as response:
                         if response.status == 200:
                             data = await response.json()
                             results = data.get('results', [])
@@ -214,7 +214,7 @@ class PolygonClient:
         for attempt in range(1, 4):
             try:
                 async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
-                    async with session.get(url, params=params) as response:
+                    async with session.get(url, ssl=False, params=params) as response:
                         if response.status == 200:
                             data = await response.json()
                             return data.get("results", []) or []
@@ -461,7 +461,7 @@ class PolygonClient:
         
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
-                async with session.get(url, params=params) as response:
+                async with session.get(url, ssl=False, params=params) as response:
                     if response.status != 200:
                         return self._create_error_response(ticker, market, f"API error: HTTP {response.status}")
                     

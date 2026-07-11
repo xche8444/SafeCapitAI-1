@@ -250,22 +250,6 @@ const FuturesAnalyze = () => {
                 </div>
             </motion.div>
 
-            {/* Information & Risk Warning Notes */}
-            <div className="mb-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                    <svg className="h-4 w-4 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
-                    <h3 className="text-sm font-semibold text-amber-200">Information &amp; Risk Warning</h3>
-                </div>
-                <ul className="list-disc pl-5 space-y-1 text-xs text-amber-100/80">
-                    <li>Avoid opening more than 2–3 trades per week.</li>
-                    <li>Opening trades too frequently may increase loss risk.</li>
-                    <li>Always check Weekly, Daily, and Hourly timeframes together.</li>
-                    <li>Technical analysis is probability-based, not a guaranteed prediction.</li>
-                </ul>
-            </div>
-
             {/* Loading State */}
             {loading && (
                 <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
@@ -457,3 +441,4 @@ const FuturesAnalyze = () => {
 };
 
 export default FuturesAnalyze;
+

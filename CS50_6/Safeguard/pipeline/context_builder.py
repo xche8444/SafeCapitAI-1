@@ -212,7 +212,7 @@ def build_context_for_ticker(ticker: str, ohlcv_df=None, interval: str = "1h") -
         False — Fewer than 5 patterns, skipped
     """
     # Automatic lookback window for each interval
-    _FETCH_PERIOD = {"1h": "7d", "1d": "60d", "1wk": "2y"}
+    _FETCH_PERIOD = {"30m": "7d", "1h": "7d", "1d": "60d", "1wk": "2y"}
 
     conn = get_connection()
 

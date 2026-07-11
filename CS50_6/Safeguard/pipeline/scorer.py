@@ -182,6 +182,7 @@ _CANDLE_GROUP_C = {"Doji", "Spinning Top", "Harami"}
 # ── Trend judgment windows for each time interval, measured by number of K-line bars ────────────────────────────────────────
 # 1h: high-frequency bars, so the window is smaller; 1d: daily bars need more bars to judge the trend; 1wk: each bar already contains one week of information
 _TREND_WINDOWS: dict[str, dict[str, int]] = {
+    "30m": {"candlestick": 8,  "chart": 32, "harmonic": 16},
     "1h":  {"candlestick": 5,  "chart": 20, "harmonic": 10},
     "1d":  {"candlestick": 10, "chart": 40, "harmonic": 20},
     "1wk": {"candlestick": 3,  "chart": 15, "harmonic": 8},

@@ -3,55 +3,14 @@ import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
 import { Newspaper, ExternalLink, Clock, Loader2, Badge } from 'lucide-react';
 
-const normalizeMarketSymbol = (symbol, { isCrypto = false, isForex = false } = {}) => {
-  const clean = String(symbol || '').replace(/^[XC]:/, '').replace(/^(CRYPTO|FOREX):/, '').toUpperCase();
-  if (isForex) return clean.replace('/', '').slice(0, 3);
-  if (isCrypto) return clean.replace(/USD$/, '');
-  return clean;
-};
-
-const buildFallbackNewsItems = ({ coin, preferredCoins = [], isStock = false, isForex = false }) => {
-  const isCrypto = !isStock && !isForex;
-  const rawSymbols = coin?.symbol ? [coin.symbol] : preferredCoins;
-  const symbols = rawSymbols.length > 0 ? rawSymbols : ['Market'];
-  const now = new Date();
-
-  return symbols.slice(0, 4).map((symbol, index) => {
-    const normalized = normalizeMarketSymbol(symbol, { isCrypto, isForex });
-    const ticker = isCrypto ? `CRYPTO:${normalized}` : isForex ? `FOREX:${normalized}` : normalized;
-    const date = new Date(now);
-    date.setHours(now.getHours() - (index + 1) * 5);
-
-    return {
-      headline: `${normalized} market context unavailable from live feed`,
-      source: 'Demo fallback',
-      time: date.toISOString(),
-      url: '',
-      sentiment: 'Neutral',
-      sentimentScore: 0,
-      authors: [],
-      summary: 'Live news APIs are unavailable, so this demo item keeps the research workflow visible. It is not live market data and not investment advice.',
-      bannerImage: '',
-      category: 'fallback',
-      tickerSentiments: [{
-        ticker,
-        relevance_score: 1,
-        sentiment_score: 0,
-        sentiment_label: 'Neutral',
-      }],
-    };
-  });
-};
-
 export default function NewsSection({ coin, preferredCoins = [], isStock = false, isForex = false }) {
   const preferredKey = preferredCoins.join(',');
-  const marketType = isStock ? 'stocks' : isForex ? 'forex' : 'crypto';
+  const marketType = isStock ? 'stock' : isForex ? 'forex' : 'crypto';
   const cacheKey = `news-section:${marketType}:${coin?.symbol || ''}:${preferredKey}`;
   const [news, setNews] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [usingFallbackNews, setUsingFallbackNews] = useState(false);
   const [expandedNews, setExpandedNews] = useState({});
 
   const PAGE_SIZE = 5;
@@ -94,7 +53,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     let asset = coin.symbol;
 
     if (assetType === 'forex' && typeof asset === 'string') {
-      asset = normalizeMarketSymbol(asset, { isForex: true });
+      asset = asset.replace('/', '');
     }
     if (assetType === 'futures' && /gold|xau/i.test(`${coin.name || ''} ${asset || ''}`)) {
       asset = 'GOLD';
@@ -199,7 +158,6 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     const fetchNews = async () => {
       try {
         let newsData = [];
-        setUsingFallbackNews(false);
         console.log('[NewsSection] Fetching news:', { isStock, isForex, coin, preferredCoins });
         const messageAssetParams = buildMessageAssetParams();
 
@@ -208,18 +166,14 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
         if (coin?.symbol) {
           if (isForex) {
             // Extract base currency from pair like "EUR/USD" -> "EUR"
-            tickers = normalizeMarketSymbol(coin.symbol, { isForex: true });
-          } else if (!isStock) {
-            tickers = normalizeMarketSymbol(coin.symbol, { isCrypto: true });
+            tickers = coin.symbol.split('/')[0];
           } else {
             tickers = coin.symbol;
           }
         } else if (preferredCoins.length > 0) {
           if (isForex) {
             // Extract base currencies from all pairs
-            tickers = preferredCoins.map(sym => normalizeMarketSymbol(sym, { isForex: true })).join(',');
-          } else if (!isStock) {
-            tickers = preferredCoins.map(sym => normalizeMarketSymbol(sym, { isCrypto: true })).join(',');
+            tickers = preferredCoins.map(sym => sym.split('/')[0]).join(',');
           } else {
             tickers = preferredCoins.join(',');
           }
@@ -249,38 +203,24 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
         let tickerNews = [];
         let generalNews = [];
         let currentNews = [];
-        let successfulSources = 0;
-        let failedSources = 0;
 
         if (messageAssetParams) {
-          try {
-            const messageFeed = await messageIntelligenceService.getNewsFeed({
-              ...messageAssetParams,
-              limit: 30,
-            });
-            successfulSources += 1;
-            if (Array.isArray(messageFeed?.items) && messageFeed.items.length > 0) {
-              messageNews = mapMessageNewsItems(messageFeed.items);
-              console.log('[NewsSection] Message Intelligence asset feed fetched:', messageNews.length, 'articles');
-            }
-          } catch (err) {
-            failedSources += 1;
-            console.warn('[NewsSection] Message Intelligence feed unavailable; trying stored news routes.', err);
+          const messageFeed = await messageIntelligenceService.getNewsFeed({
+            ...messageAssetParams,
+            limit: 30,
+          });
+          if (Array.isArray(messageFeed?.items) && messageFeed.items.length > 0) {
+            messageNews = mapMessageNewsItems(messageFeed.items);
+            console.log('[NewsSection] Message Intelligence asset feed fetched:', messageNews.length, 'articles');
           }
         }
 
         // Keep the older ticker-specific ingestion sources in the mix instead of
         // hiding them whenever Message Intelligence returns only a few articles.
         if (tickers) {
-          try {
-            tickerNews = await fetchSentimentNews(
-              `/news/sentiment?tickers=${tickers}&limit=100&sort=LATEST&market=${marketType}`
-            );
-            successfulSources += 1;
-          } catch (err) {
-            failedSources += 1;
-            console.warn('[NewsSection] Ticker news unavailable; continuing with broader news sources.', err);
-          }
+          tickerNews = await fetchSentimentNews(
+            `/news/sentiment?tickers=${tickers}&limit=100&sort=LATEST&market=${marketType}`
+          );
           console.log(`[NewsSection] ${marketType} ticker news fetched:`, tickerNews.length, 'articles');
         }
 
@@ -289,25 +229,13 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
         // Backfill with the broader stored-news routes when asset-specific coverage
         // is too thin, so the Dashboard still exposes the older ingestion sources.
         if (newsData.length < 8 || countUniqueSources(newsData) < 4) {
-          try {
-            generalNews = await fetchSentimentNews('/news/sentiment?limit=100&sort=LATEST');
-            successfulSources += 1;
-          } catch (err) {
-            failedSources += 1;
-            console.warn('[NewsSection] General sentiment news unavailable; trying current news fallback.', err);
-          }
+          generalNews = await fetchSentimentNews('/news/sentiment?limit=100&sort=LATEST');
           console.log('[NewsSection] General sentiment supplement fetched:', generalNews.length, 'articles');
           newsData = mergeUniqueNewsItems(newsData, generalNews);
         }
 
         if (newsData.length < 8 || countUniqueSources(newsData) < 4) {
-          try {
-            currentNews = await fetchCurrentNews();
-            successfulSources += 1;
-          } catch (err) {
-            failedSources += 1;
-            console.warn('[NewsSection] Current news fallback unavailable.', err);
-          }
+          currentNews = await fetchCurrentNews();
           console.log('[NewsSection] Current news fallback fetched:', currentNews.length, 'articles');
           newsData = mergeUniqueNewsItems(newsData, currentNews);
         }
@@ -319,16 +247,8 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
           if (uniqueNews.length > 0) {
             persistNews(uniqueNews);
           }
-          if (finalNews.length === 0 && successfulSources === 0 && failedSources > 0) {
-            setNews(buildFallbackNewsItems({ coin, preferredCoins, isStock, isForex }));
-            setUsingFallbackNews(true);
-            setError(null);
-            setLoading(false);
-            return;
-          }
           setNews(finalNews);
           setError(null);
-          setUsingFallbackNews(false);
           setLoading(false);
           console.log('[NewsSection] Final news set:', finalNews.length, 'articles');
         }
@@ -339,11 +259,8 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
           if (cachedNews && cachedNews.length > 0) {
             setNews(cachedNews);
             setError(null);
-            setUsingFallbackNews(false);
           } else {
-            setNews(buildFallbackNewsItems({ coin, preferredCoins, isStock, isForex }));
-            setUsingFallbackNews(true);
-            setError(null);
+            setError('Failed to load news.');
           }
           setLoading(false);
         }
@@ -498,15 +415,14 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
           // For forex: match "FOREX:EUR" with "EUR/USD" or "EUR"
           if (isForex && ticker.startsWith('FOREX:')) {
             const tickerCurrency = ticker.replace('FOREX:', '');
-            const baseCurrency = normalizeMarketSymbol(symbol, { isForex: true });
-            return tickerCurrency === baseCurrency || symbol.replace('/', '').startsWith(tickerCurrency);
+            const baseCurrency = symbol.split('/')[0];
+            return tickerCurrency === baseCurrency;
           }
           
           // For crypto: match "CRYPTO:BTC" with "BTC" or "BTCUSD"
           if (!isStock && !isForex && ticker.startsWith('CRYPTO:')) {
             const cryptoSymbol = ticker.replace('CRYPTO:', '');
-            const baseCrypto = normalizeMarketSymbol(symbol, { isCrypto: true });
-            return cryptoSymbol === symbol || cryptoSymbol === baseCrypto;
+            return cryptoSymbol === symbol || cryptoSymbol === symbol.replace('USD', '');
           }
           
           // For stock or exact match: direct comparison
@@ -843,12 +759,6 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
                 {summary.totalItems} articles
               </div>
             </div>
-          </div>
-        )}
-
-        {usingFallbackNews && (
-          <div className="mt-4 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-xs text-cyan-50/75">
-            News APIs are unavailable, so this section is showing demo fallback items. These are not live market data and not investment advice.
           </div>
         )}
 

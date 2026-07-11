@@ -10,38 +10,6 @@ import {
     DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-const FALLBACK_SYMBOLS_BY_MARKET = {
-    stocks: [
-        { symbol: 'NVDA', name: 'NVIDIA' },
-        { symbol: 'AAPL', name: 'Apple' },
-        { symbol: 'MSFT', name: 'Microsoft' },
-        { symbol: 'AMZN', name: 'Amazon' },
-        { symbol: 'TSLA', name: 'Tesla' },
-        { symbol: 'META', name: 'Meta Platforms' },
-    ],
-    crypto: [
-        { symbol: 'BTCUSD', name: 'Bitcoin' },
-        { symbol: 'ETHUSD', name: 'Ethereum' },
-        { symbol: 'SOLUSD', name: 'Solana' },
-        { symbol: 'XRPUSD', name: 'XRP' },
-        { symbol: 'DOGEUSD', name: 'Dogecoin' },
-    ],
-    forex: [
-        { symbol: 'EURUSD', name: 'EUR/USD' },
-        { symbol: 'GBPUSD', name: 'GBP/USD' },
-        { symbol: 'USDJPY', name: 'USD/JPY' },
-        { symbol: 'AUDUSD', name: 'AUD/USD' },
-    ],
-    futures: [
-        { symbol: 'GOLD', name: 'Gold' },
-        { symbol: 'SILVER', name: 'Silver' },
-        { symbol: 'OIL', name: 'Crude Oil' },
-        { symbol: 'NATGAS', name: 'Natural Gas' },
-    ],
-};
-
-const getFallbackSymbols = (marketType) => FALLBACK_SYMBOLS_BY_MARKET[marketType] || FALLBACK_SYMBOLS_BY_MARKET.stocks;
-
 const SymbolsSelector = ({
     marketType = 'stocks',  // 'stocks' | 'futures' | 'forex'
     value = '',             // Currently selected symbol (single mode) or array (multi mode)
@@ -61,6 +29,16 @@ const SymbolsSelector = ({
     const [selectedSymbols, setSelectedSymbols] = useState(multiSelect ? (Array.isArray(value) ? value : []) : []);
     const [showLimitWarning, setShowLimitWarning] = useState(false);
 
+    useEffect(() => {
+        fetchSymbols();
+    }, [marketType]);
+
+    useEffect(() => {
+        if (multiSelect && Array.isArray(value)) {
+            setSelectedSymbols(value);
+        }
+    }, [value, multiSelect]);
+
     const fetchSymbols = useCallback(async () => {
         try {
             setLoading(true);
@@ -76,21 +54,11 @@ const SymbolsSelector = ({
         } catch (err) {
             console.error('Error fetching symbols:', err);
             setError(err.message || 'Failed to fetch symbols');
-            setSymbols(getFallbackSymbols(marketType));
+            setSymbols([]);
         } finally {
             setLoading(false);
         }
     }, [marketType]);
-
-    useEffect(() => {
-        fetchSymbols();
-    }, [fetchSymbols]);
-
-    useEffect(() => {
-        if (multiSelect && Array.isArray(value)) {
-            setSelectedSymbols(value);
-        }
-    }, [value, multiSelect]);
 
     const handleSelect = useCallback((item) => {
         if (multiSelect) {
@@ -199,7 +167,7 @@ const SymbolsSelector = ({
                     <DropdownMenuLabel className="px-3 py-2 text-sm font-semibold">
                         {getMarketLabel()}
                     </DropdownMenuLabel>
-                    {!loading && filteredSymbols.length > 0 && (
+                    {!loading && !error && filteredSymbols.length > 0 && (
                         <>
                             <DropdownMenuSeparator />
                             <div className="px-3 py-2 text-xs text-muted-foreground text-center">
@@ -209,7 +177,7 @@ const SymbolsSelector = ({
                         </>
                     )}
                     {/* Apply Button for Multi-Select Mode */}
-                    {multiSelect && !loading && (
+                    {multiSelect && !loading && !error && (
                         <>
                             <DropdownMenuSeparator />
                             <div className="px-2 py-1">
@@ -250,24 +218,9 @@ const SymbolsSelector = ({
 
                 <DropdownMenuSeparator />
 
-                {error && !loading && symbols.length > 0 && (
-                    <div className="mx-3 mb-2 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100/80">
-                        Symbol API is unavailable, so fallback symbols are shown.
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                fetchSymbols();
-                            }}
-                            className="ml-2 font-semibold text-cyan-100 underline underline-offset-2"
-                        >
-                            Retry
-                        </button>
-                    </div>
-                )}
-
                 {/* Symbol List */}
                 <div className="max-h-[280px] overflow-y-auto">
-                    {error && symbols.length === 0 ? (
+                    {error ? (
                         <div className="px-3 py-8 text-center text-sm text-muted-foreground">
                             <p className="text-red-500 mb-2">Error: {error}</p>
                             <button
