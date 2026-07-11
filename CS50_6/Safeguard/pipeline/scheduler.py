@@ -38,6 +38,7 @@ from news_analysis.tickers import get_active_tickers
 
 # Data window for each interval (sufficient to detect recent patterns)
 _FETCH_PERIOD: dict[str, str] = {
+    "30m": "7d",
     "1h":  "7d",
     "1d":  "60d",
     "1wk": "2y",
@@ -163,6 +164,11 @@ def _run_all_for_interval(interval: str) -> None:
     )
 
 
+def run_30m() -> None:
+    """30M micro term scheduling, triggered every 30 minutes."""
+    _run_all_for_interval("30m")
+
+
 def run_1h() -> None:
     """1H short term scheduling, triggered every hour."""
     _run_all_for_interval("1h")
@@ -187,7 +193,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run scheduler for a specific interval.")
     parser.add_argument(
         "--interval", type=str, default="1h",
-        choices=["1h", "1d", "1wk"],
+        choices=["30m", "1h", "1d", "1wk"],
         help="K-line interval (default 1h)",
     )
     args = parser.parse_args()

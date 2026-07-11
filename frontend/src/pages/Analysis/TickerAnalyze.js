@@ -74,19 +74,42 @@ const TickerAnalyze = () => {
         };
     }, [dateRange]);
 
+    const toDateKey = useCallback((value) => {
+        if (!value) return null;
+
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+            return value.slice(0, 10);
+        }
+
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return null;
+
+        return d.toISOString().slice(0, 10);
+    }, []);
+
     // Helper function to transform API data to chart format
     const transformToChartData = useCallback((item, includeOHLV = true) => {
+        const dateKey = toDateKey(item.timestamp);
+
         const baseData = {
             date: new Date(item.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            dateKey,
             timestamp: item.timestamp,
             price: item.close,
         };
-        
+
         if (includeOHLV) {
-            return { ...baseData, open: item.open, high: item.high, low: item.low, volume: item.volume };
+            return {
+                ...baseData,
+                open: item.open,
+                high: item.high,
+                low: item.low,
+                volume: item.volume
+            };
         }
+
         return baseData;
-    }, []);
+    }, [toDateKey]);
 
     const fetchTickerData = useCallback(async () => {
         if (!symbol) return;
@@ -155,26 +178,28 @@ const TickerAnalyze = () => {
     }, [market, getDateRange, transformToChartData]);
 
     const fetchPatternSummary = useCallback(async (sym) => {
-    if (!sym) return;
-    setPatternLoading(true);
-    try {
-        const res = await fetch(`/api/chart-pattern/summary?symbol=${encodeURIComponent(sym)}&interval=1d`);
-        if (!res.ok) throw new Error(`Pattern fetch failed for ${sym}`);
+        if (!sym) return;
+        setPatternLoading(true);
+        try {
+            const res = await fetch(
+                `/api/chart-pattern/summary?symbol=${encodeURIComponent(sym)}&interval=1d&limit=2000`
+            );
+            if (!res.ok) throw new Error(`Pattern fetch failed for ${sym}`);
 
-        const json = await res.json();
+            const json = await res.json();
 
-        if (!json?.topPatterns || json.topPatterns.length === 0) {
+            if (!json?.topPatterns || json.topPatterns.length === 0) {
+                setPatternData(null);
+                return;
+            }
+            setPatternData(json);
+        } catch (e) {
+            console.error('Pattern fetch error:', e);
             setPatternData(null);
-            return;
+        } finally {
+            setPatternLoading(false);
         }
-        setPatternData(json);
-    } catch (e) {
-        console.error('Pattern fetch error:', e);
-        setPatternData(null);
-    } finally {
-        setPatternLoading(false);
-    }
-}, []);
+    }, []);
 
     useEffect(() => {
         if (symbol && viewMode === 'single') {
@@ -328,6 +353,61 @@ const TickerAnalyze = () => {
         return null;
     };
 
+    const visibleDateKeys = useMemo(() => {
+        return new Set(
+            tickerData
+                .map(item => item.dateKey || toDateKey(item.timestamp))
+                .filter(Boolean)
+        );
+    }, [tickerData, toDateKey]);
+
+    const visibleTopPatterns = useMemo(() => {
+        const { start, end } = getDateRange();
+        const startTime = new Date(start + 'T00:00:00').getTime();
+        const endTime = new Date(end + 'T23:59:59').getTime();
+
+        return (patternData?.topPatterns || [])
+            .map(pattern => {
+                const rawDate =
+                    pattern.dateKey ||
+                    pattern.time ||
+                    pattern.timestamp ||
+                    pattern.date ||
+                    pattern.detected_at ||
+                    pattern.created_at;
+
+                const dateKey = toDateKey(rawDate);
+                const patternTime = dateKey ? new Date(dateKey + 'T12:00:00').getTime() : NaN;
+
+                return {
+                    ...pattern,
+                    dateKey,
+                    patternTime,
+                };
+            })
+            .filter(pattern => (
+                pattern.dateKey &&
+                !Number.isNaN(pattern.patternTime) &&
+                pattern.patternTime >= startTime &&
+                pattern.patternTime <= endTime
+            ));
+    }, [patternData, getDateRange, toDateKey]);
+
+    const visiblePatternData = useMemo(() => {
+        if (!patternData) return null;
+
+        return {
+            ...patternData,
+            topPatterns: visibleTopPatterns
+        };
+    }, [patternData, visibleTopPatterns]);
+
+    useEffect(() => {
+        console.log('tickerData date range:', tickerData[0]?.dateKey, tickerData[tickerData.length - 1]?.dateKey);
+        console.log('all topPatterns:', patternData?.topPatterns?.length || 0);
+        console.log('visibleTopPatterns:', visibleTopPatterns.length, visibleTopPatterns.slice(0, 5));
+    }, [tickerData, patternData, visibleTopPatterns]);
+
     const stats = calculateStats;
 
     if (!symbol) {
@@ -398,22 +478,6 @@ const TickerAnalyze = () => {
                     </div>
                 </div>
             </motion.div>
-            {/* Information & Risk Warning Notes (Task 1-d) */}
-            <div className="mb-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                    <svg className="h-4 w-4 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
-                    <h3 className="text-sm font-semibold text-amber-200">Information &amp; Risk Warning</h3>
-                </div>
-                <ul className="list-disc pl-5 space-y-1 text-xs text-amber-100/80">
-                    <li>Avoid opening more than 2–3 trades per week.</li>
-                    <li>Opening trades too frequently may increase loss risk.</li>
-                    <li>Always check Weekly, Daily, and Hourly timeframes together.</li>
-                    <li>Technical analysis is probability-based, not a guaranteed prediction.</li>
-                </ul>
-            </div>
-
 
             {/* Loading State */}
             {loading && (
@@ -583,133 +647,135 @@ const TickerAnalyze = () => {
                 </div>
             </div>
             {/* Price Chart - Single Mode: Price + Volume Combined */}
-{!loading && !error && viewMode === 'single' && tickerData.length > 0 && (
-    <div className="mb-8 flex flex-col xl:flex-row items-stretch gap-6">
-        {/* Left: candlestick chart */}
-        <div className="w-full xl:w-3/4">
-            <DashboardTradeChartSingle
-                tickerData={tickerData}
-                height={500}
-                formatPrice={formatPrice}
-                formatVolume={formatVolume}
-            />
-        </div>
-
-        {/* Right: chart pattern summary */}
-        <div className="w-full xl:w-1/4">
-            <div className="h-full rounded-xl border border-white/10 bg-white/5 p-5 xl:max-h-[500px] xl:overflow-y-auto">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-base font-semibold text-white">Patterns</h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-blue-300">
-                        1D
-                    </span>
-                </div>
-
-                {patternLoading && (
-                    <div className="text-gray-400 text-sm text-center py-8">
-                        Loading patterns...
+            {!loading && !error && viewMode === 'single' && tickerData.length > 0 && (
+                <div className="mb-8 flex flex-col xl:flex-row items-stretch gap-6">
+                    {/* Left: candlestick chart */}
+                    <div className="w-full xl:w-3/4">
+                        <DashboardTradeChartSingle
+                            tickerData={tickerData}
+                            patternData={visiblePatternData}
+                            patterns={visibleTopPatterns}
+                            height={500}
+                            formatPrice={formatPrice}
+                            formatVolume={formatVolume}
+                        />
                     </div>
-                )}
 
-                {!patternLoading && (!patternData || !patternData.topPatterns || patternData.topPatterns.length === 0) && (
-                    <div className="text-gray-500 text-sm text-center py-8">
-                        No pattern data available.
-                    </div>
-                )}
-
-                {!patternLoading && patternData?.topPatterns?.length > 0 && (() => {
-                    const patterns = patternData.topPatterns;
-                    const total = patterns.length;
-                    const tally = patterns.reduce(
-                        (acc, p) => {
-                            const s = String(p.signal || '').toLowerCase();
-                            if (s.includes('bull') || s.includes('positive')) acc.bullish += 1;
-                            else if (s.includes('bear') || s.includes('negative')) acc.bearish += 1;
-                            else acc.neutral += 1;
-                            return acc;
-                        },
-                        { bullish: 0, bearish: 0, neutral: 0 }
-                    );
-
-                    const denom = Math.max(1, total);
-                    const overall = patternData.overallSignal;
-                    const score = patternData.score;
-
-                    const signalClass = (value) => {
-                        const text = String(value || '').toLowerCase();
-                        if (text.includes('bull') || text.includes('positive')) return 'text-green-400';
-                        if (text.includes('bear') || text.includes('negative')) return 'text-red-400';
-                        if (text.includes('risk')) return 'text-yellow-400';
-                        return 'text-gray-300';
-                    };
-
-                    return (
-                        <>
-                            <div className="rounded-xl border border-white/10 bg-white/5 p-4 mb-5">
-                                <div className="text-[11px] font-bold tracking-widest text-gray-400 mb-1">
-                                    TOTAL PATTERNS
-                                </div>
-                                <div className="flex justify-between items-end">
-                                    <div className="text-3xl font-black text-white">{total}</div>
-                                    <div className="text-xs text-gray-400">
-                                        <span className={`capitalize font-medium ${signalClass(overall)}`}>
-                                            {overall ?? '—'}
-                                        </span>
-                                        {score !== null && score !== undefined && (
-                                            <span className="text-gray-500"> · {score}</span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="flex gap-1 h-1.5 mt-3">
-                                    <div
-                                        className="h-full rounded-l bg-emerald-500"
-                                        style={{ width: `${(tally.bullish / denom) * 100}%` }}
-                                    />
-                                    <div
-                                        className="h-full bg-red-500"
-                                        style={{ width: `${(tally.bearish / denom) * 100}%` }}
-                                    />
-                                    <div
-                                        className="h-full rounded-r bg-amber-400"
-                                        style={{ width: `${(tally.neutral / denom) * 100}%` }}
-                                    />
-                                </div>
-
-                                <div className="mt-2 text-[10px] text-gray-400 flex items-center gap-3">
-                                    <span>Bull {tally.bullish}</span>
-                                    <span>Bear {tally.bearish}</span>
-                                    <span>Neutral {tally.neutral}</span>
-                                </div>
+                    {/* Right: chart pattern summary */}
+                    <div className="w-full xl:w-1/4">
+                        <div className="h-full rounded-xl border border-white/10 bg-white/5 p-5 xl:max-h-[500px] xl:overflow-y-auto">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-base font-semibold text-white">Patterns</h2>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-blue-300">
+                                    1D
+                                </span>
                             </div>
 
-                            <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-400 mb-3">
-                                Top Patterns
-                            </h3>
+                            {patternLoading && (
+                                <div className="text-gray-400 text-sm text-center py-8">
+                                    Loading patterns...
+                                </div>
+                            )}
 
-                            <div className="space-y-3">
-                                {patterns.map((p, i) => (
-                                    <div
-                                        key={i}
-                                        className="rounded-xl border border-white/10 bg-white/5 p-3 transition-colors hover:border-blue-500/40"
-                                    >
-                                        <div className="flex justify-between items-center mb-1 gap-2">
-                                            <div className="text-white font-medium text-sm">{p.pattern}</div>
-                                            <span className={`text-xs font-medium capitalize whitespace-nowrap ${signalClass(p.signal)}`}>
-                                                {p.signal}
-                                            </span>
+                            {!patternLoading && visibleTopPatterns.length === 0 && (
+                                <div className="text-gray-500 text-sm text-center py-8">
+                                    No patterns in this selected time range.
+                                </div>
+                            )}
+
+                            {!patternLoading && visibleTopPatterns.length > 0 && (() => {
+                                const patterns = visibleTopPatterns.slice(0, 8);
+                                const total = visibleTopPatterns.length;
+                                const tally = patterns.reduce(
+                                    (acc, p) => {
+                                        const s = String(p.signal || '').toLowerCase();
+                                        if (s.includes('bull') || s.includes('positive')) acc.bullish += 1;
+                                        else if (s.includes('bear') || s.includes('negative')) acc.bearish += 1;
+                                        else acc.neutral += 1;
+                                        return acc;
+                                    },
+                                    { bullish: 0, bearish: 0, neutral: 0 }
+                                );
+
+                                const denom = Math.max(1, total);
+                                const overall = patternData.overallSignal;
+                                const score = patternData.score;
+
+                                const signalClass = (value) => {
+                                    const text = String(value || '').toLowerCase();
+                                    if (text.includes('bull') || text.includes('positive')) return 'text-green-400';
+                                    if (text.includes('bear') || text.includes('negative')) return 'text-red-400';
+                                    if (text.includes('risk')) return 'text-yellow-400';
+                                    return 'text-gray-300';
+                                };
+
+                                return (
+                                    <>
+                                        <div className="rounded-xl border border-white/10 bg-white/5 p-4 mb-5">
+                                            <div className="text-[11px] font-bold tracking-widest text-gray-400 mb-1">
+                                                TOTAL PATTERNS
+                                            </div>
+                                            <div className="flex justify-between items-end">
+                                                <div className="text-3xl font-black text-white">9999</div>
+                                                <div className="text-xs text-gray-400">
+                                                    <span className={`capitalize font-medium ${signalClass(overall)}`}>
+                                                        {overall ?? '—'}
+                                                    </span>
+                                                    {score !== null && score !== undefined && (
+                                                        <span className="text-gray-500"> · {score}</span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex gap-1 h-1.5 mt-3">
+                                                <div
+                                                    className="h-full rounded-l bg-emerald-500"
+                                                    style={{ width: `${(tally.bullish / denom) * 100}%` }}
+                                                />
+                                                <div
+                                                    className="h-full bg-red-500"
+                                                    style={{ width: `${(tally.bearish / denom) * 100}%` }}
+                                                />
+                                                <div
+                                                    className="h-full rounded-r bg-amber-400"
+                                                    style={{ width: `${(tally.neutral / denom) * 100}%` }}
+                                                />
+                                            </div>
+
+                                            <div className="mt-2 text-[10px] text-gray-400 flex items-center gap-3">
+                                                <span>Bull {tally.bullish}</span>
+                                                <span>Bear {tally.bearish}</span>
+                                                <span>Neutral {tally.neutral}</span>
+                                            </div>
                                         </div>
-                                        <div className="text-xs text-gray-400 capitalize">{p.family}</div>
-                                    </div>
-                                ))}
-                            </div>
-                        </>
-                    );
-                })()}
-            </div>
-        </div>
-    </div>
-)}
+
+                                        <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-400 mb-3">
+                                            Top Patterns
+                                        </h3>
+
+                                        <div className="space-y-3">
+                                            {patterns.map((p, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="rounded-xl border border-white/10 bg-white/5 p-3 transition-colors hover:border-blue-500/40"
+                                                >
+                                                    <div className="flex justify-between items-center mb-1 gap-2">
+                                                        <div className="text-white font-medium text-sm">{p.pattern}</div>
+                                                        <span className={`text-xs font-medium capitalize whitespace-nowrap ${signalClass(p.signal)}`}>
+                                                            {p.signal}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-xs text-gray-400 capitalize">{p.family}</div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </>
+                                );
+                            })()}
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Price Chart - Multi Mode: Multiple Tickers Comparison */}
             {!loading && !error && viewMode === 'multi' && Object.keys(multiTickerData).length > 0 && (
@@ -805,7 +871,7 @@ const TickerAnalyze = () => {
                 </motion.div>
             )}
 
-            
+
             {/* Sentiment Analysis Section */}
             {viewMode === 'single' && symbol && (
                 <motion.div
@@ -814,7 +880,7 @@ const TickerAnalyze = () => {
                     transition={{ delay: 0.3 }}
                     className="mt-8"
                 >
-                    <SentimentAnalysisNoCoin 
+                    <SentimentAnalysisNoCoin
                         assetGroups={[{
                             category: market,
                             tickers: [symbol.replace(/^[XC]:/, '')],
@@ -832,7 +898,7 @@ const TickerAnalyze = () => {
                     transition={{ delay: 0.3 }}
                     className="mt-8"
                 >
-                    <SentimentAnalysisNoCoin 
+                    <SentimentAnalysisNoCoin
                         assetGroups={[{
                             category: market,
                             tickers: selectedSymbols.map(sym => sym.replace(/^[XC]:/, '')),

@@ -30,7 +30,9 @@ from routes.auth import auth_bp  # noqa: E402
 from routes.ensemble import ensemble_bp  # noqa: E402
 from routes.agent import agent_bp  # noqa: E402
 from job_schema import ensure_analysis_jobs_table, cleanup_stale_jobs  # noqa: E402
+from db.migrate_multitimeframe_trend_dependencies import run as ensure_multitimeframe_trend_schema  # noqa: E402
 
+ensure_multitimeframe_trend_schema()
 ensure_analysis_jobs_table()
 try:
     _cleared = cleanup_stale_jobs()
@@ -152,7 +154,7 @@ def _kick_off_pipeline_scheduler() -> None:
 
     try:
         from apscheduler.schedulers.background import BackgroundScheduler
-        from pipeline.scheduler import run_1h, run_1d, run_1wk
+        from pipeline.scheduler import run_30m, run_1h, run_1d, run_1wk
 
         def _refresh_news() -> None:
             try:
@@ -170,13 +172,15 @@ def _kick_off_pipeline_scheduler() -> None:
                 log.exception("scheduled chart cleanup failed: %s", exc)
 
         sched = BackgroundScheduler(daemon=True, timezone="UTC")
+        sched.add_job(run_30m, "date", id="pipeline_30m_startup", max_instances=1)
+        sched.add_job(run_30m, "cron", minute="*/30", id="pipeline_30m", max_instances=1, coalesce=True)
         sched.add_job(run_1h, "cron", minute=5, id="pipeline_1h", max_instances=1, coalesce=True)
         sched.add_job(run_1d, "cron", hour=21, minute=15, id="pipeline_1d", max_instances=1, coalesce=True)
         sched.add_job(run_1wk, "cron", day_of_week="fri", hour=22, minute=0, id="pipeline_1wk", max_instances=1, coalesce=True)
         sched.add_job(_refresh_news, "interval", hours=3, id="news_refresh", max_instances=1, coalesce=True)
         sched.add_job(_cleanup_charts, "cron", hour=3, minute=30, id="charts_cleanup", max_instances=1, coalesce=True)
         sched.start()
-        log.info("pipeline scheduler started (1h@:05, 1d@21:15, 1wk@Fri22:00, news@3h, charts_cleanup@03:30)")
+        log.info("pipeline scheduler started (30m@*/30, 1h@:05, 1d@21:15, 1wk@Fri22:00, news@3h, charts_cleanup@03:30)")
     except Exception as exc:
         log.exception("failed to start pipeline scheduler: %s", exc)
 

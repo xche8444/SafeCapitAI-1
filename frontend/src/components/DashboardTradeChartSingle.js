@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
     ComposedChart,
-    Area,
     Bar,
     XAxis,
     YAxis,
@@ -10,13 +9,27 @@ import {
     Tooltip,
     Legend,
     ResponsiveContainer,
+    ReferenceLine,
 } from 'recharts';
+
+const toDateKey = (value) => {
+    if (!value) return null;
+
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        return value.slice(0, 10);
+    }
+
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+
+    return d.toISOString().slice(0, 10);
+};
 
 const CustomCandlestick = (props) => {
     const { x, y, width, height, payload } = props;
     const { open, price, high, low } = payload;
     const close = price;
-    
+
     const range = Math.max(high - low, 0.000001);
     const ratio = height / range;
 
@@ -24,13 +37,13 @@ const CustomCandlestick = (props) => {
 
     const yOpen = computeY(open);
     const yClose = computeY(close);
-    
+
     const isGrowing = close >= open;
-    const color = isGrowing ? '#22c55e' : '#ef4444'; 
-    
+    const color = isGrowing ? '#22c55e' : '#ef4444';
+
     const barTop = Math.min(yOpen, yClose);
     const barBottom = Math.max(yOpen, yClose);
-    const bodyHeight = Math.max(barBottom - barTop, 2); 
+    const bodyHeight = Math.max(barBottom - barTop, 2);
     const halfWidth = width / 2;
 
     return (
@@ -41,27 +54,18 @@ const CustomCandlestick = (props) => {
     );
 };
 
-/**
- * DashboardTradeChartSingle - Reusable component for displaying price and volume data
- * @param {Array} tickerData - Array of ticker data objects with { date, price, volume, timestamp, open, high, low }
- * @param {number} height - Chart height in pixels (default: 500)
- * @param {boolean} showTitle - Whether to show the chart title (default: false)
- * @param {string} title - Chart title text
- * @param {Function} formatPrice - Custom price formatter function
- * @param {Function} formatVolume - Custom volume formatter function
- */
 const DashboardTradeChartSingle = ({
     tickerData = [],
+    patternData = null,
+    patterns = [],
     height = 500,
     showTitle = false,
     title = 'Price History & Trading Volume',
     formatPrice,
     formatVolume,
 }) => {
-    // Default price formatter
     const defaultFormatPrice = (value) => `$${value.toFixed(2)}`;
 
-    // Default volume formatter
     const defaultFormatVolume = (value) => {
         if (value >= 1e9) {
             return `${(value / 1e9).toFixed(2)}B`;
@@ -74,15 +78,84 @@ const DashboardTradeChartSingle = ({
     const priceFormatter = formatPrice || defaultFormatPrice;
     const volumeFormatter = formatVolume || defaultFormatVolume;
 
+    const chartData = React.useMemo(() => {
+        return tickerData.map(d => ({
+            ...d,
+            dateKey: d.dateKey || toDateKey(d.timestamp),
+            candleBounds: [d.low, d.high],
+        }));
+    }, [tickerData]);
+
+    const chartPointByDateKey = React.useMemo(() => {
+        const map = new Map();
+
+        chartData.forEach(item => {
+            if (item.dateKey) {
+                map.set(item.dateKey, item);
+            }
+        });
+
+        return map;
+    }, [chartData]);
+
+    const patternMarkers = React.useMemo(() => {
+        const rawPatterns =
+            patterns && patterns.length > 0
+                ? patterns
+                : patternData?.topPatterns || [];
+
+        return rawPatterns
+            .map(pattern => {
+                const dateKey = toDateKey(
+                    pattern.dateKey ||
+                    pattern.time ||
+                    pattern.timestamp ||
+                    pattern.date ||
+                    pattern.detected_at ||
+                    pattern.created_at
+                );
+
+                if (!dateKey || !chartPointByDateKey.has(dateKey)) {
+                    return null;
+                }
+
+                return {
+                    ...pattern,
+                    dateKey,
+                };
+            })
+            .filter(Boolean)
+            .slice(0, 40);
+    }, [patterns, patternData, chartPointByDateKey]);
+
+    const getPatternColor = (signal) => {
+        const text = String(signal || '').toLowerCase();
+
+        if (text.includes('bull') || text.includes('positive')) return '#22c55e';
+        if (text.includes('bear') || text.includes('negative')) return '#ef4444';
+
+        return '#f59e0b';
+    };
+
     const CustomTooltip = ({ active, payload, label }) => {
         if (active && payload && payload.length) {
+            const displayLabel = payload[0]?.payload?.date || label;
+
             return (
                 <div className="bg-card border border-border p-4 rounded-lg shadow-lg">
-                    <p className="text-sm font-semibold text-foreground mb-2">{label}</p>
+                    <p className="text-sm font-semibold text-foreground mb-2">{displayLabel}</p>
                     {payload.map((entry, index) => {
                         const isVolume = entry.name === 'Volume';
-                        const displayValue = isVolume ? volumeFormatter(entry.value) : priceFormatter(entry.payload.price);
-                        const displayColor = isVolume ? entry.color : (entry.payload.price >= entry.payload.open ? '#22c55e' : '#ef4444');
+                        const displayValue = isVolume
+                            ? volumeFormatter(entry.value)
+                            : priceFormatter(entry.payload.price);
+
+                        const displayColor = isVolume
+                            ? entry.color
+                            : entry.payload.price >= entry.payload.open
+                                ? '#22c55e'
+                                : '#ef4444';
+
                         return (
                             <p key={index} className="text-sm" style={{ color: displayColor }}>
                                 {entry.name}: {displayValue}
@@ -92,13 +165,9 @@ const DashboardTradeChartSingle = ({
                 </div>
             );
         }
+
         return null;
     };
-
-    const chartData = tickerData.map(d => ({
-        ...d,
-        candleBounds: [d.low, d.high]
-    }));
 
     if (!tickerData || tickerData.length === 0) {
         return (
@@ -120,20 +189,22 @@ const DashboardTradeChartSingle = ({
 
             <ResponsiveContainer width="100%" height={height}>
                 <ComposedChart data={chartData}>
-                    <defs>
-                        <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                        </linearGradient>
-                    </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+
                     <XAxis
                         xAxisId={0}
-                        dataKey="date"
+                        dataKey="dateKey"
                         stroke="hsl(var(--muted-foreground))"
                         style={{ fontSize: '12px' }}
+                        tickFormatter={(value) => chartPointByDateKey.get(value)?.date || value}
                     />
-                    <XAxis dataKey="date" xAxisId={1} hide />
+
+                    <XAxis
+                        xAxisId={1}
+                        dataKey="dateKey"
+                        hide
+                    />
+
                     <YAxis
                         yAxisId="left"
                         domain={['auto', 'auto']}
@@ -141,6 +212,7 @@ const DashboardTradeChartSingle = ({
                         style={{ fontSize: '12px' }}
                         tickFormatter={(value) => `$${value.toFixed(0)}`}
                     />
+
                     <YAxis
                         yAxisId="right"
                         orientation="right"
@@ -148,8 +220,10 @@ const DashboardTradeChartSingle = ({
                         style={{ fontSize: '12px' }}
                         tickFormatter={volumeFormatter}
                     />
+
                     <Tooltip content={<CustomTooltip />} />
                     <Legend />
+
                     <Bar
                         xAxisId={0}
                         yAxisId="left"
@@ -157,6 +231,7 @@ const DashboardTradeChartSingle = ({
                         name="Price"
                         shape={<CustomCandlestick />}
                     />
+
                     <Bar
                         xAxisId={1}
                         yAxisId="right"
@@ -165,6 +240,19 @@ const DashboardTradeChartSingle = ({
                         fill="hsl(var(--primary))"
                         opacity={0.3}
                     />
+
+                    {patternMarkers.map((pattern, index) => (
+                        <ReferenceLine
+                            key={`${pattern.dateKey}-${pattern.pattern || index}-${index}`}
+                            xAxisId={0}
+                            yAxisId="left"
+                            x={pattern.dateKey}
+                            stroke={getPatternColor(pattern.signal)}
+                            strokeWidth={2}
+                            strokeDasharray="5 5"
+                            ifOverflow="extendDomain"
+                        />
+                    ))}
                 </ComposedChart>
             </ResponsiveContainer>
         </motion.div>
