@@ -6,9 +6,12 @@ import { feature } from 'topojson-client'
 import {
   downloadLatestCompanyReport,
   fetchCompanies,
+  fetchCompanyBalanceSheet,
+  fetchCompanyDetail,
+  fetchCompanyHistory,
+  fetchCompanyInsight,
   fetchCompanyScoringTrends,
   fetchDashboardInitial,
-  fetchCompanyBundle,
   fetchKpis,
   fetchLanguages,
   fetchMarketCompanies,
@@ -61,8 +64,8 @@ type CompanySort = 'fragility_desc' | 'fragility_asc' | 'assets_desc' | 'assets_
 
 type CompanyYearBundle = {
   detail: CompanyDetail
-  insight: CompanyInsight
-  balanceSheet: CompanyBalanceSheet
+  insight: CompanyInsight | null
+  balanceSheet?: CompanyBalanceSheet | null
 }
 
 type CompanyCacheEntry = {
@@ -1155,6 +1158,7 @@ function App() {
   const [loadingList, setLoadingList] = useState(false)
   const [listProgress, setListProgress] = useState(0)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [loadingBalanceSheet, setLoadingBalanceSheet] = useState(false)
   const [reportDownloadState, setReportDownloadState] = useState<ReportDownloadState>('idle')
   const [reportDownloadMessage, setReportDownloadMessage] = useState('')
   const [error, setError] = useState('')
@@ -1209,6 +1213,11 @@ function App() {
     [markets, selectedCountryId],
   )
 
+  const selectedCompanyListItem = useMemo(
+    () => companies.find((company) => company.id === selectedCompanyId) ?? null,
+    [companies, selectedCompanyId],
+  )
+
   const copy = useMemo(
     () => ({
       ...UI_COPY.en,
@@ -1234,6 +1243,21 @@ function App() {
   const companyCountryName = useCallback((company: Pick<CompanyListItem, 'countryId' | 'country'>): string => {
     return marketName(company.countryId, company.country)
   }, [marketName])
+
+  const provisionalDetailFromListItem = useCallback((company: CompanyListItem): CompanyDetail => ({
+    id: company.id,
+    stockCode: company.stockCode,
+    name: company.name,
+    countryId: company.countryId,
+    country: company.country,
+    sector: company.sector,
+    snapshot: company.snapshot,
+    confidenceLevel: 'Unknown',
+    riskLevel: company.riskLevel,
+    riskState: company.riskState,
+    fragilityScore: company.snapshot.fragilityScore ?? company.snapshot.fragility ?? 0,
+    confidenceScore: company.snapshot.confidenceScore ?? company.snapshot.confidence ?? 0,
+  }), [])
 
   const assetBucketLabel = useCallback((asset: string): string => {
     const labels: Record<string, string> = {
@@ -1418,6 +1442,8 @@ function App() {
       setInsight(null)
       setHistory([])
       setBalanceSheet(null)
+      setLoadingDetail(false)
+      setLoadingBalanceSheet(false)
       setScoringTrends(null)
       setPeerConstellation(null)
       setYears(data.filters.years)
@@ -1908,80 +1934,168 @@ function App() {
   useEffect(() => {
     if (!selectedCompanyId || booting) return
     const controller = new AbortController()
+    let scoringTimer: number | null = null
+    let peerTimer: number | null = null
+    const companyId = selectedCompanyId
     const historyUpperYear = years.length ? Math.max(...years) : detailYear
+
+    const updateCachedYearBundle = (updates: Partial<CompanyYearBundle>) => {
+      const existing = companyDataCacheRef.current[companyId]
+      const existingYear = existing?.byYear[detailYear]
+      if (!existing || !existingYear) return
+      companyDataCacheRef.current[companyId] = {
+        ...existing,
+        byYear: {
+          ...existing.byYear,
+          [detailYear]: {
+            ...existingYear,
+            ...updates,
+          },
+        },
+      }
+    }
+
+    const scheduleScoringTrends = (cached?: CompanyCacheEntry) => {
+      if (cached?.scoringTrends !== undefined) {
+        setScoringTrends(cached.scoringTrends ?? null)
+        return
+      }
+      scoringTimer = window.setTimeout(() => {
+        void fetchCompanyScoringTrends(companyId, controller.signal)
+          .then((nextTrends) => {
+            if (controller.signal.aborted) return
+            const existing = companyDataCacheRef.current[companyId]
+            if (existing) {
+              companyDataCacheRef.current[companyId] = {
+                ...existing,
+                scoringTrends: nextTrends,
+              }
+            }
+            setScoringTrends(nextTrends)
+          })
+          .catch((trendError) => {
+            if (trendError instanceof DOMException && trendError.name === 'AbortError') return
+            if (!controller.signal.aborted) setScoringTrends(null)
+          })
+      }, 350)
+    }
+
+    const schedulePeerConstellation = (cached?: CompanyCacheEntry) => {
+      if (cached?.peerConstellation !== undefined) {
+        setPeerConstellation(cached.peerConstellation ?? null)
+        return
+      }
+      peerTimer = window.setTimeout(() => {
+        void fetchPeerRiskConstellation(companyId, controller.signal)
+          .then((nextConstellation) => {
+            if (controller.signal.aborted) return
+            const existing = companyDataCacheRef.current[companyId]
+            if (existing) {
+              companyDataCacheRef.current[companyId] = {
+                ...existing,
+                peerConstellation: nextConstellation,
+              }
+            }
+            setPeerConstellation(nextConstellation)
+          })
+          .catch((constellationError) => {
+            if (constellationError instanceof DOMException && constellationError.name === 'AbortError') return
+            if (!controller.signal.aborted) setPeerConstellation(null)
+          })
+      }, 900)
+    }
+
+    const loadBalanceSheet = async (): Promise<void> => {
+      setLoadingBalanceSheet(true)
+      try {
+        const nextBalanceSheet = await fetchCompanyBalanceSheet({
+          companyId,
+          year: detailYear,
+          language: selectedLanguage,
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        updateCachedYearBundle({ balanceSheet: nextBalanceSheet })
+        setBalanceSheet(nextBalanceSheet)
+      } catch (balanceError) {
+        if (balanceError instanceof DOMException && balanceError.name === 'AbortError') {
+          return
+        }
+        console.error(balanceError)
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingBalanceSheet(false)
+        }
+      }
+    }
+
     const loadCompanyCurrentYear = async (): Promise<void> => {
-      const applyScoringTrends = (trendPromise: Promise<CompanyScoringTrends | null>): void => {
-        void trendPromise.then((nextTrends) => {
-          if (controller.signal.aborted) return
-          const cached = companyDataCacheRef.current[selectedCompanyId]
-          if (cached) {
-            companyDataCacheRef.current[selectedCompanyId] = {
-              ...cached,
-              scoringTrends: nextTrends,
-            }
-          }
-          setScoringTrends(nextTrends)
-        })
-      }
-
-      const applyPeerConstellation = (constellationPromise: Promise<PeerRiskConstellationResponse | null>): void => {
-        void constellationPromise.then((nextConstellation) => {
-          if (controller.signal.aborted) return
-          const cached = companyDataCacheRef.current[selectedCompanyId]
-          if (cached) {
-            companyDataCacheRef.current[selectedCompanyId] = {
-              ...cached,
-              peerConstellation: nextConstellation,
-            }
-          }
-          setPeerConstellation(nextConstellation)
-        })
-      }
-
       setLoadingDetail(true)
       setError('')
       setPeerConstellation(null)
+      setScoringTrends(null)
       try {
-        const cached = companyDataCacheRef.current[selectedCompanyId]
+        const cached = companyDataCacheRef.current[companyId]
         const cachedBundle = cached?.byYear[detailYear]
         if (cachedBundle) {
           setHistory(cached.history)
           setDetail(cachedBundle.detail)
           setInsight(cachedBundle.insight)
-          setBalanceSheet(cachedBundle.balanceSheet)
-          setScoringTrends(cached.scoringTrends ?? null)
-          setPeerConstellation(cached.peerConstellation ?? null)
-          if (cached.scoringTrends === undefined) {
-            applyScoringTrends(fetchCompanyScoringTrends(selectedCompanyId, controller.signal).catch(() => null))
+          setBalanceSheet(cachedBundle.balanceSheet ?? null)
+          setLoadingDetail(false)
+          if (cachedBundle.balanceSheet) {
+            setLoadingBalanceSheet(false)
+          } else {
+            void loadBalanceSheet()
           }
-          if (cached.peerConstellation === undefined) {
-            applyPeerConstellation(fetchPeerRiskConstellation(selectedCompanyId, controller.signal).catch(() => null))
-          }
+          scheduleScoringTrends(cached)
+          schedulePeerConstellation(cached)
           return
         }
 
-        const bundle = await fetchCompanyBundle({
-          companyId: selectedCompanyId,
-          year: detailYear,
-          historyToYear: historyUpperYear,
-          language: selectedLanguage,
-          signal: controller.signal,
-        })
+        setInsight(null)
+        setHistory([])
+        setBalanceSheet(null)
+        setLoadingBalanceSheet(true)
+        setDetail(selectedCompanyListItem ? provisionalDetailFromListItem(selectedCompanyListItem) : null)
 
-        const previous = companyDataCacheRef.current[selectedCompanyId]
+        const [nextDetail, nextInsight, nextHistory] = await Promise.all([
+          fetchCompanyDetail({
+            companyId,
+            year: detailYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+          fetchCompanyInsight({
+            companyId,
+            year: detailYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+          fetchCompanyHistory({
+            companyId,
+            fromYear: 2017,
+            toYear: historyUpperYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+        ])
+        if (controller.signal.aborted) return
+
+        const previous = companyDataCacheRef.current[companyId]
         const mergedByYear = {
           ...(previous?.byYear ?? {}),
           [detailYear]: {
-            detail: bundle.detail,
-            insight: bundle.insight,
-            balanceSheet: bundle.balanceSheet,
+            detail: nextDetail,
+            insight: nextInsight,
+            balanceSheet: previous?.byYear?.[detailYear]?.balanceSheet ?? null,
           },
         }
-        const mergedHistory = previous?.history && previous.history.length >= bundle.history.length
+        const mergedHistory = previous?.history && previous.history.length >= nextHistory.length
           ? previous.history
-          : bundle.history
+          : nextHistory
 
-        companyDataCacheRef.current[selectedCompanyId] = {
+        companyDataCacheRef.current[companyId] = {
           byYear: mergedByYear,
           history: mergedHistory,
           scoringTrends: previous?.scoringTrends,
@@ -1989,27 +2103,33 @@ function App() {
         }
 
         setHistory(mergedHistory)
-        setDetail(bundle.detail)
-        setInsight(bundle.insight)
-        setBalanceSheet(bundle.balanceSheet)
-        setScoringTrends(previous?.scoringTrends ?? null)
-        setPeerConstellation(previous?.peerConstellation ?? null)
-        applyScoringTrends(bundle.scoringTrends)
-        applyPeerConstellation(bundle.peerConstellation)
+        setDetail(nextDetail)
+        setInsight(nextInsight)
+        setLoadingDetail(false)
+        void loadBalanceSheet()
+        scheduleScoringTrends(previous)
+        schedulePeerConstellation(previous)
       } catch (detailError) {
         if (detailError instanceof DOMException && detailError.name === 'AbortError') {
           return
         }
         console.error(detailError)
         setError('Unable to load selected company details.')
+        setLoadingBalanceSheet(false)
       } finally {
-        setLoadingDetail(false)
+        if (!controller.signal.aborted) {
+          setLoadingDetail(false)
+        }
       }
     }
 
     void loadCompanyCurrentYear()
-    return () => controller.abort()
-  }, [selectedCompanyId, booting, detailYear, years, selectedLanguage])
+    return () => {
+      if (scoringTimer !== null) window.clearTimeout(scoringTimer)
+      if (peerTimer !== null) window.clearTimeout(peerTimer)
+      controller.abort()
+    }
+  }, [selectedCompanyId, booting, detailYear, years, selectedLanguage, selectedCompanyListItem, provisionalDetailFromListItem])
 
   useEffect(() => {
     if (!selectedCountryId || !drawerOpen) return
@@ -3024,7 +3144,11 @@ function App() {
               </Badge>
             </CardHeader>
             <CardContent className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr]">
-              {balanceSheet ? (
+              {loadingBalanceSheet ? (
+                <div className="grid min-h-[180px] place-items-center rounded-xl border border-cyan-300/15 bg-black/25">
+                  <ListProgressIndicator label={copy.loadingCompany} progress={72} compact />
+                </div>
+              ) : balanceSheet ? (
                 <div className="grid gap-3 md:grid-cols-3">
                   <Breakdown title={copy.balanceAssets} items={localizedBreakdownEntries(balanceSheet.assetsBreakdown)} color="#45b6ff" />
                   <Breakdown title={copy.liabilities} items={localizedBreakdownEntries(balanceSheet.liabilitiesBreakdown)} color="#ff5a7f" />
@@ -3037,13 +3161,23 @@ function App() {
               <div className="rounded-xl border border-cyan-300/15 bg-black/25 p-3">
                 <p className="mb-3 text-sm font-semibold text-slate-100">{copy.ledgerView}</p>
                 <div className="max-h-[280px] space-y-1 overflow-auto pr-1">
-                  {ledgerRows.map((row) => (
+                  {loadingBalanceSheet && (
+                    <p className="rounded-md border border-cyan-300/10 bg-black/20 px-2 py-2 text-xs text-slate-400">
+                      {copy.loadingCompany}
+                    </p>
+                  )}
+                  {!loadingBalanceSheet && ledgerRows.map((row) => (
                     <div key={`${row.section}-${row.key}`} className="grid grid-cols-[0.7fr_1.2fr_0.8fr] gap-2 rounded-md border border-cyan-300/10 bg-black/20 px-2 py-1.5 text-xs">
                       <span className="text-slate-400">{row.section}</span>
                       <span className="text-slate-200 capitalize">{row.key}</span>
                       <span className="text-right text-slate-200">{toMoney(row.value)}</span>
                     </div>
                   ))}
+                  {!loadingBalanceSheet && !ledgerRows.length && (
+                    <p className="rounded-md border border-cyan-300/10 bg-black/20 px-2 py-2 text-xs text-slate-400">
+                      {copy.awaitingSelection}
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>
