@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { FaChartLine, FaLock } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PreferenceTable from '../components/PreferenceTable';
 import SentimentAnalysisNoCoin from '../components/SentimentAnalysisNoCoin';
@@ -24,6 +25,7 @@ import { getApiBaseUrl, joinUrl } from '../services/apiBaseUrl';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   // Anonymous visitors share the demo 'guest' workspace (full functionality).
   const workspaceUsername = user?.username || 'guest';
   const [activeTab, setActiveTab] = useState('user');
@@ -231,6 +233,23 @@ const Dashboard = () => {
   const handleAssetSelect = useCallback((asset) => {
     setSelectedAsset(asset);
   }, []);
+
+  const openSentimentComparison = useCallback(() => {
+    const symbol = effectiveCoin?.symbol || selectedAsset?.ticker || 'BTC';
+    const displayName = effectiveCoin?.name || selectedAsset?.name || symbol || 'Bitcoin';
+    const assetType = selectedAsset?.category || effectiveCoin?.category || 'crypto';
+    const params = new URLSearchParams({
+      asset: symbol,
+      asset_type: assetType,
+      display_name: displayName,
+    });
+    navigate(`/sentiment-comparison?${params.toString()}`, {
+      state: {
+        selectedAsset,
+        effectiveCoin,
+      },
+    });
+  }, [effectiveCoin, navigate, selectedAsset]);
 
   const groupedAssetsByCategory = React.useMemo(() => {
     const groups = {
@@ -484,6 +503,26 @@ const Dashboard = () => {
                     />
                     <CurrencyConverterCard />
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={openSentimentComparison}
+                    className="w-full rounded-xl border border-border bg-card p-5 text-left transition hover:border-primary/50 hover:bg-muted/30"
+                  >
+                    <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <h3 className="text-base font-semibold text-foreground">
+                          Cross-source Sentiment Analysis
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Compare News, Reddit, and Government/Macro sentiment for the selected asset.
+                        </p>
+                      </div>
+                      <span className="text-sm font-semibold text-primary">
+                        View Sentiment Comparison
+                      </span>
+                    </div>
+                  </button>
 
                   {/* Disclaimer near Market Shake/Converter */}
                   <div className="w-full">
