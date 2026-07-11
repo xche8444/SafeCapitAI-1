@@ -6,6 +6,44 @@ import { messageIntelligenceService } from '../services/messageIntelligenceServi
 
 const REDDIT_POST_LIMIT = 50;
 
+const SOURCE_BASE_WEIGHTS = {
+  news: 0.4,
+  social: 0.35,
+  government: 0.25,
+};
+
+const RISK_COMPONENT_WEIGHTS = {
+  coverage: 0.25,
+  relevance: 0.30,
+  freshness: 0.15,
+  confidence: 0.15,
+  sourceType: 0.15,
+};
+
+const SOURCE_TARGET_COUNTS = {
+  news: 30,
+  social: 50,
+  government: 20,
+};
+
+const DEFAULT_FRESHNESS_RISK = {
+  news: 0.30,
+  social: 0.25,
+  government: 0.35,
+};
+
+const DEFAULT_CONFIDENCE_RISK = {
+  news: 0.25,
+  social: 0.40,
+  government: 0.30,
+};
+
+const SOURCE_TYPE_RISK = {
+  news: 0.20,
+  social: 0.50,
+  government: 0.25,
+};
+
 const SCORE_FIELDS = [
   'sentiment_score',
   'sentimentScore',
@@ -324,14 +362,256 @@ function extractGovernmentScoreAndCount(payload, selectedAsset) {
   };
 }
 
-function calculateOverall(sources) {
+function clamp01(value) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(1, Math.max(0, value));
+}
+
+function calculateCoverageRisk(count, targetCount) {
+  if (!Number.isFinite(count) || count <= 0) return 1;
+  if (!Number.isFinite(targetCount) || targetCount <= 0) return 1;
+
+  return clamp01(1 - count / targetCount);
+}
+
+function calculateRelevanceRisk(scope) {
+  if (!scope) return 0.85;
+
+  const normalizedScope = String(scope).toLowerCase();
+
+  if (normalizedScope === 'asset_specific') return 0.10;
+  if (normalizedScope === 'asset_related_subreddit') return 0.20;
+  if (normalizedScope === 'asset_related_government') return 0.25;
+  if (normalizedScope === 'government_macro_context') return 0.65;
+  if (normalizedScope === 'global_macro') return 0.75;
+
+  if (normalizedScope.includes('asset')) return 0.35;
+  if (normalizedScope.includes('macro')) return 0.65;
+  if (normalizedScope.includes('global')) return 0.75;
+
+  return 0.85;
+}
+
+function calculateFreshnessRisk(source, sourceKey) {
+  const candidates = [
+    source?.latestTimestamp,
+    source?.latest_timestamp,
+    source?.publishedAt,
+    source?.published_at,
+    source?.updatedAt,
+    source?.updated_at,
+    source?.timestamp,
+  ].filter(Boolean);
+
+  if (!candidates.length) {
+    return DEFAULT_FRESHNESS_RISK[sourceKey] ?? 0.35;
+  }
+
+  const parsedTimes = candidates
+    .map((value) => new Date(value).getTime())
+    .filter((value) => Number.isFinite(value));
+
+  if (!parsedTimes.length) {
+    return DEFAULT_FRESHNESS_RISK[sourceKey] ?? 0.35;
+  }
+
+  const latestTime = Math.max(...parsedTimes);
+  const ageHours = Math.max(0, (Date.now() - latestTime) / (1000 * 60 * 60));
+  const maxAgeHoursBySource = {
+    news: 72,
+    social: 24,
+    government: 168,
+  };
+  const maxAgeHours = maxAgeHoursBySource[sourceKey] ?? 72;
+
+  return clamp01(ageHours / maxAgeHours);
+}
+
+function calculateConfidenceRisk(source, sourceKey) {
+  const candidates = [
+    source?.confidence,
+    source?.sentimentConfidence,
+    source?.sentiment_confidence,
+    source?.relevanceScore,
+    source?.relevance_score,
+    source?.averageConfidence,
+    source?.average_confidence,
+  ];
+
+  const valid = candidates
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value));
+
+  if (!valid.length) {
+    return DEFAULT_CONFIDENCE_RISK[sourceKey] ?? 0.35;
+  }
+
+  const avgConfidence = valid.reduce((sum, value) => sum + value, 0) / valid.length;
+
+  return clamp01(1 - avgConfidence);
+}
+
+function combineRiskComponents(components) {
+  const risk =
+    RISK_COMPONENT_WEIGHTS.coverage * components.coverageRisk +
+    RISK_COMPONENT_WEIGHTS.relevance * components.relevanceRisk +
+    RISK_COMPONENT_WEIGHTS.freshness * components.freshnessRisk +
+    RISK_COMPONENT_WEIGHTS.confidence * components.confidenceRisk +
+    RISK_COMPONENT_WEIGHTS.sourceType * components.sourceTypeRisk;
+
+  return clamp01(risk);
+}
+
+function buildRiskBreakdown(source, sourceKey) {
+  if (!source || !Number.isFinite(source.score) || !source.count) {
+    const components = {
+      coverageRisk: 1,
+      relevanceRisk: 1,
+      freshnessRisk: 1,
+      confidenceRisk: 1,
+      sourceTypeRisk: SOURCE_TYPE_RISK[sourceKey] ?? 1,
+    };
+
+    return {
+      risk: 1,
+      components,
+    };
+  }
+
+  const components = {
+    coverageRisk: calculateCoverageRisk(
+      Number(source.count),
+      SOURCE_TARGET_COUNTS[sourceKey]
+    ),
+    relevanceRisk: calculateRelevanceRisk(source.scope, sourceKey),
+    freshnessRisk: calculateFreshnessRisk(source, sourceKey),
+    confidenceRisk: calculateConfidenceRisk(source, sourceKey),
+    sourceTypeRisk: SOURCE_TYPE_RISK[sourceKey] ?? 0.35,
+  };
+
+  return {
+    risk: combineRiskComponents(components),
+    components,
+  };
+}
+
+function calculateNewsRisk(news) {
+  return buildRiskBreakdown(news, 'news').risk;
+}
+
+function calculateSocialRisk(social) {
+  return buildRiskBreakdown(social, 'social').risk;
+}
+
+function calculateGovernmentRisk(government) {
+  return buildRiskBreakdown(government, 'government').risk;
+}
+
+function getRiskLabel(risk) {
+  if (risk === null || risk === undefined) return 'Unavailable';
+  if (risk < 0.25) return 'Low';
+  if (risk < 0.5) return 'Medium';
+  if (risk < 0.75) return 'High';
+  return 'Very High';
+}
+
+function getRiskClassName(risk) {
+  const label = getRiskLabel(risk);
+  if (label === 'Low') return 'text-green-600 dark:text-green-400';
+  if (label === 'Medium') return 'text-orange-600 dark:text-orange-300';
+  if (label === 'High') return 'text-red-500';
+  if (label === 'Very High') return 'text-red-700 dark:text-red-400';
+  return 'text-muted-foreground';
+}
+
+function calculateRiskAdjustedOverall(news, social, government) {
+  const newsRiskBreakdown = buildRiskBreakdown(news, 'news');
+  const socialRiskBreakdown = buildRiskBreakdown(social, 'social');
+  const governmentRiskBreakdown = buildRiskBreakdown(government, 'government');
+  const candidates = [
+    {
+      key: 'news',
+      label: 'News',
+      score: news.score,
+      count: news.count,
+      scope: news.scope,
+      status: news.status,
+      baseWeight: SOURCE_BASE_WEIGHTS.news,
+      risk: calculateNewsRisk(news),
+      riskComponents: newsRiskBreakdown.components,
+    },
+    {
+      key: 'social',
+      label: 'Reddit / Social',
+      score: social.score,
+      count: social.count,
+      scope: social.scope,
+      status: social.status,
+      baseWeight: SOURCE_BASE_WEIGHTS.social,
+      risk: calculateSocialRisk(social),
+      riskComponents: socialRiskBreakdown.components,
+    },
+    {
+      key: 'government',
+      label: 'Government / Macro',
+      score: government.score,
+      count: government.count,
+      scope: government.scope,
+      status: government.status,
+      baseWeight: SOURCE_BASE_WEIGHTS.government,
+      risk: calculateGovernmentRisk(government),
+      riskComponents: governmentRiskBreakdown.components,
+    },
+  ];
+
+  const weightedCandidates = candidates.map((source) => {
+    const adjustedWeight = Number.isFinite(source.score)
+      ? source.baseWeight * (1 - source.risk)
+      : 0;
+    return {
+      ...source,
+      adjustedWeight: Math.max(0, adjustedWeight),
+      finalWeight: 0,
+    };
+  });
+
+  const totalAdjustedWeight = weightedCandidates.reduce(
+    (sum, source) => sum + source.adjustedWeight,
+    0
+  );
+
+  if (totalAdjustedWeight <= 0) {
+    return {
+      overallScore: null,
+      weightingMode: 'risk_adjusted',
+      weights: weightedCandidates,
+    };
+  }
+
+  const weights = weightedCandidates.map((source) => ({
+    ...source,
+    finalWeight: source.adjustedWeight / totalAdjustedWeight,
+  }));
+
+  const overallScore = weights.reduce(
+    (sum, source) => sum + (Number.isFinite(source.score) ? source.score * source.finalWeight : 0),
+    0
+  );
+
+  return {
+    overallScore,
+    weightingMode: 'risk_adjusted',
+    weights,
+  };
+}
+
+function calculateDisagreement(sources) {
   const validScores = sources
     .map((source) => source.score)
     .filter((score) => Number.isFinite(score));
 
   if (validScores.length === 0) {
     return {
-      overallScore: null,
       validScores,
       disagreement: {
         level: 'Unavailable',
@@ -341,10 +621,8 @@ function calculateOverall(sources) {
     };
   }
 
-  const overallScore = validScores.reduce((total, score) => total + score, 0) / validScores.length;
   if (validScores.length < 2) {
     return {
-      overallScore,
       validScores,
       disagreement: {
         level: 'Unavailable',
@@ -366,7 +644,6 @@ function calculateOverall(sources) {
   if (signConflict && spread >= 0.6) level = 'High';
 
   return {
-    overallScore,
     validScores,
     disagreement: {
       level,
@@ -376,7 +653,57 @@ function calculateOverall(sources) {
   };
 }
 
-function generateExplanation(news, social, government, disagreement) {
+function calculateOverall(news, social, government) {
+  const weighted = calculateRiskAdjustedOverall(news, social, government);
+  const disagreement = calculateDisagreement([news, social, government]);
+  return {
+    ...weighted,
+    ...disagreement,
+  };
+}
+
+function sourceWeightByKey(weights, key) {
+  return (weights || []).find((source) => source.key === key) || null;
+}
+
+function sourceWeightSentence(label, weight, reason) {
+  if (!weight || !Number.isFinite(weight.risk) || !Number.isFinite(weight.finalWeight)) {
+    return `${label} does not currently have a valid risk-adjusted weight.`;
+  }
+  const dominant = getDominantRiskComponent(weight.riskComponents);
+  const dominantText = dominant
+    ? ` Its main risk driver is ${dominant[0]} (${dominant[1].toFixed(2)}).`
+    : '';
+  return `${label} has a ${getRiskLabel(weight.risk)} risk score of ${weight.risk.toFixed(2)} and receives ${formatWeight(weight.finalWeight)} weight ${reason}${dominantText}`;
+}
+
+function newsWeightReason(news) {
+  const count = news.count ?? 0;
+  const specificity = news.scope === 'asset_specific'
+    ? 'asset-specific'
+    : `${news.scope || 'non asset-specific'}`;
+  return `because it has ${count} ${specificity} articles.`;
+}
+
+function socialWeightReason(social) {
+  const count = social.count ?? 0;
+  return `because it has ${count} posts, but social media data is noisier by default.`;
+}
+
+function governmentWeightReason(government) {
+  if (government.scope === 'government_macro_context') {
+    return 'because it represents general macro or policy context rather than selected-asset-specific information.';
+  }
+  if (government.scope === 'global_macro') {
+    return 'because it uses global macro context, so its asset-specific weight is reduced.';
+  }
+  if (government.scope === 'asset_related_government') {
+    return 'because it appears asset-related, so it receives less scope penalty.';
+  }
+  return `because its scope is ${government.scope || 'unknown'}.`;
+}
+
+function generateExplanation(news, social, government, disagreement, weights = []) {
   const available = [
     { name: 'News', result: news },
     { name: 'Reddit / Social', result: social },
@@ -386,30 +713,39 @@ function generateExplanation(news, social, government, disagreement) {
   const governmentScopeNote = ['government_macro_context', 'global_macro'].includes(government.scope)
     ? ' Government/Macro represents general market macro or policy context and may not be selected-asset-specific.'
     : '';
+  const newsWeight = sourceWeightByKey(weights, 'news');
+  const socialWeight = sourceWeightByKey(weights, 'social');
+  const governmentWeight = sourceWeightByKey(weights, 'government');
+  const weightDetails = [
+    sourceWeightSentence('News', newsWeight, newsWeightReason(news)),
+    sourceWeightSentence('Reddit / Social', socialWeight, socialWeightReason(social)),
+    sourceWeightSentence('Government / Macro', governmentWeight, governmentWeightReason(government)),
+  ].join(' ');
+  const weightReasoning = ` The overall score is calculated using component-based risk-adjusted source weights rather than a simple average. Each source risk combines coverage, relevance, freshness, confidence, and source type. ${weightDetails} Higher-risk sources receive lower weight in the final overall score.`;
 
   if (available.length === 0) {
-    return `No source returned a valid sentiment score, so cross-source sentiment cannot be assessed yet.${governmentScopeNote}`;
+    return `No source returned a valid sentiment score, so cross-source sentiment cannot be assessed yet.${governmentScopeNote}${weightReasoning}`;
   }
 
   if (available.length === 1) {
-    return `Only ${available[0].name} returned a valid score, so disagreement cannot be reliably assessed.${governmentScopeNote}`;
+    return `Only ${available[0].name} returned a valid score, so disagreement cannot be reliably assessed.${governmentScopeNote}${weightReasoning}`;
   }
 
   if (disagreement.signConflict) {
     const positive = available.filter((entry) => entry.result.score > 0.15).map((entry) => entry.name);
     const negative = available.filter((entry) => entry.result.score < -0.15).map((entry) => entry.name);
-    return `${positive.join(' and ') || 'One source'} sentiment is positive while ${negative.join(' and ') || 'another source'} sentiment is negative, suggesting cross-source disagreement.${governmentScopeNote}`;
+    return `${positive.join(' and ') || 'One source'} sentiment is positive while ${negative.join(' and ') || 'another source'} sentiment is negative, suggesting cross-source disagreement.${governmentScopeNote}${weightReasoning}`;
   }
 
   if (government.score !== null && government.score < -0.15 && [news.score, social.score].some((score) => score > 0.15)) {
-    return `Government/Macro signal is negative while at least one public discussion or media source is positive, suggesting macro-level pressure may not be reflected in public discussion.${governmentScopeNote}`;
+    return `Government/Macro signal is negative while at least one public discussion or media source is positive, suggesting macro-level pressure may not be reflected in public discussion.${governmentScopeNote}${weightReasoning}`;
   }
 
   if (disagreement.level === 'Low') {
-    return `All available sources are broadly aligned, so cross-source ambiguity appears low.${governmentScopeNote}`;
+    return `All available sources are broadly aligned, so cross-source ambiguity appears low.${governmentScopeNote}${weightReasoning}`;
   }
 
-  return `Available sources show some difference in sentiment strength, so the combined view should be treated as a comparison signal rather than a single definitive reading.${governmentScopeNote}`;
+  return `Available sources show some difference in sentiment strength, so the combined view should be treated as a comparison signal rather than a single definitive reading.${governmentScopeNote}${weightReasoning}`;
 }
 
 function scoreClassName(score) {
@@ -424,7 +760,42 @@ function formatScore(score) {
   return Number.isFinite(score) ? score.toFixed(4) : 'Unavailable';
 }
 
-function SourceCard({ title, icon: Icon, result }) {
+function formatWeight(weight) {
+  return Number.isFinite(weight) ? `${(weight * 100).toFixed(1)}%` : '0.0%';
+}
+
+function formatRiskValue(value) {
+  if (!Number.isFinite(value)) return 'N/A';
+  return value.toFixed(2);
+}
+
+function formatRisk(source) {
+  if (!source || !Number.isFinite(source.risk)) {
+    return 'Unavailable';
+  }
+
+  return `${getRiskLabel(source.risk)} (${source.risk.toFixed(2)})`;
+}
+
+function getDominantRiskComponent(riskComponents) {
+  if (!riskComponents) return null;
+
+  const entries = [
+    ['coverage', riskComponents.coverageRisk],
+    ['relevance', riskComponents.relevanceRisk],
+    ['freshness', riskComponents.freshnessRisk],
+    ['confidence', riskComponents.confidenceRisk],
+    ['source type', riskComponents.sourceTypeRisk],
+  ].filter(([, value]) => Number.isFinite(value));
+
+  if (!entries.length) return null;
+
+  return entries.reduce((max, current) =>
+    current[1] > max[1] ? current : max
+  );
+}
+
+function SourceCard({ title, icon: Icon, result, weight }) {
   const label = getSentimentLabel(result.score);
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -450,6 +821,12 @@ function SourceCard({ title, icon: Icon, result }) {
       </div>
       <div className="mt-3 text-xs text-muted-foreground">
         Scope: <span className="text-foreground">{result.scope}</span>
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        Risk: <span className={getRiskClassName(weight?.risk)}>{formatRisk(weight)}</span>
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        Weight: <span className="text-foreground">{formatWeight(weight?.finalWeight)}</span>
       </div>
       {result.subreddit && (
         <div className="mt-1 text-xs text-muted-foreground">
@@ -651,15 +1028,24 @@ export default function CrossSourceSentimentPage() {
     };
   }, [asset]);
 
-  const aggregate = useMemo(
-    () => calculateOverall([news, social, government]),
-    [news, social, government]
-  );
+  const aggregate = useMemo(() => {
+    const result = calculateOverall(news, social, government);
+    console.log('[CrossSourceSentiment] Risk-adjusted weights:', {
+      overallScore: result.overallScore,
+      weights: result.weights,
+      riskModel: 'component_v2',
+    });
+    return result;
+  }, [news, social, government]);
   const explanation = useMemo(
-    () => generateExplanation(news, social, government, aggregate.disagreement),
-    [news, social, government, aggregate.disagreement]
+    () => generateExplanation(news, social, government, aggregate.disagreement, aggregate.weights),
+    [news, social, government, aggregate.disagreement, aggregate.weights]
   );
   const overallLabel = getSentimentLabel(aggregate.overallScore);
+  const sourceWeightsByKey = useMemo(
+    () => Object.fromEntries((aggregate.weights || []).map((source) => [source.key, source])),
+    [aggregate.weights]
+  );
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -699,9 +1085,9 @@ export default function CrossSourceSentimentPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <SourceCard title="News Sentiment" icon={Newspaper} result={news} />
-            <SourceCard title="Reddit / Social Sentiment" icon={Users} result={social} />
-            <SourceCard title="Government / Macro Signal" icon={Globe2} result={government} />
+            <SourceCard title="News Sentiment" icon={Newspaper} result={news} weight={sourceWeightsByKey.news} />
+            <SourceCard title="Reddit / Social Sentiment" icon={Users} result={social} weight={sourceWeightsByKey.social} />
+            <SourceCard title="Government / Macro Signal" icon={Globe2} result={government} weight={sourceWeightsByKey.government} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -717,7 +1103,7 @@ export default function CrossSourceSentimentPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                Calculated as an equal-weighted average of valid source scores only.
+                Calculated using risk-adjusted source weights. Sources with higher data risk or lower asset specificity receive lower weight.
               </p>
             </div>
 
@@ -750,7 +1136,7 @@ export default function CrossSourceSentimentPage() {
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-base font-semibold text-foreground">Source Details</h3>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[860px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">Source</th>
@@ -758,22 +1144,71 @@ export default function CrossSourceSentimentPage() {
                     <th className="py-2 pr-4">Scope</th>
                     <th className="py-2 pr-4">Count</th>
                     <th className="py-2 pr-4">Status</th>
+                    <th className="py-2 pr-4">Risk</th>
+                    <th className="py-2 pr-4">Weight</th>
                   </tr>
                 </thead>
                 <tbody className="text-muted-foreground">
                   {[
-                    ['News', news],
-                    ['Reddit / Social', social],
-                    ['Government / Macro', government],
-                  ].map(([label, result]) => (
+                    ['News', 'news', news],
+                    ['Reddit / Social', 'social', social],
+                    ['Government / Macro', 'government', government],
+                  ].map(([label, key, result]) => {
+                    const weight = sourceWeightsByKey[key] || {};
+                    return (
                     <tr key={label} className="border-t border-border">
                       <td className="py-3 pr-4 text-foreground">{label}</td>
                       <td className="py-3 pr-4">{result.endpoint || 'Unavailable'}</td>
                       <td className="py-3 pr-4">{result.scope}</td>
                       <td className="py-3 pr-4">{result.count ?? 0}</td>
                       <td className="py-3 pr-4">{result.status}</td>
+                      <td className={`py-3 pr-4 font-medium ${getRiskClassName(weight.risk)}`}>
+                        {formatRisk(weight)}
+                      </td>
+                      <td className="py-3 pr-4 text-foreground">{formatWeight(weight.finalWeight)}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="text-base font-semibold text-foreground">Risk Breakdown</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Component risks are shown from 0.00 to 1.00. Higher values reduce that source&apos;s final weight.
+            </p>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+                  <tr>
+                    <th className="py-2 pr-4">Source</th>
+                    <th className="py-2 pr-4">Coverage</th>
+                    <th className="py-2 pr-4">Relevance</th>
+                    <th className="py-2 pr-4">Freshness</th>
+                    <th className="py-2 pr-4">Confidence</th>
+                    <th className="py-2 pr-4">Source Type</th>
+                  </tr>
+                </thead>
+                <tbody className="text-muted-foreground">
+                  {[
+                    ['News', sourceWeightsByKey.news],
+                    ['Reddit / Social', sourceWeightsByKey.social],
+                    ['Government / Macro', sourceWeightsByKey.government],
+                  ].map(([label, weight]) => {
+                    const components = weight?.riskComponents || {};
+                    return (
+                      <tr key={label} className="border-t border-border">
+                        <td className="py-3 pr-4 text-foreground">{label}</td>
+                        <td className="py-3 pr-4">{formatRiskValue(components.coverageRisk)}</td>
+                        <td className="py-3 pr-4">{formatRiskValue(components.relevanceRisk)}</td>
+                        <td className="py-3 pr-4">{formatRiskValue(components.freshnessRisk)}</td>
+                        <td className="py-3 pr-4">{formatRiskValue(components.confidenceRisk)}</td>
+                        <td className="py-3 pr-4">{formatRiskValue(components.sourceTypeRisk)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
