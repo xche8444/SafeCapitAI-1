@@ -32,6 +32,14 @@ export interface DetectionResult {
   interpretation: string;
   cached?: boolean;
   last_updated?: string | null;
+  trendIndicator?: {
+    state: 'Bullish' | 'Bearish' | 'Sideways' | 'Reversal Risk' | 'High Volatility' | string;
+    confidence?: string | null;
+    reason?: string | null;
+    score?: number | null;
+    strength?: number | null;
+    volatilityPct?: number | null;
+  } | null;
   microTerm?: {
     trend: string;
     value: number;
