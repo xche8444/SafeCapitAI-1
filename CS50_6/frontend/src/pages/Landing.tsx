@@ -21,7 +21,7 @@ const Landing = () => {
           </div>
 
           <h1 className="max-w-4xl text-6xl font-semibold leading-[0.95] tracking-normal text-white sm:text-7xl lg:text-8xl">
-            Safeguard AI
+            SafeCapitAI
           </h1>
 
           <p className="mt-7 max-w-2xl text-xl leading-8 text-slate-300">
