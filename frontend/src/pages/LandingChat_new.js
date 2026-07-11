@@ -7,7 +7,6 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/i18nContext';
 import LandingModeSwitch from '../components/landing/LandingModeSwitch';
 import MessageIntelligenceShortcutCard from '../components/landing/MessageIntelligenceShortcutCard';
-import HomepageOpportunitiesSection from '../components/landing/HomepageOpportunitiesSection';
 import {
   resolveLandingAssetQuery,
 } from '../components/landing/landingChatRouting';
@@ -968,10 +967,6 @@ export default function LandingChat_new() {
                   </p>
                 </div>
               ))}
-            </div>
-
-            <div className="mb-8 w-full">
-              <HomepageOpportunitiesSection />
             </div>
 
             {/* Suggestion Chips */}

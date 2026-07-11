@@ -13,58 +13,12 @@ import {
   ReferenceLine,
 } from 'recharts';
 
-const normalizeMarketSymbol = (symbol, { isCrypto = false, isForex = false } = {}) => {
-  const clean = String(symbol || '').replace(/^[XC]:/, '').replace(/^(CRYPTO|FOREX):/, '').toUpperCase();
-  if (isForex) return clean.replace('/', '').slice(0, 3);
-  if (isCrypto) return clean.replace(/USD$/, '');
-  return clean;
-};
-
-const buildFallbackSentimentItems = (symbols, { isCrypto = false, isForex = false } = {}) => {
-  const now = new Date();
-  return symbols.flatMap((symbol, symbolIndex) => {
-    const normalized = normalizeMarketSymbol(symbol, { isCrypto, isForex });
-    const ticker = isCrypto ? `CRYPTO:${normalized}` : isForex ? `FOREX:${normalized}` : normalized;
-    const seed = normalized.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
-
-    return Array.from({ length: 18 }, (_, index) => {
-      const date = new Date(now);
-      date.setDate(now.getDate() - (17 - index));
-      const stamp = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, '0'),
-        String(date.getDate()).padStart(2, '0'),
-      ].join('');
-      const score = Number((Math.sin((index + seed + symbolIndex) / 4) * 0.22).toFixed(3));
-      const label = score > 0.15 ? 'Somewhat Bullish' : score < -0.15 ? 'Somewhat Bearish' : 'Neutral';
-
-      return {
-        title: `${normalized} market sentiment fallback`,
-        url: '',
-        time_published: `${stamp}T120000`,
-        source: 'Demo fallback',
-        overall_sentiment_score: score,
-        overall_sentiment_label: label,
-        ticker_sentiments: [{
-          ticker,
-          relevance_score: 1,
-          ticker_sentiment_score: score,
-          sentiment_score: score,
-          ticker_sentiment_label: label,
-          sentiment_label: label,
-        }],
-      };
-    });
-  });
-};
-
 export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
   const [newsData, setNewsData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [dataMode, setDataMode] = useState('ticker');
-  const [usingFallbackData, setUsingFallbackData] = useState(false);
 
   // Initialize selected category when assetGroups change
   useEffect(() => {
@@ -86,10 +40,6 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
     return currentGroup.tickers;
   }, [currentGroup]);
 
-  const requestSymbols = useMemo(() => (
-    targetSymbols.map(symbol => normalizeMarketSymbol(symbol, { isCrypto, isForex }))
-  ), [targetSymbols, isCrypto, isForex]);
-
   const cacheKey = useMemo(() => {
     return `sentiment-trend:v2:${selectedCategory || 'unknown'}:${targetSymbols.join(',')}`;
   }, [selectedCategory, targetSymbols]);
@@ -105,7 +55,6 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
     const fetchSentimentData = async () => {
       setLoading(true);
       setError(null);
-      setUsingFallbackData(false);
 
       const readCachedPayload = () => {
         try {
@@ -137,26 +86,17 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
 
       try {
         const marketParam = isCrypto ? '&market=crypto' : isForex ? '&market=forex' : '';
-        let response = null;
-        let tickerRequestFailed = false;
-        let generalRequestFailed = false;
-
-        try {
-          response = await apiService.makeRequest(
-            `/news/sentiment?tickers=${requestSymbols.join(',')}&limit=1000&sort=LATEST${marketParam}`,
-            { method: 'GET' },
-            '/api'
-          );
-        } catch (err) {
-          tickerRequestFailed = true;
-          console.warn('[SentimentAnalysisNoCoin] ticker sentiment unavailable; trying general sentiment.', err);
-        }
+        const response = await apiService.makeRequest(
+          `/news/sentiment?tickers=${targetSymbols.join(',')}&limit=1000&sort=LATEST${marketParam}`,
+          { method: 'GET' },
+          '/api'
+        );
 
         console.debug('[SentimentAnalysisNoCoin] api response', {
           success: response?.success,
           count: response?.count,
           items: Array.isArray(response?.items) ? response.items.length : 0,
-          tickers: requestSymbols,
+          tickers: targetSymbols,
           market: marketParam,
         });
 
@@ -167,17 +107,11 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
           return;
         }
 
-        let generalResponse = null;
-        try {
-          generalResponse = await apiService.makeRequest(
-            '/news/sentiment?limit=1000&sort=LATEST',
-            { method: 'GET' },
-            '/api'
-          );
-        } catch (err) {
-          generalRequestFailed = true;
-          console.warn('[SentimentAnalysisNoCoin] general sentiment unavailable; trying cached sentiment.', err);
-        }
+        const generalResponse = await apiService.makeRequest(
+          '/news/sentiment?limit=1000&sort=LATEST',
+          { method: 'GET' },
+          '/api'
+        );
 
         if (generalResponse?.success && Array.isArray(generalResponse.items) && generalResponse.items.length > 0) {
           setNewsData(generalResponse.items);
@@ -190,14 +124,6 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
         if (cachedPayload) {
           setNewsData(cachedPayload.items);
           setDataMode(cachedPayload.mode || 'market');
-          setUsingFallbackData(false);
-          return;
-        }
-
-        if (tickerRequestFailed && generalRequestFailed) {
-          setNewsData(buildFallbackSentimentItems(targetSymbols, { isCrypto, isForex }));
-          setDataMode('ticker');
-          setUsingFallbackData(true);
           return;
         }
 
@@ -216,11 +142,8 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
         if (Array.isArray(cachedPayload?.items) && cachedPayload.items.length > 0) {
           setNewsData(cachedPayload.items);
           setDataMode(cachedPayload.mode || 'market');
-          setUsingFallbackData(false);
         } else {
-          setNewsData(buildFallbackSentimentItems(targetSymbols, { isCrypto, isForex }));
-          setDataMode('ticker');
-          setUsingFallbackData(true);
+          setError('Failed to load sentiment data');
         }
       } finally {
         setLoading(false);
@@ -228,7 +151,8 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
     };
 
     fetchSentimentData();
-  }, [cacheKey, targetSymbols, requestSymbols, isForex, isCrypto]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey, targetSymbols.join(','), isForex, isCrypto]);
 
   const activeSymbols = useMemo(() => {
     return dataMode === 'market' ? ['Market'] : targetSymbols;
@@ -277,19 +201,19 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
       const date = `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`;
 
       tickerSentiments.forEach(ts => {
-        const tickerSymbol = normalizeMarketSymbol(ts.ticker, { isCrypto, isForex });
-        const displaySymbol = targetSymbols.find(sym => (
-          normalizeMarketSymbol(sym, { isCrypto, isForex }) === tickerSymbol
-        ));
+        const prefix = isCrypto ? 'CRYPTO:' : isForex ? 'FOREX:' : '';
+        const tickerSymbol = prefix && ts.ticker?.startsWith(prefix)
+          ? ts.ticker.replace(prefix, '')
+          : ts.ticker;
 
-        if (!displaySymbol) return;
+        if (!targetSymbols.includes(tickerSymbol)) return;
 
-        const key = `${date}_${displaySymbol}`;
+        const key = `${date}_${tickerSymbol}`;
 
         if (!dailyData[key]) {
           dailyData[key] = {
             date,
-            symbol: displaySymbol,
+            symbol: tickerSymbol,
             scores: [],
             count: 0,
           };
@@ -347,12 +271,12 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
       const timeKey = item.time_published;
 
       tickerSentiments.forEach(ts => {
-        const tickerSymbol = normalizeMarketSymbol(ts.ticker, { isCrypto, isForex });
-        const displaySymbol = targetSymbols.find(sym => (
-          normalizeMarketSymbol(sym, { isCrypto, isForex }) === tickerSymbol
-        ));
+        const prefix = isCrypto ? 'CRYPTO:' : isForex ? 'FOREX:' : '';
+        const tickerSymbol = prefix && ts.ticker?.startsWith(prefix)
+          ? ts.ticker.replace(prefix, '')
+          : ts.ticker;
 
-        if (!displaySymbol) return;
+        if (!targetSymbols.includes(tickerSymbol)) return;
 
         const relevance = parseFloat(ts.relevance_score || 0);
         if (Number.isNaN(relevance) || relevance <= 0) return;
@@ -360,7 +284,7 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
         const score = parseFloat(ts.ticker_sentiment_score || ts.sentiment_score || 0);
         if (Number.isNaN(score)) return;
 
-        bySymbol[displaySymbol].push({ score, timeKey });
+        bySymbol[tickerSymbol].push({ score, timeKey });
       });
     });
 
@@ -604,12 +528,6 @@ export default function SentimentAnalysisNoCoin({ assetGroups = [] }) {
           </select>
         )}
       </div>
-
-      {usingFallbackData && (
-        <div className="mb-4 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-xs text-cyan-50/75">
-          Sentiment API is unavailable, so this chart is using demo fallback data. This is not live market data and not investment advice.
-        </div>
-      )}
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
