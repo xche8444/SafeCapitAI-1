@@ -519,8 +519,7 @@ class ApiService {
   }
 
   async chatLanding(messages) {
-    // 1. Normalize messages
-    // Ideally ensure [{role: 'user', content: '...'}, ...]
+    // Normalize messages to [{role, content}, ...]
     const normalizedMessages = Array.isArray(messages)
       ? messages
           .filter((m) => m && typeof m.content === 'string')
@@ -530,17 +529,14 @@ class ApiService {
           }))
       : [{ role: 'user', content: String(messages || '') }];
 
-    // 2. Prepare payload
-    // If your backend expects simple { messages: [...] }, adjust accordingly.
-    // Based on typical OpenAI-like structure or your custom backend:
     const body = {
-      model: 'gpt-3.5-turbo', // or whatever model your backend defaults to
+      model: 'gpt-3.5-turbo',
       messages: normalizedMessages,
       max_tokens: 250,
       temperature: 0.7,
     };
 
-    // 3. Send request to backend landing chat flow endpoint
+    // Scripted (rule-based) landing chat flow for logged-out visitors
     return this.makeRequest(
       '/ai/landing-chat',
       {

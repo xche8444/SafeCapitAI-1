@@ -570,7 +570,7 @@ const AssetSnapshotRail = ({ asset, snapshot, onNavigate }) => {
     <SnapshotCard
       eyebrow="News Outlook"
       title={`${snapshot.news.outlookLabel} setup`}
-      body={`${asset.name} currently leans ${snapshot.news.outlookLabel.toLowerCase()} across the cached news set. ${formatRelatedNewsCount(snapshot.news.count)} are already organized, so you can jump into Message Intelligence for sources and deeper context without forcing a refresh.`}
+      body={`${asset.name} currently leans ${snapshot.news.outlookLabel.toLowerCase()} across the cached news set. ${formatRelatedNewsCount(snapshot.news.count)} are already organized from the saved coverage.`}
       meta={snapshot.news.headline?.publishedAt ? `${formatRelativeTime(snapshot.news.headline.publishedAt)} | coverage ${snapshot.news.coverage}` : `DB-first cache | coverage ${snapshot.news.coverage}`}
       accentClass={getNewsOutlookTone(snapshot.news.outlook)}
       chips={[
@@ -584,10 +584,11 @@ const AssetSnapshotRail = ({ asset, snapshot, onNavigate }) => {
         })),
       ]}
       actions={[
-        {
-          label: 'Open news',
-          onClick: () => onNavigate(buildMessageIntelligencePath(asset, 'news')),
-        },
+        // Message Intelligence temporarily hidden from the UI (route/code kept)
+        // {
+        //   label: 'Open news',
+        //   onClick: () => onNavigate(buildMessageIntelligencePath(asset, 'news')),
+        // },
       ]}
     />
   ) : null;

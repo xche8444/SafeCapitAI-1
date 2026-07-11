@@ -58,7 +58,7 @@ class GovernmentClient:
                 "countries_count": 0, "analyzed_at": None}
 
     def get_all_countries_sentiment(self) -> Dict[str, Any]:
-        """Get sentiment overview for all 22 countries."""
+        """Get sentiment overview for the active government coverage set."""
         rows = self._safe_query("""
             SELECT DISTINCT ON (cs.country_code)
                 cs.country_code,
@@ -170,7 +170,7 @@ class GovernmentClient:
         }
 
     def get_countries_list(self) -> List[dict]:
-        """Get the list of all 22 countries."""
+        """Get the list of active government countries."""
         return self._safe_query("""
             SELECT country_code, country_name, region, display_order
             FROM government.countries

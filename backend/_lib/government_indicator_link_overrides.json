@@ -1,0 +1,638 @@
+{
+  "AL": {
+    "metrics": {
+      "pmi": {
+        "title": "Albania Industry Confidence Indicator",
+        "source": "https://tradingeconomics.com/albania/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Government securities",
+        "source": "https://www.bankofalbania.org/Markets/Government_securities/"
+      }
+    }
+  },
+  "AM": {
+    "metrics": {
+      "pmi": {
+        "title": "Armenia Business Confidence",
+        "source": "https://tradingeconomics.com/armenia/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Armenia Government Bonds Yield, 10% 29oct2027, AMD",
+        "source": "https://cbonds.com/bonds/380693/"
+      }
+    }
+  },
+  "AR": {
+    "metrics": {
+      "pmi": {
+        "title": "Argentina Industrial Production",
+        "source": "https://tradingeconomics.com/argentina/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Argentina 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/argentina/10-years/"
+      }
+    }
+  },
+  "BD": {
+    "metrics": {
+      "pmi": {
+        "title": "Bangladesh Business Confidence",
+        "source": "https://tradingeconomics.com/bangladesh/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Bangladesh 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/bangladesh/10-years/"
+      }
+    }
+  },
+  "BE": {
+    "metrics": {
+      "pmi": {
+        "title": "Belgium Business Confidence",
+        "source": "https://tradingeconomics.com/belgium/business-confidence"
+      }
+    }
+  },
+  "BG": {
+    "metrics": {
+      "pmi": {
+        "title": "Bulgaria Business Confidence",
+        "source": "https://tradingeconomics.com/bulgaria/business-confidence"
+      }
+    }
+  },
+  "BH": {
+    "metrics": {
+      "pmi": {
+        "title": "Bahrain Business Confidence",
+        "source": "https://tradingeconomics.com/bahrain/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Bahrain 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/bahrain/10-years/"
+      }
+    }
+  },
+  "BO": {
+    "metrics": {
+      "pmi": {
+        "title": "Bolivia Manufacturing Production",
+        "source": "https://tradingeconomics.com/bolivia/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Bolivia Government Bonds Yield, Bonos 4.5% 30nov2063, BOB",
+        "source": "https://cbonds.com/bonds/220257/"
+      }
+    }
+  },
+  "BW": {
+    "metrics": {
+      "pmi": {
+        "title": "Botswana Business Confidence",
+        "source": "https://tradingeconomics.com/botswana/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Botswana 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/botswana/10-years/"
+      }
+    }
+  },
+  "CI": {
+    "metrics": {
+      "pmi": {
+        "title": "Ivory Coast Industrial Production",
+        "source": "https://tradingeconomics.com/ivory-coast/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Cote d`Ivoire Government Bonds Yield, OAT 6% 21may2032, XOF",
+        "source": "https://cbonds.com/bonds/1857025/"
+      }
+    }
+  },
+  "CL": {
+    "metrics": {
+      "pmi": {
+        "title": "Chile Business Confidence",
+        "source": "https://tradingeconomics.com/chile/business-confidence"
+      }
+    }
+  },
+  "CR": {
+    "metrics": {
+      "pmi": {
+        "title": "Costa Rica Manufacturing Production",
+        "source": "https://tradingeconomics.com/costa-rica/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Costa Rica Sovereign Yield Curve",
+        "source": "https://gee.bccr.fi.cr/indicadoreseconomicos/Cuadros/frmVerCatCuadro.aspx?idioma=1&CodCuadro=2786"
+      }
+    }
+  },
+  "CY": {
+    "metrics": {
+      "pmi": {
+        "title": "Cyprus Business Confidence",
+        "source": "https://tradingeconomics.com/cyprus/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Cyprus 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/cyprus/10-years/"
+      }
+    }
+  },
+  "DO": {
+    "metrics": {
+      "pmi": {
+        "title": "Dominican Republic Business Confidence",
+        "source": "https://tradingeconomics.com/dominican-republic/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Dominican Republic Government Bonds Yield, 10.75% 11aug2028, DOP",
+        "source": "https://cbonds.com/bonds/453557/"
+      }
+    }
+  },
+  "DZ": {
+    "metrics": {
+      "pmi": {
+        "title": "Algeria Manufacturing Production",
+        "source": "https://tradingeconomics.com/algeria/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Algeria Government Bonds Yield, BTA 3.5% 10nov2026, DZD",
+        "source": "https://cbonds.com/bonds/1748251/"
+      }
+    }
+  },
+  "EC": {
+    "metrics": {
+      "pmi": {
+        "title": "Ecuador Business Confidence",
+        "source": "https://tradingeconomics.com/ecuador/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Ecuador Government Bonds Yield, 5.64% 27dec2026, USD",
+        "source": "https://cbonds.com/bonds/824041/"
+      }
+    }
+  },
+  "EE": {
+    "metrics": {
+      "pmi": {
+        "title": "Estonia Business Confidence",
+        "source": "https://tradingeconomics.com/estonia/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Government bonds issued in the amount of EUR 1 billion with a yield to maturity of 3.348%",
+        "source": "https://www.fin.ee/en/news/government-bonds-issued-amount-eur-1-billion-yield-maturity-3348"
+      }
+    }
+  },
+  "ET": {
+    "metrics": {
+      "pmi": {
+        "title": "Ethiopia GDP From Industrial Production",
+        "source": "https://tradingeconomics.com/ethiopia/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Treasury Bills - National Bank of Ethiopia",
+        "source": "https://nbe.gov.et/treasury-bills/"
+      }
+    }
+  },
+  "FI": {
+    "metrics": {
+      "pmi": {
+        "title": "Finland Industry Confidence",
+        "source": "https://tradingeconomics.com/finland/business-confidence"
+      }
+    }
+  },
+  "GE": {
+    "metrics": {
+      "pmi": {
+        "title": "Georgia Business Confidence",
+        "source": "https://tradingeconomics.com/georgia/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Gel Yield Curve",
+        "source": "https://nbg.gov.ge/en/page/government-yield-curve"
+      }
+    }
+  },
+  "GH": {
+    "metrics": {
+      "pmi": {
+        "title": "Ghana Composite PMI",
+        "source": "https://tradingeconomics.com/ghana/composite-pmi"
+      },
+      "bond_yield_10y": {
+        "title": "10-Year Treasury Bond Issuance",
+        "source": "https://mofep.gov.gh/bond-issuance/2017-08-23"
+      }
+    }
+  },
+  "GT": {
+    "metrics": {
+      "pmi": {
+        "title": "Guatemala GDP From Manufacturing",
+        "source": "https://tradingeconomics.com/guatemala/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Guatemala Government Bonds Yield, 5.25% 10aug2029, USD",
+        "source": "https://cbonds.com/bonds/1319547/"
+      }
+    }
+  },
+  "HR": {
+    "metrics": {
+      "pmi": {
+        "title": "Croatia Business Confidence",
+        "source": "https://tradingeconomics.com/croatia/business-confidence"
+      }
+    }
+  },
+  "IQ": {
+    "metrics": {
+      "pmi": {
+        "title": "Iraq Industrial Production",
+        "source": "https://tradingeconomics.com/iraq/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Central Bank of Iraq Government Bonds Yield, Bills 0% 16feb2026, IQD",
+        "source": "https://cbonds.com/bonds/2088569/"
+      }
+    }
+  },
+  "IR": {
+    "metrics": {
+      "pmi": {
+        "title": "Iran Industrial Production",
+        "source": "https://tradingeconomics.com/iran/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Iran Government Sukuk Yield, Islamic Bonds 23% 3mar2027, IRR",
+        "source": "https://cbonds.com/bonds/1694349/"
+      }
+    }
+  },
+  "IS": {
+    "metrics": {
+      "pmi": {
+        "title": "Iceland Consumer Confidence",
+        "source": "https://tradingeconomics.com/iceland/consumer-confidence"
+      }
+    }
+  },
+  "JO": {
+    "metrics": {
+      "pmi": {
+        "title": "Jordan Manufacturing Production",
+        "source": "https://tradingeconomics.com/jordan/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Jordan 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/jordan/10-years/"
+      }
+    }
+  },
+  "KH": {
+    "metrics": {
+      "pmi": {
+        "title": "Cambodia GDP From Manufacturing",
+        "source": "https://tradingeconomics.com/cambodia/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Government Bond Investment",
+        "source": "https://www.acledabank.com.kh/kh/eng/ir_governmentbond"
+      }
+    }
+  },
+  "KW": {
+    "metrics": {
+      "pmi": {
+        "title": "S&P Global Kuwait PMI",
+        "source": "https://www.pmi.spglobal.com/Public/Home/PressRelease/29d2de1202c3431a89f890cca74dba55"
+      },
+      "bond_yield_10y": {
+        "title": "Kuwait Government Bonds Yield, 4.375% 24jun2026, KWD",
+        "source": "https://cbonds.com/bonds/1941869/"
+      }
+    }
+  },
+  "LA": {
+    "metrics": {
+      "pmi": {
+        "title": "Laos GDP From Manufacturing",
+        "source": "https://tradingeconomics.com/laos/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Laos Government Bonds Yield, 4.975% 18nov2026, THB",
+        "source": "https://cbonds.com/bonds/275681/"
+      }
+    }
+  },
+  "LT": {
+    "metrics": {
+      "pmi": {
+        "title": "Lithuania Business Confidence",
+        "source": "https://tradingeconomics.com/lithuania/business-confidence"
+      }
+    }
+  },
+  "LU": {
+    "metrics": {
+      "pmi": {
+        "title": "Luxembourg Business Confidence",
+        "source": "https://tradingeconomics.com/luxembourg/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Luxembourg Government Bonds Yield, 2.25% 5feb2029, EUR",
+        "source": "https://cbonds.com/bonds/2103541/"
+      }
+    }
+  },
+  "LV": {
+    "metrics": {
+      "pmi": {
+        "title": "Latvia Business Confidence",
+        "source": "https://tradingeconomics.com/latvia/business-confidence"
+      }
+    }
+  },
+  "MA": {
+    "metrics": {
+      "pmi": {
+        "title": "Morocco Manufacturing Production",
+        "source": "https://tradingeconomics.com/morocco/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Morocco 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/morocco/10-years/"
+      }
+    }
+  },
+  "MG": {
+    "metrics": {
+      "pmi": {
+        "title": "Madagascar Industrial Production",
+        "source": "https://tradingeconomics.com/madagascar/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Madagascar Government Bonds Yield, BTA 0% 13mar2026, MGA",
+        "source": "https://cbonds.com/bonds/1824027/"
+      }
+    }
+  },
+  "MK": {
+    "metrics": {
+      "pmi": {
+        "title": "North Macedonia Business Confidence",
+        "source": "https://tradingeconomics.com/macedonia/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "North Macedonia Government Bonds Yield, GB 3.9% 24mar2026, MKD",
+        "source": "https://cbonds.com/bonds/205767/"
+      }
+    }
+  },
+  "MT": {
+    "metrics": {
+      "pmi": {
+        "title": "Malta Business Confidence",
+        "source": "https://tradingeconomics.com/malta/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Malta 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/malta/10-years/"
+      }
+    }
+  },
+  "NP": {
+    "metrics": {
+      "pmi": {
+        "title": "Nepal GDP From Manufacturing",
+        "source": "https://tradingeconomics.com/nepal/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Nepal Government Bonds Yield, DB 4.94% 22apr2029, NPR",
+        "source": "https://cbonds.com/bonds/254995/"
+      }
+    }
+  },
+  "OM": {
+    "metrics": {
+      "pmi": {
+        "title": "Oman GDP From Manufacturing",
+        "source": "https://tradingeconomics.com/oman/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Oman Government Bonds Yield, 4.05% 3feb2031, OMR",
+        "source": "https://cbonds.com/bonds/2118909/"
+      }
+    }
+  },
+  "PA": {
+    "metrics": {
+      "pmi": {
+        "title": "Panama Industrial Production",
+        "source": "https://tradingeconomics.com/panama/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Panama Government Bonds Yield, 6.875% 31jan2036, USD",
+        "source": "https://cbonds.com/bonds/1533903/"
+      }
+    }
+  },
+  "PE": {
+    "metrics": {
+      "pmi": {
+        "title": "Peru Business Confidence",
+        "source": "https://tradingeconomics.com/peru/business-confidence"
+      }
+    }
+  },
+  "PK": {
+    "metrics": {
+      "pmi": {
+        "title": "Pakistan Manufacturing Production",
+        "source": "https://tradingeconomics.com/pakistan/manufacturing-production"
+      }
+    }
+  },
+  "PT": {
+    "metrics": {
+      "pmi": {
+        "title": "Portugal Business Confidence",
+        "source": "https://tradingeconomics.com/portugal/business-confidence"
+      }
+    }
+  },
+  "PY": {
+    "metrics": {
+      "pmi": {
+        "title": "Paraguay GDP From Industrial Production",
+        "source": "https://tradingeconomics.com/paraguay/gdp-from-manufacturing"
+      },
+      "bond_yield_10y": {
+        "title": "Central Bank of Paraguay Government Bonds Yield, Letras 0% 29may2026, PYG",
+        "source": "https://cbonds.com/bonds/1764165/"
+      }
+    }
+  },
+  "RS": {
+    "metrics": {
+      "pmi": {
+        "title": "Serbia Manufacturing Production",
+        "source": "https://tradingeconomics.com/serbia/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Serbia 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/serbia/10-years/"
+      }
+    }
+  },
+  "SI": {
+    "metrics": {
+      "pmi": {
+        "title": "Slovenia Business Confidence",
+        "source": "https://tradingeconomics.com/slovenia/business-confidence"
+      }
+    }
+  },
+  "SK": {
+    "metrics": {
+      "pmi": {
+        "title": "Slovakia Business Confidence",
+        "source": "https://tradingeconomics.com/slovakia/business-confidence"
+      }
+    }
+  },
+  "TN": {
+    "metrics": {
+      "pmi": {
+        "title": "Tunisia Manufacturing Production",
+        "source": "https://tradingeconomics.com/tunisia/manufacturing-production"
+      },
+      "bond_yield_10y": {
+        "title": "Tunisia Government Bonds Yield, BTA 7.2% 11feb2027, TND",
+        "source": "https://cbonds.com/bonds/726415/"
+      }
+    }
+  },
+  "UA": {
+    "metrics": {
+      "pmi": {
+        "title": "Ukraine Business Confidence",
+        "source": "https://tradingeconomics.com/ukraine/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Ukraine 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/ukraine/10-years/"
+      }
+    }
+  },
+  "UY": {
+    "metrics": {
+      "pmi": {
+        "title": "Uruguay Manufacturing Production",
+        "source": "https://tradingeconomics.com/uruguay/industrial-production"
+      },
+      "bond_yield_10y": {
+        "title": "Uruguay Government Bonds Yield, 9.75% 20jul2033, UYU",
+        "source": "https://cbonds.com/bonds/1499533/"
+      }
+    }
+  },
+  "UZ": {
+    "metrics": {
+      "pmi": {
+        "title": "Uzbekistan Business Confidence",
+        "source": "https://tradingeconomics.com/uzbekistan/business-confidence"
+      },
+      "bond_yield_10y": {
+        "title": "Uzbekistan Government Bonds Yield, 17% 13sep2025, UZS",
+        "source": "https://cbonds.com/bonds/1333761/"
+      }
+    }
+  },
+  "ZM": {
+    "metrics": {
+      "pmi": {
+        "title": "Stanbic Bank Zambia Composite PMI",
+        "source": "https://tradingeconomics.com/zambia/composite-pmi"
+      }
+    }
+  },
+  "ZW": {
+    "metrics": {
+      "pmi": {
+        "title": "Zimbabwe Volume of Manufacturing Index",
+        "source": "https://www.zimstat.co.zw/wp-content/uploads/production/VMI/2025/VMI_BTS_Q4_2024_04_2025_PRESENTATION.pdf"
+      },
+      "bond_yield_10y": {
+        "title": "Zimbabwe Government Bonds Yield, 5% 18dec2029, USD",
+        "source": "https://cbonds.com/bonds/284011/"
+      }
+    }
+  },
+  "AE": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "United Arab Emirates Government Bonds Yield, 3.65% 14sep2027, AED",
+        "source": "https://cbonds.com/bonds/1339311/"
+      }
+    }
+  },
+  "EG": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Egypt 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/egypt/10-years/"
+      }
+    }
+  },
+  "KZ": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Kazakhstan 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/kazakhstan/10-years/"
+      }
+    }
+  },
+  "LK": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Sri Lanka 10 Years Bond - Historical Data",
+        "source": "https://www.worldgovernmentbonds.com/bond-historical-data/sri-lanka/10-years/"
+      }
+    }
+  },
+  "MM": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Myanmar Government Bonds Yield, 7.75% 15aug2027, MMK",
+        "source": "https://cbonds.com/bonds/1538921/"
+      }
+    }
+  },
+  "MN": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Mongolia Government Bonds Yield, 11.558% 4feb2031, MNT",
+        "source": "https://cbonds.com/bonds/2081669/"
+      }
+    }
+  },
+  "SA": {
+    "metrics": {
+      "bond_yield_10y": {
+        "title": "Saudi Arabia Government Sukuk Yield, Islamic Bonds 3.65% 25oct2027, SAR",
+        "source": "https://cbonds.com/bonds/824061/"
+      }
+    }
+  }
+}

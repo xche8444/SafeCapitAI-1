@@ -106,6 +106,38 @@ class DeepSeekClient:
         logger.info("Successfully generated correlation summary from DeepSeek API")
         return result
     
+    async def generate_chat_conclusion(self, evidence_payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Tier-1 conclusion writer for the Market Copilot chat.
+
+        Reuses the keyless CorrelationSummary proxy endpoint (same contract as
+        _call_correlation_api): payload {"text": <structured prompt>}, response
+        {"code": 200, "data": {"title","summary","suggestion"}}.
+
+        NO mock fallback here on purpose — degradation to template mode is
+        handled by chat_turn.conclusion so the UI never shows fake LLM text.
+        """
+        url = f"{self.base_url}/CorrelationSummary"
+        headers = {'Content-Type': 'application/json'}
+        payload = {"text": evidence_payload}
+
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+
+        if data.get("code") != 200 or "data" not in data:
+            raise ValueError(f"DeepSeek proxy returned unexpected payload: code={data.get('code')}")
+
+        analysis = data["data"] or {}
+        result = {
+            "headline": analysis.get("title", ""),
+            "body": analysis.get("summary", ""),
+            "suggestion": analysis.get("suggestion", ""),
+            "model": "deepseek-proxy",
+        }
+        logger.info("Successfully generated chat conclusion from DeepSeek proxy")
+        return result
+
     async def _load_mock_correlation_summary(self) -> Dict[str, Any]:
         """
         Load correlation summary from mock data file

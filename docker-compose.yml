@@ -64,7 +64,7 @@ services:
     command: ["python", "-m", "database.scripts.run_create"]
 
   backend:
-    image: portfolio2-backend
+    image: safecapitalai-backend
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -76,6 +76,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       COMP5703_DASHBOARD_DATA_SOURCE: db
       MARKET_SHAKE_CSV_DIR: /app/data/csv
+      GOVERNMENT_DATA_SNAPSHOT: /app/data/government/latest_government_data.json
       OTP_DEV_MODE: ${OTP_DEV_MODE:-false}
       SMTP_FORCE_IPV4: ${SMTP_FORCE_IPV4:-true}
       FRONTEND_ORIGINS: https://safecapitai.com,https://www.safecapitai.com,http://localhost:3000,http://127.0.0.1:3000
@@ -136,6 +137,9 @@ services:
       HTTP_PROXY: ${HTTP_PROXY:-}
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,db,backend,redis}
+      GOVERNMENT_NEWS_OUTPUT_JSON: /app/data/government/latest_government_data.json
+      GOVERNMENT_NEWS_REFRESH_HOUR_UTC: ${GOVERNMENT_NEWS_REFRESH_HOUR_UTC:-2}
+      GOVERNMENT_NEWS_REFRESH_MINUTE_UTC: ${GOVERNMENT_NEWS_REFRESH_MINUTE_UTC:-30}
     volumes:
       - ./data:/app/data
     depends_on:

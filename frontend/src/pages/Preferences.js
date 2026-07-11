@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/i18nContext';
 import QuestionCard from '../components/QuestionCard';
-import { apiService } from '../services/api';
 import RiskAwarenessBadge from '../components/RiskAwarenessBadge';
 import { computeRiskAwareness, RiskAwarenessLevel } from '../lib/riskAwareness';
 
@@ -55,7 +54,7 @@ const Preferences = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
-  const [questions, setQuestions] = useState([
+  const [questions] = useState([
     {
       id: 1,
       question: t("How would you describe your knowledge of investing?"),
@@ -184,16 +183,6 @@ const Preferences = () => {
         "High risk-inclined"
       ],
       category: "investment_personality"
-    },
-    {
-      id: 10,
-      question: t("Which assets are you most interested in? (Select up to 8 from any category)"),
-      options: [
-      ], // Will be set dynamically from database
-      category: "asset_preference",
-      multiple: true,
-      maxSelections: 8,
-      minSelections: 1
     }
   ]);
 
@@ -223,92 +212,6 @@ const Preferences = () => {
       setIsEditing(true);
     }
   }, [user]);
-
-  useEffect(() => {
-    // Fetch assets for question 10 from database (crypto, stocks, forex, futures)
-    const fetchAssets = async () => {
-      try {
-        const response = await apiService.getPreferenceList();
-        
-        // Flatten all assets from different categories with category labels
-        const allAssets = [];
-        const categoryLabels = {
-          'cryptocurrencies': 'Crypto',
-          'us_stocks': 'Stock',
-          'forex_pairs': 'Forex',
-          'metal_futures': 'Futures'
-        };
-
-        // Process each category
-        Object.entries(response.assets).forEach(([categoryKey, assets]) => {
-          const categoryLabel = categoryLabels[categoryKey];
-          assets.forEach(asset => {
-            // Format: "Bitcoin (BTC) - Crypto"
-            allAssets.push({
-              display: `${asset.name} (${asset.symbol}) - ${categoryLabel}`,
-              name: asset.name,
-              symbol: asset.symbol,
-              category: categoryLabel
-            });
-          });
-        });
-
-        // Sort by category first, then by name
-        allAssets.sort((a, b) => {
-          if (a.category !== b.category) {
-            return a.category.localeCompare(b.category);
-          }
-          return a.name.localeCompare(b.name);
-        });
-
-        const formatted = allAssets.map(asset => asset.display);
-
-        // Normalize existing answers to new format
-        setAnswers(prev => {
-          const prevQ10 = prev[10];
-          if (!prevQ10 || !Array.isArray(prevQ10)) return prev;
-
-          // Create lookup maps for normalization
-          const nameToDisplay = {};
-          const symbolToDisplay = {};
-          allAssets.forEach(asset => {
-            nameToDisplay[asset.name.toLowerCase()] = asset.display;
-            symbolToDisplay[asset.symbol.toLowerCase()] = asset.display;
-          });
-
-          const normalized = prevQ10.map(v => {
-            if (typeof v !== 'string') return v;
-            const raw = v.trim();
-            
-            // If already in new format, keep it
-            if (formatted.includes(raw)) return raw;
-
-            // Try to match by name or symbol
-            const namePart = raw.split('(')[0].trim().toLowerCase();
-            if (nameToDisplay[namePart]) return nameToDisplay[namePart];
-
-            // Try to extract symbol from parentheses
-            const match = raw.match(/\(([^)]+)\)/);
-            if (match && symbolToDisplay[match[1].toLowerCase()]) {
-              return symbolToDisplay[match[1].toLowerCase()];
-            }
-
-            // Return as-is if no match found
-            return raw;
-          });
-
-          return { ...prev, 10: normalized };
-        });
-
-        setQuestions(prevQs => prevQs.map(q =>
-          q.id === 10 ? { ...q, options: formatted } : q
-        ));
-      } catch (e) {
-        console.error('Error fetching preference list:', e);
-      }
-    };
-    fetchAssets();
-  }, []);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -398,16 +301,6 @@ const Preferences = () => {
   const primaryRiskProfile = answers[9];
   const hasDiscrepancy = primaryRiskProfile === "Low risk-inclined" && awarenessLevel === RiskAwarenessLevel.HIGH_AWARENESS;
 
-  // Special validation for the asset preference question
-  const isValidAssetSelection = () => {
-    if (currentQuestion.id === 10) {
-      const selection = answers[currentQuestion.id];
-      if (!selection || !Array.isArray(selection)) return false;
-      return selection.length >= 1 && selection.length <= 8;
-    }
-    return hasAnsweredCurrent;
-  };
-
   const isQuestionDisabled = (questionId) => {
     return false;
   };
@@ -455,13 +348,6 @@ const Preferences = () => {
             <span className="text-primary font-semibold text-sm block">
               📝 Editing Mode - Your previous answers are loaded below
             </span>
-            {currentQuestion.id === 10 && Array.isArray(answers[10]) && (
-              <div className="bg-gradient-to-br from-green-500/10 to-emerald-600/10 border border-green-500/30 rounded-lg p-3 mt-3">
-                <span className="text-green-500 font-semibold text-sm">
-                  Selected {answers[10].length}/{currentQuestion.maxSelections || 8} assets —— Click any selected asset to deselect it
-                </span>
-              </div>
-            )}
           </div>
         )}
         <div className="w-full h-2 bg-muted/30 rounded-full overflow-hidden mb-4">
@@ -503,7 +389,7 @@ const Preferences = () => {
           <button
             className="w-full sm:w-auto min-w-[140px] px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:shadow-lg hover:shadow-green-500/30 text-white rounded-xl font-semibold transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
             onClick={handleSubmit}
-            disabled={!isValidAssetSelection() || isSubmitting}
+            disabled={!hasAnsweredCurrent || isSubmitting}
           >
             {isSubmitting ? 'Saving...' : (isEditing ? 'Update Preferences' : 'Complete Assessment')}
           </button>
@@ -511,7 +397,7 @@ const Preferences = () => {
           <button
             className="w-full sm:w-auto min-w-[140px] px-6 py-3 bg-primary hover:shadow-lg hover:shadow-primary/30 text-primary-foreground rounded-xl font-semibold transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
             onClick={handleNext}
-            disabled={!isValidAssetSelection()}
+            disabled={!hasAnsweredCurrent}
           >
             Next →
           </button>

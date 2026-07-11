@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Government Module Tables
--- Stores macroeconomic indicator data and sentiment for 22 countries
+-- Stores macroeconomic indicator data and sentiment for the government coverage set
 -- ============================================================================
 
 -- Schema
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS government.countries (
     created_at      TIMESTAMPTZ DEFAULT now()
 );
 
--- Seed 22 countries
+-- Seed base countries
 INSERT INTO government.countries (country_code, country_name, region, display_order) VALUES
     ('US', 'United States',       'major',    1),
     ('EZ', 'Eurozone',            'major',    2),
@@ -104,13 +104,13 @@ CREATE INDEX IF NOT EXISTS idx_country_sentiment_date
 ON government.country_sentiment(analyzed_at DESC);
 
 -- ============================================================================
--- 5. Global market sentiment (average of all 22 countries)
+-- 5. Global market sentiment (average of the available coverage set)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS government.global_sentiment (
     id              BIGSERIAL PRIMARY KEY,
     global_score    NUMERIC(6,4),
     global_label    TEXT NOT NULL CHECK (global_label IN ('positive','neutral','negative')),
-    countries_count INT DEFAULT 22,
+    countries_count INT DEFAULT 101,
     analyzed_at     TIMESTAMPTZ DEFAULT now()
 );
 
