@@ -452,6 +452,7 @@ const Dashboard = () => {
                           preferredCoins={userPreferredCoins}
                           isStock={selectedAsset?.category === 'stock'}
                           isForex={selectedAsset?.category === 'forex'}
+                          isFutures={selectedAsset?.category === 'futures'}
                         />
                       </div>
                       <div className="px-4 py-2 border-t border-border">

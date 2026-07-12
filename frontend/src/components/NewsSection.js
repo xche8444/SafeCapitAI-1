@@ -3,11 +3,11 @@ import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
 import { Newspaper, ExternalLink, Clock, Loader2, Badge } from 'lucide-react';
 
-export default function NewsSection({ coin, preferredCoins = [], isStock = false, isForex = false }) {
+export default function NewsSection({ coin, preferredCoins = [], isStock = false, isForex = false, isFutures = false }) {
   const preferredKey = preferredCoins.join(',');
-  const marketType = isStock ? 'stock' : isForex ? 'forex' : 'crypto';
+  const marketType = isStock ? 'stock' : isForex ? 'forex' : isFutures ? 'futures' : 'crypto';
   const cacheKey = `news-section:${marketType}:${coin?.symbol || ''}:${preferredKey}`;
-  const assetRequestKey = `${coin?.symbol || 'general'}:${coin?.name || ''}:${isStock}:${isForex}:${marketType}`;
+  const assetRequestKey = `${coin?.symbol || 'general'}:${coin?.name || ''}:${isStock}:${isForex}:${isFutures}:${marketType}`;
   const [news, setNews] = useState([]);
   const [newsAssetKey, setNewsAssetKey] = useState(assetRequestKey);
   const [summary, setSummary] = useState(null);
@@ -56,7 +56,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
   const buildMessageAssetParams = () => {
     if (!coin?.symbol) return null;
 
-    const assetType = (coin.category || (isStock ? 'stock' : isForex ? 'forex' : 'crypto') || 'crypto').toLowerCase();
+    const assetType = (coin.category || (isStock ? 'stock' : isForex ? 'forex' : isFutures ? 'futures' : 'crypto') || 'crypto').toLowerCase();
     let asset = coin.symbol;
 
     if (assetType === 'forex' && typeof asset === 'string') {
@@ -174,7 +174,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     const fetchNews = async () => {
       try {
         let newsData = [];
-        console.log('[NewsSection] Fetching news:', { isStock, isForex, coin, preferredCoins });
+        console.log('[NewsSection] Fetching news:', { isStock, isForex, isFutures, coin, preferredCoins });
         const messageAssetParams = buildMessageAssetParams();
 
         // Prepare tickers based on market type
@@ -257,7 +257,11 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
 
         // Keep the older ticker-specific ingestion sources in the mix instead of
         // hiding them whenever Message Intelligence returns only a few articles.
-        if (tickers) {
+        const needsTickerSupplement = tickers && (
+          messageNews.length < 8 || countUniqueSources(messageNews) < 4
+        );
+
+        if (needsTickerSupplement) {
           try {
             tickerNews = await fetchSentimentNews(
               `/news/sentiment?tickers=${tickers}&limit=100&sort=LATEST&market=${marketType}`
@@ -289,6 +293,10 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
 
         // Backfill with the broader stored-news routes when asset-specific coverage
         // is too thin, so the Dashboard still exposes the older ingestion sources.
+        if ((newsData.length < 8 || countUniqueSources(newsData) < 4) && cachedNews?.length) {
+          newsData = mergeUniqueNewsItems(newsData, cachedNews);
+        }
+
         if (newsData.length < 8 || countUniqueSources(newsData) < 4) {
           try {
             generalNews = await fetchSentimentNews('/news/sentiment?limit=100&sort=LATEST');
@@ -378,7 +386,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     fetchNews();
 
     return () => { isMounted = false; };
-  }, [cacheKey, coin, preferredCoins, isStock, isForex, marketType, assetRequestKey]);
+  }, [cacheKey, coin, preferredCoins, isStock, isForex, isFutures, marketType, assetRequestKey]);
 
   const getValidNewsSentimentScore = (item) => {
     const candidates = [
@@ -455,7 +463,7 @@ export default function NewsSection({ coin, preferredCoins = [], isStock = false
     return () => {
       isMounted = false;
     };
-  }, [coin?.category, coin?.name, coin?.symbol, isForex, isStock, marketType, news, newsAssetKey, assetRequestKey]);
+  }, [coin?.category, coin?.name, coin?.symbol, isForex, isFutures, isStock, marketType, news, newsAssetKey, assetRequestKey]);
 
   useEffect(() => {
     const sortByTimeDesc = (arr) => arr.slice().sort((a, b) => new Date(b.time) - new Date(a.time));

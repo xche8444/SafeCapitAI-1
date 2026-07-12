@@ -85,15 +85,15 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
             title: post.title || '',
             content: post.content || '',
             time: post.created_utc ? new Date(post.created_utc * 1000).toISOString() : '',
-            source: `r/${post.subreddit}` || 'Reddit',
+            source: post.subreddit ? `r/${post.subreddit}` : 'Reddit',
             url: post.url || '',
             permalink: post.permalink || '',
             author: post.author || '',
             score: post.score || 0,
             num_comments: post.num_comments || 0,
             upvote_ratio: post.upvote_ratio || 0,
-            sentiment: post.sentiment_label || '',
-            sentimentScore: post.sentiment_score ?? 0,
+            sentiment: post.sentiment_label || post.sentiment || '',
+            sentimentScore: post.sentiment_score ?? post.sentimentScore ?? null,
             comments: [],
           }));
 
@@ -146,27 +146,37 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
     setExpandedPosts({});
   }, [coin, preferredCoins, selectedAsset]);
 
+  const escapeRegExp = (value) => `${value || ''}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const getAssetSearchTerms = (asset) => {
+    const symbol = `${asset?.ticker || asset?.symbol || ''}`.trim();
+    const name = `${asset?.name || ''}`.trim();
+    const baseSymbol = symbol.split('/')[0].replace(/USD$/i, '');
+    return [symbol, baseSymbol, name]
+      .filter(Boolean)
+      .map((term) => term.trim())
+      .filter((term, index, terms) => term && terms.indexOf(term) === index);
+  };
+
   // Helper: check if a post is related to a coin/asset symbol (strict whole word match)
   const isRelatedToCoin = (post, coinObj) => {
+    const searchableText = `${post?.title || ''} ${post?.content || ''}`;
+
     if (selectedAsset) {
-      const termsToMatch = [];
-      if (selectedAsset.ticker) termsToMatch.push(selectedAsset.ticker.toUpperCase());
-      if (selectedAsset.name) termsToMatch.push(selectedAsset.name.toLowerCase());
+      const termsToMatch = getAssetSearchTerms(selectedAsset);
       if (termsToMatch.length === 0) return false;
 
-      const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.join('|')})([^a-zA-Z0-9]|$)`, 'i');
-      return regex.test(post.title) || regex.test(post.content);
+      const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.map(escapeRegExp).join('|')})([^a-zA-Z0-9]|$)`, 'i');
+      return regex.test(searchableText);
     }
 
     if (!coinObj) return false;
 
-    const termsToMatch = [];
-    if (coinObj.symbol) termsToMatch.push(coinObj.symbol.toUpperCase());
-    if (coinObj.name) termsToMatch.push(coinObj.name.toLowerCase());
+    const termsToMatch = getAssetSearchTerms(coinObj);
     if (termsToMatch.length === 0) return false;
 
-    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.join('|')})([^a-zA-Z0-9]|$)`, 'i');
-    return regex.test(post.title) || regex.test(post.content);
+    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.map(escapeRegExp).join('|')})([^a-zA-Z0-9]|$)`, 'i');
+    return regex.test(searchableText);
   };
 
   const isRelatedToAnyPreferred = (post) => {
