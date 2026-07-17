@@ -34,7 +34,10 @@ const ProtectedRoute = ({ children }) => {
   }
 
   // Check if user is trying to access dashboard but hasn't completed preferences
-  if (location.pathname === '/dashboard' && (!user.preferences || !user.preferences.completed)) {
+  if (
+    (location.pathname === '/dashboard' || location.pathname === '/dashboard-redesign') &&
+    (!user.preferences || !user.preferences.completed)
+  ) {
     return <Navigate to="/preferences" replace />;
   }
 

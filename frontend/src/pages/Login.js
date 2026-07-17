@@ -131,7 +131,7 @@ const Login = () => {
       } else if (redirectTarget && redirectTarget !== '/login') {
         navigate(redirectTarget, { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/dashboard-redesign');
       }
     }, 800);
   };

@@ -24,6 +24,56 @@ import SentimentAnalysisNoCoin from '../../components/SentimentAnalysisNoCoin';
 import Correlation from '../../components/ResearchHub/Correlation';
 import DashboardTradeChartSingle from '../../components/DashboardTradeChartSingle';
 
+const MotionDiv = motion.div;
+
+const FALLBACK_BASE_PRICE_BY_SYMBOL = {
+    BTCUSD: 105000,
+    ETHUSD: 3600,
+    NVDA: 900,
+    AAPL: 210,
+    MSFT: 460,
+    AMZN: 190,
+    TSLA: 260,
+    META: 620,
+};
+
+const fallbackPointCountByRange = {
+    '1M': 30,
+    '3M': 90,
+    '6M': 180,
+    '1Y': 365,
+};
+
+const buildFallbackTickerSeries = (symbol, range) => {
+    const cleanSymbol = String(symbol || 'ASSET').replace(/^[XC]:/, '').toUpperCase();
+    const points = fallbackPointCountByRange[range] || 30;
+    const basePrice = FALLBACK_BASE_PRICE_BY_SYMBOL[cleanSymbol] || 100;
+    const seed = cleanSymbol.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const now = new Date();
+
+    return Array.from({ length: points }, (_, index) => {
+        const remaining = points - index - 1;
+        const date = new Date(now);
+        date.setDate(now.getDate() - remaining);
+        const wave = Math.sin((index + seed) / 5) * 0.018;
+        const drift = (index - points / 2) * 0.0008;
+        const close = basePrice * (1 + wave + drift);
+        const open = close * (1 - Math.sin((index + seed) / 7) * 0.006);
+        const high = Math.max(open, close) * 1.012;
+        const low = Math.min(open, close) * 0.988;
+
+        return {
+            date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            timestamp: date.getTime(),
+            price: Number(close.toFixed(2)),
+            open: Number(open.toFixed(2)),
+            high: Number(high.toFixed(2)),
+            low: Number(low.toFixed(2)),
+            volume: Math.round(1_000_000 + ((seed + index * 7919) % 9_000_000)),
+        };
+    });
+};
+
 const TickerAnalyze = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
@@ -40,12 +90,8 @@ const TickerAnalyze = () => {
     const [viewMode, setViewMode] = useState('single'); // 'single' or 'multi'
     const [patternData, setPatternData] = useState(null);
     const [patternLoading, setPatternLoading] = useState(false);
-
-    useEffect(() => {
-        if (viewMode === 'multi' && selectedSymbols.length > 0) {
-            fetchMultipleTickers(selectedSymbols);
-        }
-    }, [market, dateRange, viewMode]);
+    const [usingFallbackData, setUsingFallbackData] = useState(false);
+    const [fallbackReason, setFallbackReason] = useState(null);
 
     const getDateRange = useCallback(() => {
         const endDate = new Date();
@@ -117,6 +163,8 @@ const TickerAnalyze = () => {
         try {
             setLoading(true);
             setError(null);
+            setUsingFallbackData(false);
+            setFallbackReason(null);
             const { start, end } = getDateRange();
 
             const response = await apiService.makeRequest(
@@ -130,13 +178,19 @@ const TickerAnalyze = () => {
             }
 
             setTickerData(response.data.map(item => transformToChartData(item)));
+            setUsingFallbackData(false);
+            setFallbackReason(null);
         } catch (err) {
             console.error('Error fetching ticker data:', err);
-            setError(err.message || 'Failed to fetch ticker data');
+            setTickerData(buildFallbackTickerSeries(symbol, dateRange));
+            setPatternData(null);
+            setUsingFallbackData(true);
+            setFallbackReason(err.message || 'Failed to fetch ticker data');
+            setError(null);
         } finally {
             setLoading(false);
         }
-    }, [symbol, market, getDateRange, transformToChartData]);
+    }, [symbol, market, dateRange, getDateRange, transformToChartData]);
 
     const fetchMultipleTickers = useCallback(async (symbols) => {
         if (!symbols || symbols.length === 0) return;
@@ -144,6 +198,8 @@ const TickerAnalyze = () => {
         try {
             setLoading(true);
             setError(null);
+            setUsingFallbackData(false);
+            setFallbackReason(null);
             const { start, end } = getDateRange();
 
             // Fetch data for all selected symbols in parallel
@@ -162,20 +218,55 @@ const TickerAnalyze = () => {
 
             // Transform responses to combined data
             const combinedData = {};
+            const failedSymbols = [];
             responses.forEach((response, index) => {
-                if (response?.success && response.data) {
-                    combinedData[symbols[index]] = response.data.map(item => transformToChartData(item, false));
+                const currentSymbol = symbols[index];
+                if (response?.success && response.data?.length > 0) {
+                    combinedData[currentSymbol] = response.data.map(item => transformToChartData(item, false));
+                } else {
+                    failedSymbols.push(currentSymbol);
+                    combinedData[currentSymbol] = buildFallbackTickerSeries(currentSymbol, dateRange).map(item => ({
+                        date: item.date,
+                        timestamp: item.timestamp,
+                        price: item.price,
+                    }));
                 }
             });
 
             setMultiTickerData(combinedData);
+            setUsingFallbackData(failedSymbols.length > 0);
+            setFallbackReason(
+                failedSymbols.length > 0
+                    ? `Live data unavailable for ${failedSymbols.join(', ')}`
+                    : null
+            );
         } catch (err) {
             console.error('Error fetching multiple tickers:', err);
-            setError(err.message || 'Failed to fetch ticker data');
+            setMultiTickerData(
+                Object.fromEntries(
+                    symbols.map(sym => [
+                        sym,
+                        buildFallbackTickerSeries(sym, dateRange).map(item => ({
+                            date: item.date,
+                            timestamp: item.timestamp,
+                            price: item.price,
+                        })),
+                    ])
+                )
+            );
+            setUsingFallbackData(true);
+            setFallbackReason(err.message || 'Failed to fetch ticker data');
+            setError(null);
         } finally {
             setLoading(false);
         }
-    }, [market, getDateRange, transformToChartData]);
+    }, [market, dateRange, getDateRange, transformToChartData]);
+
+    useEffect(() => {
+        if (viewMode === 'multi' && selectedSymbols.length > 0) {
+            fetchMultipleTickers(selectedSymbols);
+        }
+    }, [market, dateRange, viewMode, selectedSymbols, fetchMultipleTickers]);
 
     const fetchPatternSummary = useCallback(async (sym) => {
         if (!sym) return;
@@ -222,7 +313,7 @@ const TickerAnalyze = () => {
         return value.toLocaleString();
     }, []);
 
-    const handleMultiSelectApply = useCallback((symbols, items) => {
+    const handleMultiSelectApply = useCallback((symbols) => {
         setSelectedSymbols(symbols);
         setViewMode('multi');
         fetchMultipleTickers(symbols);
@@ -409,6 +500,34 @@ const TickerAnalyze = () => {
     }, [tickerData, patternData, visibleTopPatterns]);
 
     const stats = calculateStats;
+    const normalizedSelectedSymbols = useMemo(
+        () => selectedSymbols.map(sym => sym.replace(/^[XC]:/, '')),
+        [selectedSymbols]
+    );
+    const analysisDateRange = useMemo(() => getDateRange(), [getDateRange]);
+    const singleCorrelationStockData = useMemo(() => ({
+        [symbol]: tickerData.map(d => ({
+            t: d.timestamp,
+            o: d.open,
+            h: d.high,
+            l: d.low,
+            c: d.price,
+            v: d.volume
+        }))
+    }), [symbol, tickerData]);
+    const multiCorrelationStockData = useMemo(() => Object.fromEntries(
+        Object.entries(multiTickerData).map(([sym, data]) => [
+            sym,
+            data.map(d => ({
+                t: d.timestamp,
+                c: d.price,
+                o: d.price,
+                h: d.price,
+                l: d.price,
+                v: 0
+            }))
+        ])
+    ), [multiTickerData]);
 
     if (!symbol) {
         return (
@@ -429,7 +548,7 @@ const TickerAnalyze = () => {
     return (
         <div className="container mx-auto px-4 py-8 max-w-7xl">
             {/* Header */}
-            <motion.div
+            <MotionDiv
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="mb-8"
@@ -477,8 +596,22 @@ const TickerAnalyze = () => {
 
                     </div>
                 </div>
-            </motion.div>
-
+            </MotionDiv>
+            {/* Information & Risk Warning Notes (Task 1-d) */}
+            <div className="mb-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                    <svg className="h-4 w-4 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                    <h3 className="text-sm font-semibold text-amber-200">Information &amp; Risk Warning</h3>
+                </div>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-amber-100/80">
+                    <li>Avoid opening more than 2–3 trades per week.</li>
+                    <li>Opening trades too frequently may increase loss risk.</li>
+                    <li>Always check Weekly, Daily, and Hourly timeframes together.</li>
+                    <li>Technical analysis is probability-based, not a guaranteed prediction.</li>
+                </ul>
+            </div>
             {/* Loading State */}
             {loading && (
                 <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
@@ -500,9 +633,28 @@ const TickerAnalyze = () => {
                 </div>
             )}
 
+            {usingFallbackData && !loading && (
+                <div className="mb-8 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-4">
+                    <div className="flex items-start gap-3">
+                        <svg className="mt-0.5 h-4 w-4 flex-shrink-0 text-cyan-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                        </svg>
+                        <div>
+                            <h3 className="text-sm font-semibold text-cyan-100">Live historical data unavailable</h3>
+                            <p className="mt-1 text-xs leading-5 text-cyan-50/75">
+                                The technical analysis API returned an error, so this page is showing demo fallback data to keep the workflow available. This fallback is not live market data and is not investment advice.
+                            </p>
+                            {fallbackReason && (
+                                <p className="mt-2 text-[11px] text-cyan-50/45">API error: {fallbackReason}</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Stats Cards - Single Mode */}
             {!loading && !error && viewMode === 'single' && stats && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
@@ -547,12 +699,12 @@ const TickerAnalyze = () => {
                             {formatPrice(stats.low)}
                         </p>
                     </div>
-                </motion.div>
+                </MotionDiv>
             )}
 
             {/* Stats Cards - Multi Mode */}
             {!loading && !error && viewMode === 'multi' && Object.keys(calculateMultiStats).length > 0 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-8"
@@ -626,7 +778,7 @@ const TickerAnalyze = () => {
                             );
                         })}
                     </div>
-                </motion.div>
+                </MotionDiv>
             )}
             <div className='inline-flex justify-between w-full items-center mb-6'>
                 <h2 className="text-lg font-bold text-foreground">Price History & Trading Volume</h2>
@@ -779,7 +931,7 @@ const TickerAnalyze = () => {
 
             {/* Price Chart - Multi Mode: Multiple Tickers Comparison */}
             {!loading && !error && viewMode === 'multi' && Object.keys(multiTickerData).length > 0 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
@@ -816,12 +968,12 @@ const TickerAnalyze = () => {
                             ))}
                         </LineChart>
                     </ResponsiveContainer>
-                </motion.div>
+                </MotionDiv>
             )}
 
             {/* Correlation Section */}
             {viewMode === 'single' && symbol && tickerData.length > 0 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 }}
@@ -829,23 +981,14 @@ const TickerAnalyze = () => {
                 >
                     <Correlation
                         symbols={[symbol]}
-                        stockData={{
-                            [symbol]: tickerData.map(d => ({
-                                t: d.timestamp,
-                                o: d.open,
-                                h: d.high,
-                                l: d.low,
-                                c: d.price,
-                                v: d.volume
-                            }))
-                        }}
-                        dateRange={getDateRange()}
+                        stockData={singleCorrelationStockData}
+                        dateRange={analysisDateRange}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
 
             {viewMode === 'multi' && selectedSymbols.length > 1 && Object.keys(multiTickerData).length > 1 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 }}
@@ -853,28 +996,16 @@ const TickerAnalyze = () => {
                 >
                     <Correlation
                         symbols={selectedSymbols}
-                        stockData={Object.fromEntries(
-                            Object.entries(multiTickerData).map(([sym, data]) => [
-                                sym,
-                                data.map(d => ({
-                                    t: d.timestamp,
-                                    c: d.price,
-                                    o: d.price, // In multi mode, we only have price
-                                    h: d.price,
-                                    l: d.price,
-                                    v: 0
-                                }))
-                            ])
-                        )}
-                        dateRange={getDateRange()}
+                        stockData={multiCorrelationStockData}
+                        dateRange={analysisDateRange}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
 
 
             {/* Sentiment Analysis Section */}
             {viewMode === 'single' && symbol && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
@@ -888,11 +1019,11 @@ const TickerAnalyze = () => {
                             isForex: market === 'forex'
                         }]}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
 
             {viewMode === 'multi' && selectedSymbols.length > 0 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
@@ -901,17 +1032,17 @@ const TickerAnalyze = () => {
                     <SentimentAnalysisNoCoin
                         assetGroups={[{
                             category: market,
-                            tickers: selectedSymbols.map(sym => sym.replace(/^[XC]:/, '')),
+                            tickers: normalizedSelectedSymbols,
                             isCrypto: market === 'crypto',
                             isForex: market === 'forex'
                         }]}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
 
             {/* News Section */}
             {viewMode === 'single' && symbol && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
@@ -923,11 +1054,11 @@ const TickerAnalyze = () => {
                         isStock={market === 'stocks'}
                         isForex={market === 'forex'}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
 
             {viewMode === 'multi' && selectedSymbols.length > 0 && (
-                <motion.div
+                <MotionDiv
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
@@ -935,11 +1066,11 @@ const TickerAnalyze = () => {
                 >
                     <NewsSection
                         coin={null}
-                        preferredCoins={selectedSymbols.map(sym => sym.replace(/^[XC]:/, ''))}
+                        preferredCoins={normalizedSelectedSymbols}
                         isStock={market === 'stocks'}
                         isForex={market === 'forex'}
                     />
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

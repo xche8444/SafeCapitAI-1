@@ -235,7 +235,7 @@ const Preferences = () => {
     };
     try {
       await updateUserPreferences(preferences);
-      navigate('/dashboard');
+      navigate('/dashboard-redesign');
     } catch (error) {
       console.error('Error saving preferences:', error);
     } finally {

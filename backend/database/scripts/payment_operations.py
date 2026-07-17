@@ -1269,7 +1269,9 @@ def get_user_active_subscription(user_id: int) -> Dict:
         # Calculate remaining days
         days_remaining = None
         if subscription['end_at']:
-            days_remaining = (subscription['end_at'] - datetime.now()).days
+            end_at = subscription['end_at']
+            now = datetime.now(tz=end_at.tzinfo) if end_at.tzinfo else datetime.now()
+            days_remaining = max(0, (end_at - now).days)
 
         return {
             'success': True,

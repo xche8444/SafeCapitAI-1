@@ -91,6 +91,7 @@ const PreferenceTable = ({
   onAssetsChange = null,
   allowManage = null,
   openOnHover = true,
+  maxAssets = null,
 }) => {
   const { user } = useAuth();
   // Anonymous visitors share the demo 'guest' workspace (full functionality).
@@ -271,6 +272,7 @@ const PreferenceTable = ({
   );
 
   const watchlistKeys = useMemo(() => new Set(assetData.map(getAssetKey)), [assetData]);
+  const limitReached = Number.isFinite(maxAssets) && assetData.length >= maxAssets;
 
   const pickerAssets = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -324,6 +326,7 @@ const PreferenceTable = ({
     if (!workspaceUsername || !isManaged) return;
     const normalized = normalizeAsset(asset);
     const key = getAssetKey(normalized);
+    if (limitReached && !watchlistKeys.has(key)) return;
     setMutatingKey(key);
     try {
       const response = await apiService.addWatchlistAsset(workspaceUsername, {
@@ -410,6 +413,12 @@ const PreferenceTable = ({
             className="h-10 w-full rounded-xl border border-border bg-background pl-10 pr-3 text-sm text-foreground outline-none transition focus:border-primary"
           />
 
+          {isManaged && Number.isFinite(maxAssets) && (
+            <p className={`mt-2 text-xs ${limitReached ? 'text-amber-500' : 'text-muted-foreground'}`}>
+              {limitReached ? `Free watchlist limit reached (${maxAssets} assets).` : `${assetData.length} of ${maxAssets} free watchlist slots used.`}
+            </p>
+          )}
+
           {isManaged && pickerOpen && (
             <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-border bg-background/95 shadow-2xl backdrop-blur">
               <div className="border-b border-border px-3 py-3">
@@ -465,12 +474,12 @@ const PreferenceTable = ({
                         </div>
                         <button
                           type="button"
-                          disabled={alreadyAdded || mutatingKey === key}
+                          disabled={alreadyAdded || mutatingKey === key || limitReached}
                           onClick={() => handleAddAsset(asset)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          {alreadyAdded ? 'Added' : 'Add'}
+                          {alreadyAdded ? 'Added' : limitReached ? 'Pro' : 'Add'}
                         </button>
                       </div>
                     );

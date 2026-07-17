@@ -90,7 +90,7 @@ const Signup = () => {
       if (result.success) {
         setSuccess(result.message);
         setTimeout(() => {
-          navigate('/dashboard');
+          navigate('/dashboard-redesign');
         }, 1000);
       } else {
         setError(stripStatusCodePrefix(result.message));

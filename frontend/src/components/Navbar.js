@@ -77,7 +77,7 @@ const Navbar = () => {
     guide: isRouteActive('/userguide'),
     pricing: isRouteActive('/pricing', '/checkout', '/payment/success', '/payment/cancel'),
     calendar: isRouteActive('/calendar'),
-    dashboard: isRouteActive('/dashboard'),
+    dashboard: isRouteActive('/dashboard', '/dashboard-redesign'),
     portfolio: isRouteActive('/portfolio', '/portfolio-neo'),
     fragilityMonitor: isRouteActive('/analysis/balance-sheet', '/analysis/fragility-monitor'),
     marketShake: isRouteActive('/analysis/market-shake', '/market-shake'),
@@ -361,7 +361,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
-                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
+                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard-redesign">
                     Dashboard
                   </NavButton>
                   <ChartPatternButton />
@@ -387,7 +387,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
-                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
+                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard-redesign">
                     Dashboard
                   </NavButton>
                   <ChartPatternButton />
@@ -602,7 +602,7 @@ const Navbar = () => {
                     </Button>
                     <Button
                       variant="secondary"
-                      onClick={() => closeAndRouteTo('/dashboard')}
+                      onClick={() => closeAndRouteTo('/dashboard-redesign')}
                       aria-current={navActiveState.dashboard ? 'page' : undefined}
                       className={mobileButtonClass(navActiveState.dashboard)}
                     >

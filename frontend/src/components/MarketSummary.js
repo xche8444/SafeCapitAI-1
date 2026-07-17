@@ -191,8 +191,8 @@ export default function MarketSummary({ selectedAsset }) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
           <BarChart3 className="h-12 w-12 text-red-500/50" />
-          <p className="text-red-500 font-medium">Failed to load market data</p>
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-red-500 font-medium">Market data temporarily unavailable</p>
+          <p className="text-sm text-muted-foreground">The configured provider did not return a market summary for this asset.</p>
           <button
             onClick={() => fetchMarketData({ forceRefresh: true })}
             className="mt-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
