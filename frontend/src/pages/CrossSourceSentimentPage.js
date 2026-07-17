@@ -5,6 +5,8 @@ import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
 
 const REDDIT_POST_LIMIT = 50;
+const MESSAGE_NEWS_LIMIT = 30;
+const FALLBACK_NEWS_LIMIT = 100;
 
 const SOURCE_BASE_WEIGHTS = {
   news: 0.4,
@@ -1097,32 +1099,14 @@ export default function CrossSourceSentimentPage() {
       asset: asset.symbol,
       asset_type: asset.assetType,
       display_name: asset.name,
-      limit: 50,
     };
 
     const fetchNews = async () => {
       try {
-        const summary = await messageIntelligenceService.getNewsSummary(assetParams);
-        const assetSentiment = summary?.summary?.asset_sentiment || summary?.asset_sentiment || summary?.summary;
-        const summaryScore = extractFirstValidScore(assetSentiment, SCORE_FIELDS);
-        const summaryItems = extractItems(summary);
-        if (summaryScore !== null) {
-          return sourceResult({
-            score: summaryScore,
-            count: Number(assetSentiment?.matched_articles ?? assetSentiment?.article_count ?? summary?.count ?? 0),
-            scope: 'asset_specific',
-            status: 'ok',
-            endpoint: '/api/messages/news/summary',
-            provider: summary?.provider,
-            ...extractSourceMetadata(summary, summaryItems),
-          });
-        }
-      } catch (error) {
-        console.warn('[CrossSourceSentiment] News summary failed:', error);
-      }
-
-      try {
-        const feed = await messageIntelligenceService.getNewsFeed(assetParams);
+        const feed = await messageIntelligenceService.getNewsFeed({
+          ...assetParams,
+          limit: MESSAGE_NEWS_LIMIT,
+        });
         const items = extractItems(feed);
         const averaged = averageValidScores(items, SCORE_FIELDS);
         if (averaged.score !== null) {
@@ -1131,7 +1115,7 @@ export default function CrossSourceSentimentPage() {
             count: averaged.count,
             scope: 'asset_specific',
             status: 'ok',
-            endpoint: '/api/messages/news/feed',
+            endpoint: `/api/messages/news/feed?limit=${MESSAGE_NEWS_LIMIT}`,
             ...extractSourceMetadata(feed, items),
           });
         }
@@ -1140,14 +1124,34 @@ export default function CrossSourceSentimentPage() {
       }
 
       try {
-        const endpoint = `/news/sentiment?tickers=${encodeURIComponent(asset.symbol)}&limit=100&sort=LATEST&market=${encodeURIComponent(asset.market)}`;
+        const endpoint = `/news/sentiment?tickers=${encodeURIComponent(asset.symbol)}&limit=${FALLBACK_NEWS_LIMIT}&sort=LATEST&market=${encodeURIComponent(asset.market)}`;
+        const response = await apiService.makeRequest(endpoint, { method: 'GET' }, '/api');
+        const items = extractItems(response);
+        const averaged = averageValidScores(items, SCORE_FIELDS);
+        if (averaged.score !== null) {
+          return sourceResult({
+            score: averaged.score,
+            count: averaged.count,
+            scope: 'asset_specific',
+            status: 'ok',
+            endpoint: `/api${endpoint}`,
+            provider: response?.provider,
+            ...extractSourceMetadata(response, items),
+          });
+        }
+      } catch (error) {
+        console.warn('[CrossSourceSentiment] Asset news sentiment fallback failed:', error);
+      }
+
+      try {
+        const endpoint = `/news/sentiment?limit=${FALLBACK_NEWS_LIMIT}&sort=LATEST`;
         const response = await apiService.makeRequest(endpoint, { method: 'GET' }, '/api');
         const items = extractItems(response);
         const averaged = averageValidScores(items, SCORE_FIELDS);
         return sourceResult({
           score: averaged.score,
           count: averaged.count,
-          scope: 'asset_specific',
+          scope: 'general_market_news',
           status: averaged.score !== null ? 'ok' : 'empty',
           endpoint: `/api${endpoint}`,
           provider: response?.provider,
@@ -1155,9 +1159,9 @@ export default function CrossSourceSentimentPage() {
         });
       } catch (error) {
         return sourceResult({
-          scope: 'asset_specific',
+          scope: 'general_market_news',
           status: 'error',
-          endpoint: '/api/news/sentiment',
+          endpoint: `/api/news/sentiment?limit=${FALLBACK_NEWS_LIMIT}&sort=LATEST`,
           error: error?.message || 'News request failed',
         });
       }
