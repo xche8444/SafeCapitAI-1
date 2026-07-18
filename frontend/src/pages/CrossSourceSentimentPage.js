@@ -8,12 +8,6 @@ const REDDIT_POST_LIMIT = 50;
 const MESSAGE_NEWS_LIMIT = 30;
 const FALLBACK_NEWS_LIMIT = 100;
 
-const SOURCE_BASE_WEIGHTS = {
-  news: 0.4,
-  social: 0.35,
-  government: 0.25,
-};
-
 const RISK_COMPONENT_WEIGHTS = {
   coverage: 0.25,
   relevance: 0.30,
@@ -104,6 +98,72 @@ const GOVERNMENT_SCORE_FIELDS = [
   'global_score',
   'overall_score',
 ];
+
+const HIGH_IMPACT_NEWS_PATTERNS = [
+  /\binterest rate decision\b/i,
+  /\brate hike\b/i,
+  /\brate cut\b/i,
+  /\binflation\b/i,
+  /\bcpi\b/i,
+  /\bnonfarm payroll\b/i,
+  /\bgdp\b/i,
+  /\betf approval\b/i,
+  /\betf rejection\b/i,
+  /\bbank failure\b/i,
+  /\bbankruptcy\b/i,
+  /\bsecurity breach\b/i,
+  /\bhack(?:ed|ing)?\b/i,
+  /\bsanction/i,
+  /\bmajor regulation\b/i,
+  /\bcourt ruling\b/i,
+];
+
+const MEDIUM_IMPACT_NEWS_PATTERNS = [
+  /\bcentral bank\b/i,
+  /\bfederal reserve\b/i,
+  /\becb\b/i,
+  /\benforcement action\b/i,
+  /\bregulatory guidance\b/i,
+  /\bjoint statement\b/i,
+  /\binstitutional adoption\b/i,
+  /\bpolicy consultation\b/i,
+  /\bpartnership\b/i,
+  /\bproduct launch\b/i,
+];
+
+const NEWS_EVENT_TYPES = {
+  monetaryPolicy: [
+    /\binterest rate\b/i,
+    /\brate hike\b/i,
+    /\brate cut\b/i,
+    /\bfederal reserve\b/i,
+    /\becb\b/i,
+  ],
+  inflationGrowth: [
+    /\binflation\b/i,
+    /\bcpi\b/i,
+    /\bgdp\b/i,
+    /\bemployment\b/i,
+    /\bnonfarm payroll\b/i,
+  ],
+  regulation: [
+    /\bregulation\b/i,
+    /\bregulatory\b/i,
+    /\benforcement\b/i,
+    /\bcourt ruling\b/i,
+  ],
+  security: [
+    /\bhack(?:ed|ing)?\b/i,
+    /\bsecurity breach\b/i,
+    /\bexploit\b/i,
+  ],
+  institutional: [
+    /\binstitutional\b/i,
+    /\betf\b/i,
+    /\bpartnership\b/i,
+    /\badoption\b/i,
+  ],
+};
 
 const FALLBACK_ASSET = {
   symbol: 'BTC',
@@ -368,14 +428,272 @@ function extractItems(payload) {
   );
 }
 
+function clampImportanceComponent(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+function clampImportance(value) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(2, Math.max(1, value));
+}
+
+function normalizeImportance(value) {
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function calculatePostRecencyScore(createdUtc, nowMs = Date.now()) {
+  const timestampSeconds = toFiniteNumber(createdUtc);
+  if (timestampSeconds === null) return 0;
+
+  const ageHours = (nowMs - timestampSeconds * 1000) / (1000 * 60 * 60);
+  if (!Number.isFinite(ageHours) || ageHours < 0) return 0;
+  if (ageHours <= 6) return 1.0;
+  if (ageHours <= 12) return 0.8;
+  if (ageHours <= 24) return 0.5;
+  if (ageHours <= 48) return 0.2;
+  return 0;
+}
+
+function calculateRawPostEngagement(post) {
+  const score = Math.max(toFiniteNumber(post?.score) ?? 0, 0);
+  const comments = Math.max(toFiniteNumber(post?.num_comments) ?? 0, 0);
+  return Math.log1p(score) + 1.5 * Math.log1p(comments);
+}
+
+function calculateSocialImportance(posts) {
+  const rows = Array.isArray(posts) ? posts : [];
+  if (!rows.length) {
+    return {
+      importance: 1,
+      components: {
+        engagement: 0,
+        recency: 0,
+        authorDiversity: 0,
+      },
+    };
+  }
+
+  const organicPosts = rows.filter((post) => !post?.stickied);
+  const usablePosts = organicPosts.length ? organicPosts : rows;
+  const engagementValues = usablePosts
+    .map((post) => calculateRawPostEngagement(post))
+    .filter((value) => Number.isFinite(value))
+    .sort((left, right) => right - left);
+  const maxEngagement = engagementValues[0] || 0;
+  const topEngagement = engagementValues.slice(0, 10);
+  const engagement = maxEngagement > 0 && topEngagement.length
+    ? topEngagement.reduce((sum, value) => sum + value / maxEngagement, 0) / topEngagement.length
+    : 0;
+
+  const recencyValues = rows
+    .filter((post) => toFiniteNumber(post?.created_utc) !== null)
+    .map((post) => calculatePostRecencyScore(post.created_utc));
+  const recency = recencyValues.length
+    ? recencyValues.reduce((sum, value) => sum + value, 0) / recencyValues.length
+    : 0;
+
+  const authors = usablePosts
+    .map((post) => `${post?.author || ''}`.trim().toLowerCase())
+    .filter(Boolean);
+  const authorDiversity = authors.length ? new Set(authors).size / authors.length : 0;
+
+  const components = {
+    engagement: clampImportanceComponent(engagement),
+    recency: clampImportanceComponent(recency),
+    authorDiversity: clampImportanceComponent(authorDiversity),
+  };
+
+  return {
+    importance: clampImportance(
+      1
+      + 0.40 * components.engagement
+      + 0.35 * components.recency
+      + 0.25 * components.authorDiversity
+    ),
+    components,
+  };
+}
+
+function normalizeNewsTopics(topics) {
+  if (!topics) return '';
+  if (typeof topics === 'string') return topics;
+  if (Array.isArray(topics)) {
+    return topics
+      .map((topic) => normalizeNewsTopics(topic))
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (typeof topics === 'object') {
+    return [topics.topic, topics.name]
+      .map((value) => `${value || ''}`.trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+  return '';
+}
+
+function newsEventText(item) {
+  return [
+    item?.title,
+    item?.headline,
+    item?.summary,
+    item?.description,
+    normalizeNewsTopics(item?.topics),
+  ]
+    .map((value) => `${value || ''}`.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+function calculateSingleNewsEventImpact(item) {
+  const text = newsEventText(item);
+  if (!text) return 0.2;
+  if (HIGH_IMPACT_NEWS_PATTERNS.some((pattern) => pattern.test(text))) return 1.0;
+  if (MEDIUM_IMPACT_NEWS_PATTERNS.some((pattern) => pattern.test(text))) return 0.6;
+  return 0.2;
+}
+
+function domainFromNewsItem(item) {
+  const directDomain = firstNonNull(
+    item?.source_domain,
+    item?.sourceDomain,
+    item?.domain,
+    item?.source?.domain
+  );
+  if (directDomain) {
+    return `${directDomain}`.trim().toLowerCase().replace(/^www\./, '');
+  }
+
+  const url = `${item?.url || item?.canonical_url || ''}`.trim();
+  if (!url) return '';
+  try {
+    const parsed = new URL(url.includes('://') ? url : `https://${url}`);
+    return parsed.hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+function calculateNewsSourceBreadth(items) {
+  const domains = (Array.isArray(items) ? items : [])
+    .map((item) => domainFromNewsItem(item))
+    .filter(Boolean);
+  return clampImportanceComponent(new Set(domains).size / 10);
+}
+
+function calculateNewsEventBreadth(items) {
+  const matchedTypes = new Set();
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const text = newsEventText(item);
+    Object.entries(NEWS_EVENT_TYPES).forEach(([eventType, patterns]) => {
+      if (patterns.some((pattern) => pattern.test(text))) {
+        matchedTypes.add(eventType);
+      }
+    });
+  });
+
+  return clampImportanceComponent(matchedTypes.size / 5);
+}
+
+function calculateNewsImportance(items) {
+  const rows = Array.isArray(items) ? items : [];
+  if (!rows.length) {
+    return {
+      importance: 1,
+      components: {
+        eventImpact: 0,
+        sourceBreadth: 0,
+        eventBreadth: 0,
+      },
+    };
+  }
+
+  const impacts = rows
+    .map((item) => calculateSingleNewsEventImpact(item))
+    .filter((value) => Number.isFinite(value))
+    .sort((left, right) => right - left);
+  const maxImpact = impacts[0] || 0;
+  const topImpacts = impacts.slice(0, 3);
+  const topAverage = topImpacts.length
+    ? topImpacts.reduce((sum, value) => sum + value, 0) / topImpacts.length
+    : 0;
+
+  const components = {
+    eventImpact: clampImportanceComponent(0.60 * maxImpact + 0.40 * topAverage),
+    sourceBreadth: calculateNewsSourceBreadth(rows),
+    eventBreadth: calculateNewsEventBreadth(rows),
+  };
+
+  return {
+    importance: clampImportance(
+      1
+      + 0.60 * components.eventImpact
+      + 0.25 * components.sourceBreadth
+      + 0.15 * components.eventBreadth
+    ),
+    components,
+  };
+}
+
+function calculateGovernmentImportance() {
+  // Government dynamic importance will be supplied by the economic-calendar implementation.
+  return {
+    importance: 1,
+    components: {
+      mode: 'default_pending_dynamic_government',
+    },
+  };
+}
+
+function calculateDynamicBaseWeights(news, social, government) {
+  const importance = {
+    news: normalizeImportance(news?.importance),
+    social: normalizeImportance(social?.importance),
+    government: normalizeImportance(government?.importance),
+  };
+  const totalImportance = importance.news + importance.social + importance.government;
+
+  if (!Number.isFinite(totalImportance) || totalImportance <= 0) {
+    return {
+      news: 1 / 3,
+      social: 1 / 3,
+      government: 1 / 3,
+      totalImportance: 3,
+      importance: {
+        news: 1,
+        social: 1,
+        government: 1,
+      },
+    };
+  }
+
+  return {
+    news: importance.news / totalImportance,
+    social: importance.social / totalImportance,
+    government: importance.government / totalImportance,
+    totalImportance,
+    importance,
+  };
+}
+
 function sourceResult(overrides) {
+  const governmentImportance = calculateGovernmentImportance();
   return {
     score: null,
     count: 0,
+    importance: 1,
+    importanceComponents: {},
     scope: 'unknown',
     status: 'empty',
     endpoint: '',
     error: null,
+    ...(overrides?.scope === 'government_macro_context' || overrides?.scope === 'global_macro' || overrides?.scope === 'asset_related_government'
+      ? {
+        importance: governmentImportance.importance,
+        importanceComponents: governmentImportance.components,
+      }
+      : {}),
     ...overrides,
   };
 }
@@ -648,6 +966,7 @@ function calculateRiskAdjustedOverall(news, social, government) {
   const newsRiskBreakdown = buildRiskBreakdown(news, 'news');
   const socialRiskBreakdown = buildRiskBreakdown(social, 'social');
   const governmentRiskBreakdown = buildRiskBreakdown(government, 'government');
+  const dynamicBaseWeights = calculateDynamicBaseWeights(news, social, government);
   const candidates = [
     {
       key: 'news',
@@ -656,7 +975,9 @@ function calculateRiskAdjustedOverall(news, social, government) {
       count: news.count,
       scope: news.scope,
       status: news.status,
-      baseWeight: SOURCE_BASE_WEIGHTS.news,
+      importance: dynamicBaseWeights.importance.news,
+      importanceComponents: news.importanceComponents,
+      baseWeight: dynamicBaseWeights.news,
       risk: newsRiskBreakdown.risk,
       riskComponents: newsRiskBreakdown.components,
     },
@@ -667,7 +988,9 @@ function calculateRiskAdjustedOverall(news, social, government) {
       count: social.count,
       scope: social.scope,
       status: social.status,
-      baseWeight: SOURCE_BASE_WEIGHTS.social,
+      importance: dynamicBaseWeights.importance.social,
+      importanceComponents: social.importanceComponents,
+      baseWeight: dynamicBaseWeights.social,
       risk: socialRiskBreakdown.risk,
       riskComponents: socialRiskBreakdown.components,
     },
@@ -678,7 +1001,9 @@ function calculateRiskAdjustedOverall(news, social, government) {
       count: government.count,
       scope: government.scope,
       status: government.status,
-      baseWeight: SOURCE_BASE_WEIGHTS.government,
+      importance: dynamicBaseWeights.importance.government,
+      importanceComponents: government.importanceComponents,
+      baseWeight: dynamicBaseWeights.government,
       risk: governmentRiskBreakdown.risk,
       riskComponents: governmentRiskBreakdown.components,
     },
@@ -704,6 +1029,7 @@ function calculateRiskAdjustedOverall(news, social, government) {
     return {
       overallScore: null,
       weightingMode: 'risk_adjusted',
+      dynamicBaseWeights,
       weights: weightedCandidates,
     };
   }
@@ -721,6 +1047,7 @@ function calculateRiskAdjustedOverall(news, social, government) {
   return {
     overallScore,
     weightingMode: 'risk_adjusted',
+    dynamicBaseWeights,
     weights,
   };
 }
@@ -827,6 +1154,7 @@ function sourceWeightNote(label, result, weight, reason) {
   const driver = dominant && Number.isFinite(dominant[1])
     ? `${getRiskDriverLabel(dominant[0])} (${dominant[1].toFixed(2)})`
     : 'None';
+  const reasonText = `${reason || ''}`.replace(/^because\s+/i, '');
 
   return {
     label,
@@ -834,10 +1162,12 @@ function sourceWeightNote(label, result, weight, reason) {
     rawScore: result?.score,
     score: formatScore(result?.score),
     risk: formatRisk(weight),
+    importance: formatImportance(weight.importance),
+    baseWeight: formatWeight(weight.baseWeight),
     weight: formatWeight(weight.finalWeight),
     status: sourceStatusText(result),
     driver,
-    text: `${label} receives ${formatWeight(weight.finalWeight)} final weight ${reason} Risk is ${formatRisk(weight)}.`,
+    text: `${label} has a Source Importance score of ${formatImportance(weight.importance)}. After normalising the importance scores of all three sources, it receives a ${formatWeight(weight.baseWeight)} Dynamic Base Weight. Its ${getRiskLabel(weight.risk)} Source Risk of ${weight.risk.toFixed(2)} is then applied, and the risk-adjusted weights are normalised again, resulting in a ${formatWeight(weight.finalWeight)} Final Weight. Source-specific context: ${reasonText}`,
   };
 }
 
@@ -891,8 +1221,9 @@ function generateExplanationModel(news, social, government, aggregate, weights =
   ];
   const methodSteps = [
     'Read the latest valid sentiment score from each source.',
-    'Estimate source risk from coverage, asset relevance, freshness, confidence, and source type.',
-    'Reduce the influence of higher-risk sources before calculating the final score.',
+    'Estimate Source Importance and normalise it into Dynamic Base Weights.',
+    'Estimate Source Risk from coverage, relevance, freshness, confidence, and source type.',
+    'Apply risk adjustment, normalise Final Weights, and calculate the Overall Sentiment Score.',
   ];
   const dominantSourceText = dominantSource
     ? `${dominantSource.label} has the largest final influence at ${formatWeight(dominantSource.finalWeight)}.`
@@ -993,6 +1324,10 @@ function formatWeight(weight) {
   return Number.isFinite(weight) ? `${(weight * 100).toFixed(1)}%` : '0.0%';
 }
 
+function formatImportance(importance) {
+  return Number.isFinite(importance) ? importance.toFixed(3) : '1.000';
+}
+
 function formatRiskValue(value) {
   if (!Number.isFinite(value)) return 'N/A';
   return value.toFixed(2);
@@ -1062,11 +1397,33 @@ function SourceCard({ title, icon, result, weight }) {
       <div className="mt-3 text-xs text-muted-foreground">
         Scope: <span className="text-foreground">{result.scope}</span>
       </div>
-      <div className="mt-1 text-xs text-muted-foreground">
-        Risk: <span className={getRiskClassName(weight?.risk)}>{formatRisk(weight)}</span>
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">
-        Weight: <span className="text-foreground">{formatWeight(weight?.finalWeight)}</span>
+      <div className="mt-4 rounded-lg border border-border bg-muted/20 p-3">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Importance Stage
+        </div>
+        <div className="mt-2 space-y-1 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Source Importance</span>
+            <span className="font-semibold text-foreground">{formatImportance(weight?.importance)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Dynamic Base Weight</span>
+            <span className="font-semibold text-foreground">{formatWeight(weight?.baseWeight)}</span>
+          </div>
+        </div>
+        <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Reliability Stage
+        </div>
+        <div className="mt-2 space-y-1 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Source Risk</span>
+            <span className={`font-semibold ${getRiskClassName(weight?.risk)}`}>{formatRisk(weight)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Final Weight</span>
+            <span className="font-semibold text-foreground">{formatWeight(weight?.finalWeight)}</span>
+          </div>
+        </div>
       </div>
       {result.subreddit && (
         <div className="mt-1 text-xs text-muted-foreground">
@@ -1110,9 +1467,12 @@ export default function CrossSourceSentimentPage() {
         const items = extractItems(feed);
         const averaged = averageValidScores(items, SCORE_FIELDS);
         if (averaged.score !== null) {
+          const newsImportance = calculateNewsImportance(items);
           return sourceResult({
             score: averaged.score,
             count: averaged.count,
+            importance: newsImportance.importance,
+            importanceComponents: newsImportance.components,
             scope: 'asset_specific',
             status: 'ok',
             endpoint: `/api/messages/news/feed?limit=${MESSAGE_NEWS_LIMIT}`,
@@ -1129,9 +1489,12 @@ export default function CrossSourceSentimentPage() {
         const items = extractItems(response);
         const averaged = averageValidScores(items, SCORE_FIELDS);
         if (averaged.score !== null) {
+          const newsImportance = calculateNewsImportance(items);
           return sourceResult({
             score: averaged.score,
             count: averaged.count,
+            importance: newsImportance.importance,
+            importanceComponents: newsImportance.components,
             scope: 'asset_specific',
             status: 'ok',
             endpoint: `/api${endpoint}`,
@@ -1148,9 +1511,12 @@ export default function CrossSourceSentimentPage() {
         const response = await apiService.makeRequest(endpoint, { method: 'GET' }, '/api');
         const items = extractItems(response);
         const averaged = averageValidScores(items, SCORE_FIELDS);
+        const newsImportance = calculateNewsImportance(items);
         return sourceResult({
           score: averaged.score,
           count: averaged.count,
+          importance: newsImportance.importance,
+          importanceComponents: newsImportance.components,
           scope: 'general_market_news',
           status: averaged.score !== null ? 'ok' : 'empty',
           endpoint: `/api${endpoint}`,
@@ -1173,9 +1539,12 @@ export default function CrossSourceSentimentPage() {
         const response = await apiService.getSocialRedditData(subreddit, 'hot', REDDIT_POST_LIMIT, 'day');
         const posts = Array.isArray(response?.posts) ? response.posts : [];
         const averaged = averageValidScores(posts, ['sentimentScore', 'sentiment_score', 'score']);
+        const socialImportance = calculateSocialImportance(posts);
         return sourceResult({
           score: averaged.score,
           count: averaged.count || posts.length,
+          importance: socialImportance.importance,
+          importanceComponents: socialImportance.components,
           scope: 'asset_related_subreddit',
           status: averaged.score !== null ? 'ok' : 'empty',
           endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
@@ -1280,10 +1649,17 @@ export default function CrossSourceSentimentPage() {
 
   const aggregate = useMemo(() => {
     const result = calculateOverall(news, social, government);
-    console.log('[CrossSourceSentiment] Risk-adjusted weights:', {
+    console.log('[CrossSourceSentiment] Dynamic and risk-adjusted weights:', {
       overallScore: result.overallScore,
+      importance: {
+        news: news.importance,
+        social: social.importance,
+        government: government.importance,
+      },
+      dynamicBaseWeights: result.dynamicBaseWeights,
       weights: result.weights,
       riskModel: 'component_v2',
+      importanceModel: 'current_batch_v1',
     });
     return result;
   }, [news, social, government]);
@@ -1340,6 +1716,46 @@ export default function CrossSourceSentimentPage() {
             <SourceCard title="Government / Macro Signal" icon={Globe2} result={government} weight={sourceWeightsByKey.government} />
           </div>
 
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="text-base font-semibold text-foreground">How Source Weights Are Calculated</h3>
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+              {[
+                ['Source Importance', 'Derived from the current data available for each source.'],
+                ['Dynamic Base Weight', 'Each source importance score is normalised across News, Social, and Government.'],
+                ['Source Risk Adjustment', 'The Dynamic Base Weight is multiplied by source reliability derived from Source Risk.'],
+                ['Final Weight', 'The risk-adjusted values are normalised again so all Final Weights sum to 100%.'],
+              ].map(([title, description], index) => (
+                <div key={title} className="rounded-lg border border-border bg-muted/30 p-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Step {index + 1}
+                  </div>
+                  <div className="mt-2 text-sm font-semibold text-foreground">{title}</div>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-2 text-xs md:grid-cols-3">
+              <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
+                <span className="font-semibold text-foreground">Dynamic Base Weight</span>
+                <br />
+                = Source Importance / Total Source Importance
+              </div>
+              <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
+                <span className="font-semibold text-foreground">Risk-adjusted Value</span>
+                <br />
+                = Dynamic Base Weight * max(0.05, 1 - Source Risk)
+              </div>
+              <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
+                <span className="font-semibold text-foreground">Final Weight</span>
+                <br />
+                = Risk-adjusted Value / Total Risk-adjusted Value
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              Source Risk reduces each source&apos;s unnormalised weight. Because all risk-adjusted weights are then normalised to 100%, a lower-risk source may end up with a higher Final Weight percentage than its Dynamic Base Weight.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center gap-2">
@@ -1353,7 +1769,7 @@ export default function CrossSourceSentimentPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                Calculated using risk-adjusted source weights. Sources with higher data risk or lower asset specificity receive lower weight.
+                Calculated in two stages: Source Importance determines each source&apos;s Dynamic Base Weight, then Source Risk adjusts it to produce the Final Weight used in the Overall Sentiment Score.
               </p>
             </div>
 
@@ -1384,7 +1800,7 @@ export default function CrossSourceSentimentPage() {
               <div className="text-sm font-semibold text-foreground">{explanation.headline}</div>
               <div className="mt-2 text-sm font-semibold text-primary">{explanation.takeaway}</div>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{explanation.summary}</p>
-              <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-4">
                 {explanation.methodSteps.map((step, index) => (
                   <div key={step} className="rounded-lg border border-border bg-background/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
                     <span className="mr-1 font-semibold text-foreground">Step {index + 1}.</span>
@@ -1408,7 +1824,7 @@ export default function CrossSourceSentimentPage() {
                       <div className="mt-1 font-semibold text-foreground">{note.score || 'N/A'}</div>
                     </div>
                     <div>
-                      <div className="uppercase tracking-[0.12em] text-muted-foreground">Weight</div>
+                      <div className="uppercase tracking-[0.12em] text-muted-foreground">Final Weight</div>
                       <div className="mt-1 font-semibold text-foreground">{note.weight || '0.0%'}</div>
                     </div>
                     <div>
@@ -1440,18 +1856,20 @@ export default function CrossSourceSentimentPage() {
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-base font-semibold text-foreground">Source Details</h3>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-left text-sm">
+              <table className="w-full min-w-[1180px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">Source</th>
                     <th className="py-2 pr-4">Endpoint</th>
                     <th className="py-2 pr-4">Scope</th>
                     <th className="py-2 pr-4">Count</th>
+                    <th className="py-2 pr-4">Source Importance</th>
+                    <th className="py-2 pr-4">Dynamic Base Weight</th>
+                    <th className="py-2 pr-4">Source Risk</th>
+                    <th className="py-2 pr-4">Final Weight</th>
                     <th className="py-2 pr-4">Latest Data</th>
                     <th className="py-2 pr-4">Confidence</th>
                     <th className="py-2 pr-4">Status</th>
-                    <th className="py-2 pr-4">Risk</th>
-                    <th className="py-2 pr-4">Weight</th>
                   </tr>
                 </thead>
                 <tbody className="text-muted-foreground">
@@ -1467,13 +1885,15 @@ export default function CrossSourceSentimentPage() {
                       <td className="py-3 pr-4">{result.endpoint || 'Unavailable'}</td>
                       <td className="py-3 pr-4">{result.scope}</td>
                       <td className="py-3 pr-4">{result.count ?? 0}</td>
-                      <td className="py-3 pr-4">{formatTimestamp(result.latestTimestamp)}</td>
-                      <td className="py-3 pr-4">{formatConfidence(result.confidence)}</td>
-                      <td className="py-3 pr-4">{result.status}</td>
+                      <td className="py-3 pr-4 text-foreground">{formatImportance(weight.importance)}</td>
+                      <td className="py-3 pr-4 text-foreground">{formatWeight(weight.baseWeight)}</td>
                       <td className={`py-3 pr-4 font-medium ${getRiskClassName(weight.risk)}`}>
                         {formatRisk(weight)}
                       </td>
                       <td className="py-3 pr-4 text-foreground">{formatWeight(weight.finalWeight)}</td>
+                      <td className="py-3 pr-4">{formatTimestamp(result.latestTimestamp)}</td>
+                      <td className="py-3 pr-4">{formatConfidence(result.confidence)}</td>
+                      <td className="py-3 pr-4">{result.status}</td>
                     </tr>
                     );
                   })}
@@ -1483,9 +1903,9 @@ export default function CrossSourceSentimentPage() {
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5">
-            <h3 className="text-base font-semibold text-foreground">Risk Breakdown</h3>
+            <h3 className="text-base font-semibold text-foreground">Source Risk Breakdown</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Component risks are shown from 0.00 to 1.00. Higher values reduce that source&apos;s final weight.
+              Source Risk components are shown from 0.00 to 1.00. Higher values reduce that source&apos;s Final Weight before the final normalisation step.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
