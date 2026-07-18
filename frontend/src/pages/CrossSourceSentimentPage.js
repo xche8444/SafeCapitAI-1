@@ -1,8 +1,33 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Globe2, Newspaper, RefreshCw, Scale, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  BarChart3,
+  CalendarDays,
+  Clock3,
+  Globe2,
+  Newspaper,
+  RefreshCw,
+  Scale,
+  Users,
+  X,
+} from 'lucide-react';
 import { apiService } from '../services/api';
 import { messageIntelligenceService } from '../services/messageIntelligenceService';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '../components/ui/sheet';
+import {
+  TOP_TEN_ECONOMY_CODES,
+  TOP_TEN_ECONOMY_NAMES,
+  calculateGovernmentImportance,
+  getGovernmentCalendarRange,
+} from '../lib/governmentImportance';
 
 const REDDIT_POST_LIMIT = 50;
 const MESSAGE_NEWS_LIMIT = 30;
@@ -636,16 +661,6 @@ function calculateNewsImportance(items) {
   };
 }
 
-function calculateGovernmentImportance() {
-  // Government dynamic importance will be supplied by the economic-calendar implementation.
-  return {
-    importance: 1,
-    components: {
-      mode: 'default_pending_dynamic_government',
-    },
-  };
-}
-
 function calculateDynamicBaseWeights(news, social, government) {
   const importance = {
     news: normalizeImportance(news?.importance),
@@ -1185,16 +1200,22 @@ function socialWeightReason(social) {
 }
 
 function governmentWeightReason(government) {
-  if (government.scope === 'government_macro_context') {
-    return 'because it represents general macro or policy context rather than selected-asset-specific information.';
+  const importance = government?.importanceComponents || {};
+  const horizonDays = Number(importance.calendarHorizonDays) || 10;
+  const upcomingMeetings = Array.isArray(importance.upcomingMeetings)
+    ? importance.upcomingMeetings
+    : [];
+  if (Number(importance.qualifyingCountryCount) > 0) {
+    const nearest = upcomingMeetings[0];
+    const nextMeeting = nearest
+      ? ` The next meeting to watch is ${nearest.countryName || nearest.country}'s ${nearest.title} ${meetingDayLabel(nearest.dayOffset)}, classified as ${nearest.impactTier}; its time-proximity factor is ${(nearest.timeProximity * 100).toFixed(1)}%.`
+      : '';
+    return `because the ${horizonDays}-day economic calendar contains qualifying policy meetings in ${importance.qualifyingCountryCount} top-ten ${importance.qualifyingCountryCount === 1 ? 'economy' : 'economies'}.${nextMeeting} Together, the selected per-country meetings raise Government Importance from the 1.000 default to ${formatImportance(government.importance)} before Source Risk is applied.`;
   }
-  if (government.scope === 'global_macro') {
-    return 'because it uses global macro context, so its asset-specific weight is reduced.';
+  if (importance.calendarStatus === 'unavailable') {
+    return `because no qualifying top-ten-economy policy meeting could be verified in the next ${horizonDays} days. Government Importance therefore remains at the safe 1.000 default before Source Risk is applied; the meeting calendar is currently using ${importance.provider || 'a fallback source'}.`;
   }
-  if (government.scope === 'asset_related_government') {
-    return 'because it appears asset-related, so it receives less scope penalty.';
-  }
-  return `because its scope is ${government.scope || 'unknown'}.`;
+  return `because the available ${horizonDays}-day calendar contains no qualifying policy meeting for a top-ten economy. Government Importance therefore stays at the 1.000 default before the existing Source Risk adjustment. Its current signal scope is ${government.scope || 'unknown'}.`;
 }
 
 function generateExplanationModel(news, social, government, aggregate, weights = []) {
@@ -1232,6 +1253,9 @@ function generateExplanationModel(news, social, government, aggregate, weights =
   const caveats = [];
   if (['government_macro_context', 'global_macro'].includes(government.scope)) {
     caveats.push('Government/Macro is treated as market or policy context, so it is useful for background risk but less asset-specific than News or Reddit.');
+  }
+  if (government?.importanceComponents?.fallbackReason) {
+    caveats.push(`The policy-meeting schedule is using ${government.importanceComponents.provider || 'a fallback source'} because the primary Yahoo Finance calendar was incomplete or unavailable.`);
   }
   if ([news, social, government].some((source) => source.status === 'error')) {
     caveats.push('At least one source returned an error, so the combined score is based only on currently available sources.');
@@ -1370,8 +1394,209 @@ function getDominantRiskComponent(riskComponents) {
   );
 }
 
-function SourceCard({ title, icon, result, weight }) {
+function meetingDayLabel(dayOffset) {
+  if (dayOffset === 0) return 'today';
+  if (dayOffset === 1) return 'tomorrow';
+  return `in ${dayOffset} days`;
+}
+
+function formatMeetingDate(dateKey) {
+  if (!dateKey) return 'Date unavailable';
+  const parsed = new Date(`${dateKey}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateKey;
+  return new Intl.DateTimeFormat('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(parsed);
+}
+
+function meetingTierClassName(tier) {
+  if (tier === 'critical') return 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300';
+  if (tier === 'high') return 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300';
+  if (tier === 'medium') return 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-300';
+  return 'border-border bg-muted/40 text-muted-foreground';
+}
+
+function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
+  const importance = government?.importanceComponents || {};
+  const meetings = Array.isArray(importance.upcomingMeetings)
+    ? importance.upcomingMeetings
+    : [];
+  const selectedMeetings = meetings.filter((meeting) => meeting.selectedForWeighting);
+  const nearestMeeting = meetings[0] || null;
+  const horizonDays = Number(importance.calendarHorizonDays) || 10;
+  const calendarUnavailable = importance.calendarStatus === 'unavailable';
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="z-[10000] w-full p-0 sm:max-w-2xl">
+        <div className="border-b border-border bg-muted/20 px-5 py-5 sm:px-6">
+          <SheetHeader className="pr-12">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              <CalendarDays className="h-4 w-4" />
+              Government meeting watch
+            </div>
+            <SheetTitle className="text-xl">Upcoming top-ten economy meetings</SheetTitle>
+            <SheetDescription className="leading-6">
+              Policy meetings from today through the next {horizonDays} days. This is the same schedule used to calculate Government Importance.
+            </SheetDescription>
+          </SheetHeader>
+          <SheetClose asChild>
+            <button
+              type="button"
+              aria-label="Close meeting schedule"
+              className="absolute right-4 top-4 rounded-lg border border-border bg-background p-2 text-muted-foreground transition hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </SheetClose>
+        </div>
+
+        <div className="space-y-5 px-5 py-5 sm:px-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ['Window', `${horizonDays} days`],
+              ['Meetings', `${meetings.length}`],
+              ['Countries used', `${importance.qualifyingCountryCount || 0}`],
+              ['Gov. importance', formatImportance(government?.importance)],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-border bg-card p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+                <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/20 p-4">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Calculation window</div>
+            <div className="mt-2 text-sm font-medium text-foreground">
+              {importance.calendarStartDate || 'Today'} to {importance.calendarEndDate || `day ${horizonDays}`}
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              For each country, only the strongest meeting is used. A three-day half-life reduces the effect of meetings farther away, while higher-impact meetings receive a larger multiplier.
+            </p>
+          </div>
+
+          {nearestMeeting && (
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Next meeting to watch</div>
+              <div className="mt-2 text-base font-semibold text-foreground">
+                {nearestMeeting.countryName || nearestMeeting.country}: {nearestMeeting.title}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>{formatMeetingDate(nearestMeeting.eventDate)}</span>
+                <span>•</span>
+                <span>{meetingDayLabel(nearestMeeting.dayOffset)}</span>
+                <span>•</span>
+                <span className="capitalize">{nearestMeeting.impactTier} impact</span>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h4 className="text-sm font-semibold text-foreground">Meeting schedule</h4>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selectedMeetings.length} meeting{selectedMeetings.length === 1 ? '' : 's'} currently count toward the per-country weight.
+                </p>
+              </div>
+              <div className="text-right text-[11px] text-muted-foreground">
+                Source: {importance.provider || 'Yahoo Finance'}
+              </div>
+            </div>
+
+            {meetings.length > 0 ? (
+              <div className="mt-3 space-y-3">
+                {meetings.map((meeting) => (
+                  <div
+                    key={meeting.eventKey}
+                    className={`rounded-xl border p-4 ${meeting.selectedForWeighting ? 'border-primary/35 bg-primary/[0.03]' : 'border-border bg-card'}`}
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-foreground">
+                            {meeting.countryName || TOP_TEN_ECONOMY_NAMES[meeting.country] || meeting.country}
+                          </span>
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${meetingTierClassName(meeting.impactTier)}`}>
+                            {meeting.impactTier}
+                          </span>
+                          {meeting.selectedForWeighting && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              Used in weight
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-2 text-sm font-medium leading-5 text-foreground">{meeting.title}</div>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="h-3.5 w-3.5" />
+                            {formatMeetingDate(meeting.eventDate)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock3 className="h-3.5 w-3.5" />
+                            {meetingDayLabel(meeting.dayOffset)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="grid shrink-0 grid-cols-2 gap-2 text-right text-xs sm:grid-cols-1">
+                        <div>
+                          <div className="text-muted-foreground">Time proximity</div>
+                          <div className="font-semibold text-foreground">{(meeting.timeProximity * 100).toFixed(1)}%</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Impact multiplier</div>
+                          <div className="font-semibold text-foreground">{meeting.impactMultiplier.toFixed(2)}x</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                      {meeting.selectedForWeighting
+                        ? `Adds ${((meeting.contribution * (meeting.selectedCountryCodes?.length || 1)) / TOP_TEN_ECONOMY_CODES.length).toFixed(3)} to Government Importance before the 2.000 cap.`
+                        : 'Shown for schedule awareness; another meeting from this country has a stronger weighted contribution.'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-3 rounded-xl border border-dashed border-border bg-muted/20 px-5 py-8 text-center">
+                <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground/60" />
+                <div className="mt-3 text-sm font-semibold text-foreground">
+                  {calendarUnavailable ? 'Meeting calendar unavailable' : 'No qualifying meetings scheduled'}
+                </div>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-muted-foreground">
+                  {calendarUnavailable
+                    ? `The available providers could not verify the full ${horizonDays}-day schedule. Government Importance safely falls back to 1.000 before Source Risk.`
+                    : `The available calendar confirms no qualifying top-ten-economy policy meeting in this ${horizonDays}-day window. Government Importance remains at 1.000 before Source Risk.`}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-border bg-background/60 p-4">
+            <div className="text-xs font-semibold text-foreground">Countries monitored</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {TOP_TEN_ECONOMY_CODES.map((country) => (
+                <span key={country} className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                  {country} · {TOP_TEN_ECONOMY_NAMES[country]}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SourceCard({ title, icon, result, weight, onOpenGovernmentSchedule = null }) {
   const label = getSentimentLabel(result.score);
+  const upcomingMeetings = Array.isArray(result?.importanceComponents?.upcomingMeetings)
+    ? result.importanceComponents.upcomingMeetings
+    : [];
+  const calendarUnavailable = result?.importanceComponents?.calendarStatus === 'unavailable';
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
@@ -1379,9 +1604,23 @@ function SourceCard({ title, icon, result, weight }) {
           {React.createElement(icon, { className: 'h-5 w-5 text-primary' })}
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${scoreClassName(result.score)}`}>
-          {label}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {onOpenGovernmentSchedule && (
+            <button
+              type="button"
+              onClick={onOpenGovernmentSchedule}
+              aria-label={`Open 10-day government meeting schedule: ${calendarUnavailable ? 'calendar unavailable' : `${upcomingMeetings.length} meetings`}`}
+              title="Open 10-day government meeting schedule"
+              className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/50 hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              {calendarUnavailable ? '! · 10d' : `${upcomingMeetings.length} · 10d`}
+            </button>
+          )}
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${scoreClassName(result.score)}`}>
+            {label}
+          </span>
+        </div>
       </div>
       <div className="mt-4 text-3xl font-bold text-foreground">{formatScore(result.score)}</div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -1448,6 +1687,7 @@ export default function CrossSourceSentimentPage() {
   const [news, setNews] = useState(sourceResult({ scope: 'asset_specific' }));
   const [social, setSocial] = useState(sourceResult({ scope: 'asset_related_subreddit' }));
   const [government, setGovernment] = useState(sourceResult({ scope: 'government_macro_context' }));
+  const [isGovernmentScheduleOpen, setIsGovernmentScheduleOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -1563,12 +1803,47 @@ export default function CrossSourceSentimentPage() {
     };
 
     const fetchGovernment = async () => {
+      const referenceDate = new Date();
+      const { startDate, endDate } = getGovernmentCalendarRange(referenceDate);
+      const governmentImportancePromise = apiService
+        .getYahooEconomicCalendarEvents(startDate, endDate, TOP_TEN_ECONOMY_CODES)
+        .then((calendarResponse) => calculateGovernmentImportance(
+          Array.isArray(calendarResponse?.events) ? calendarResponse.events : [],
+          asset,
+          {
+            referenceDate,
+            provider: calendarResponse?.provider || 'Yahoo Finance',
+            fallbackReason: calendarResponse?.fallback_reason || null,
+            calendarStatus: calendarResponse?.calendar_status || null,
+            coverageComplete: calendarResponse?.coverage_complete ?? null,
+          }
+        ))
+        .catch((error) => {
+          console.warn('[CrossSourceSentiment] Yahoo economic calendar failed:', error);
+          return calculateGovernmentImportance([], asset, {
+            referenceDate,
+            provider: 'Unavailable',
+            fallbackReason: error?.message || 'Economic calendar request failed',
+            calendarStatus: 'unavailable',
+            coverageComplete: false,
+          });
+        });
+
+      const governmentResult = async (overrides) => {
+        const importanceResult = await governmentImportancePromise;
+        return sourceResult({
+          ...overrides,
+          importance: importanceResult.importance,
+          importanceComponents: importanceResult.components,
+        });
+      };
+
       try {
         const page = await messageIntelligenceService.getGovernmentPage(assetParams);
         const extracted = extractGovernmentScoreAndCount(page, asset);
         logGovernmentScopeCheck('/api/messages/government/page', page, asset, extracted);
         if (extracted.score !== null) {
-          return sourceResult({
+          return governmentResult({
             score: extracted.score,
             count: extracted.count,
             scope: extracted.scope,
@@ -1586,7 +1861,7 @@ export default function CrossSourceSentimentPage() {
         const extracted = extractGovernmentScoreAndCount(summary, asset);
         logGovernmentScopeCheck('/api/messages/government/summary', summary, asset, extracted);
         if (extracted.score !== null) {
-          return sourceResult({
+          return governmentResult({
             score: extracted.score,
             count: extracted.count,
             scope: extracted.scope,
@@ -1602,7 +1877,7 @@ export default function CrossSourceSentimentPage() {
       try {
         const response = await apiService.makeRequest('/government/global', { method: 'GET' }, '/api');
         const score = extractFirstValidScore(response, GOVERNMENT_SCORE_FIELDS);
-        return sourceResult({
+        return governmentResult({
           score,
           count: Number(response?.countries_count ?? response?.count ?? 0),
           scope: 'global_macro',
@@ -1611,7 +1886,7 @@ export default function CrossSourceSentimentPage() {
           ...extractSourceMetadata(response, extractItems(response)),
         });
       } catch (error) {
-        return sourceResult({
+        return governmentResult({
           scope: 'global_macro',
           status: 'error',
           endpoint: '/api/government/global',
@@ -1713,7 +1988,13 @@ export default function CrossSourceSentimentPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SourceCard title="News Sentiment" icon={Newspaper} result={news} weight={sourceWeightsByKey.news} />
             <SourceCard title="Reddit / Social Sentiment" icon={Users} result={social} weight={sourceWeightsByKey.social} />
-            <SourceCard title="Government / Macro Signal" icon={Globe2} result={government} weight={sourceWeightsByKey.government} />
+            <SourceCard
+              title="Government / Macro"
+              icon={Globe2}
+              result={government}
+              weight={sourceWeightsByKey.government}
+              onOpenGovernmentSchedule={() => setIsGovernmentScheduleOpen(true)}
+            />
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5">
@@ -1943,6 +2224,11 @@ export default function CrossSourceSentimentPage() {
           </div>
         </>
       )}
+      <GovernmentMeetingScheduleSheet
+        open={isGovernmentScheduleOpen}
+        onOpenChange={setIsGovernmentScheduleOpen}
+        government={government}
+      />
     </div>
   );
 }
