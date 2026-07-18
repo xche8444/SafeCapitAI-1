@@ -20,6 +20,11 @@ body {
   break-inside: avoid;
 }
 
+.report-disclaimer {
+  box-shadow: none;
+  break-inside: avoid;
+}
+
 .panel {
   box-shadow: none;
 }
@@ -74,6 +79,14 @@ html[data-pdf-layout="dense"] .report-header {
   padding: 12px 14px;
   margin-bottom: 8px;
   border-radius: 8px;
+}
+
+html[data-pdf-layout="dense"] .report-disclaimer {
+  margin: -2px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.35;
 }
 
 html[data-pdf-layout="dense"] .brand-block {

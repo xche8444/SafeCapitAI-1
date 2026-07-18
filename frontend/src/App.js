@@ -95,7 +95,7 @@ function AppShell() {
 
   // Logic to hide Footer on full-screen chat pages
   //const hideFooter = path === '/landing-chat' || path === '/ai-chat';
-  const hideFooter = isLandingChatPage || path === '/ai-chat' || isPortfolioNeoPage || isMessageIntelPage || isFragilityMonitorPage;
+  const hideFooter = isLandingChatPage || path === '/ai-chat' || isPortfolioNeoPage || isMessageIntelPage;
 
 
   return (

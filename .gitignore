@@ -99,6 +99,8 @@ data/.env
 .gitignore.bak
 locales.bak/
 *.bak-*
+
+rds_backup.dump
 .env_full
 
 # Runtime Government daily refresh snapshots

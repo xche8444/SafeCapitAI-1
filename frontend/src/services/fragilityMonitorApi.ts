@@ -183,7 +183,7 @@ export async function fetchPeerRiskConstellation(
   signal?: AbortSignal,
 ): Promise<PeerRiskConstellationResponse | null> {
   try {
-    const response = await fetch(`${API_ROOT}/companies/${encodeURIComponent(companyId)}/peer-risk-constellation`, { signal })
+    const response = await fetch(`${API_ROOT}/companies/${encodeURIComponent(companyId)}/peer-risk-constellation?provider=local`, { signal })
     if (!response.ok) return null
     const payload = (await response.json()) as ApiResponse<PeerRiskConstellationResponse> | PeerRiskConstellationResponse
     if (payload && typeof payload === 'object' && 'data' in payload) {
@@ -196,6 +196,59 @@ export async function fetchPeerRiskConstellation(
     }
     return null
   }
+}
+
+export async function fetchCompanyDetail(params: {
+  companyId: string
+  year: number
+  language?: string
+  signal?: AbortSignal
+}): Promise<CompanyDetail> {
+  return request<CompanyDetail>(
+    `/companies/${params.companyId}?${toQuery({ year: params.year, language: params.language })}`,
+    params.signal,
+  )
+}
+
+export async function fetchCompanyInsight(params: {
+  companyId: string
+  year: number
+  language?: string
+  signal?: AbortSignal
+}): Promise<CompanyInsight> {
+  return request<CompanyInsight>(
+    `/companies/${params.companyId}/insight?${toQuery({ year: params.year, language: params.language })}`,
+    params.signal,
+  )
+}
+
+export async function fetchCompanyHistory(params: {
+  companyId: string
+  fromYear?: number
+  toYear?: number
+  language?: string
+  signal?: AbortSignal
+}): Promise<HistoryPoint[]> {
+  return request<HistoryPoint[]>(
+    `/companies/${params.companyId}/history?${toQuery({
+      fromYear: params.fromYear,
+      toYear: params.toYear,
+      language: params.language,
+    })}`,
+    params.signal,
+  )
+}
+
+export async function fetchCompanyBalanceSheet(params: {
+  companyId: string
+  year: number
+  language?: string
+  signal?: AbortSignal
+}): Promise<CompanyBalanceSheet> {
+  return request<CompanyBalanceSheet>(
+    `/companies/${params.companyId}/balance-sheet?${toQuery({ year: params.year, language: params.language })}`,
+    params.signal,
+  )
 }
 
 export async function fetchCompanyBundle(params: {
@@ -212,21 +265,19 @@ export async function fetchCompanyBundle(params: {
   scoringTrends: Promise<CompanyScoringTrends | null>
   peerConstellation: Promise<PeerRiskConstellationResponse | null>
 }> {
-  const query = `?${toQuery({ year: params.year, language: params.language })}`
   const scoringTrends = fetchCompanyScoringTrends(params.companyId, params.signal).catch(() => null)
   const peerConstellation = fetchPeerRiskConstellation(params.companyId, params.signal).catch(() => null)
   const [detail, insight, history, balanceSheet] = await Promise.all([
-    request<CompanyDetail>(`/companies/${params.companyId}${query}`, params.signal),
-    request<CompanyInsight>(`/companies/${params.companyId}/insight${query}`, params.signal),
-    request<HistoryPoint[]>(
-      `/companies/${params.companyId}/history?${toQuery({
-        fromYear: 2017,
-        toYear: params.historyToYear ?? params.year,
-        language: params.language,
-      })}`,
-      params.signal,
-    ),
-    request<CompanyBalanceSheet>(`/companies/${params.companyId}/balance-sheet${query}`, params.signal),
+    fetchCompanyDetail(params),
+    fetchCompanyInsight(params),
+    fetchCompanyHistory({
+      companyId: params.companyId,
+      fromYear: 2017,
+      toYear: params.historyToYear ?? params.year,
+      language: params.language,
+      signal: params.signal,
+    }),
+    fetchCompanyBalanceSheet(params),
   ])
 
   return { detail, insight, history, balanceSheet, scoringTrends, peerConstellation }

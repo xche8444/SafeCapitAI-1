@@ -16,6 +16,7 @@ import GovernmentSummaryWidget from '../components/GovernmentSummaryWidget';
 import CurrencyConverterCard from '../components/CurrencyConverterCard';
 import RiskDisclaimer from '../components/RiskDisclaimer';
 import SocialSentimentOverview from '../components/SocialSentimentOverview';
+import BalanceSheetTopScores from '../components/BalanceSheetTopScores';
 import chartBg from './chartpattern1.png';
 import { apiService } from '../services/api';
 import CurrencyConverter from '../components/CurrencyConverter';
@@ -418,6 +419,8 @@ const Dashboard = () => {
                       </div>
                     )}
                   </div>
+
+                  <BalanceSheetTopScores />
 
                   {/* Row 2: News, Social, Government */}
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

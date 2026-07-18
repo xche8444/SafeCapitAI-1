@@ -6,9 +6,12 @@ import { feature } from 'topojson-client'
 import {
   downloadLatestCompanyReport,
   fetchCompanies,
+  fetchCompanyBalanceSheet,
+  fetchCompanyDetail,
+  fetchCompanyHistory,
+  fetchCompanyInsight,
   fetchCompanyScoringTrends,
   fetchDashboardInitial,
-  fetchCompanyBundle,
   fetchKpis,
   fetchLanguages,
   fetchMarketCompanies,
@@ -61,8 +64,8 @@ type CompanySort = 'fragility_desc' | 'fragility_asc' | 'assets_desc' | 'assets_
 
 type CompanyYearBundle = {
   detail: CompanyDetail
-  insight: CompanyInsight
-  balanceSheet: CompanyBalanceSheet
+  insight: CompanyInsight | null
+  balanceSheet?: CompanyBalanceSheet | null
 }
 
 type CompanyCacheEntry = {
@@ -216,7 +219,7 @@ const SEARCH_COMPANY_LIMIT = 200
 const STARTUP_POLL_INTERVAL_MS = 900
 const INIT_RETRY_DELAY_MS = 1200
 const STARTUP_PROGRESS_TICK_MS = 220
-const STARTUP_EXIT_DELAY_MS = 420
+const STARTUP_EXIT_DELAY_MS = 120
 const DEFAULT_LANGUAGE = 'en'
 const ALL_INDUSTRIES = 'All Industries'
 const ALL_RISK_LEVELS = 'All Risk Levels'
@@ -251,45 +254,46 @@ const DEFAULT_LANGUAGE_OPTIONS: LanguageOption[] = [
 
 const UI_COPY: Record<string, Record<string, string>> = {
   en: {
-    monitor: 'AI Balance Sheet',
+    monitor: 'Balance Sheet Risk Indicators',
     backendWarmup: 'Backend Warmup',
     startingServices: 'Starting Dashboard Services',
     preparingServices: 'Preparing dashboard services...',
     waitingBackend: 'Waiting for backend readiness',
     startupStep: 'Step',
-    tagline: 'Mock command surface for anomaly discovery, country drilldown, and company-level fragility reasoning.',
+    tagline: 'Research interface for country drilldown and company-level balance-sheet risk indicators.',
     darkMode: 'Dark terminal mode',
     language: 'Language',
     changeLanguage: 'Change language',
-    launch: 'Launch Analyst View',
-    discover: 'Discover anomalies',
-    heroTitle: 'See fragile balance sheets before they become systemic events.',
-    heroDescription: 'Start with the global surface, rotate the globe, click a market, narrow the company list, then open an AI-backed explanation of why a firm is scoring as stable, elevated, or highly fragile.',
+    launch: 'Open Indicator View',
+    discover: 'Explore indicators',
+    heroTitle: 'Explore balance-sheet risk indicators using historical financial data.',
+    heroDescription: 'Start with the global surface, rotate the globe, click a market, narrow the company list, then open a model-generated explanation of available balance-sheet indicators. Scores are model outputs for research use only and are not investment recommendations, investment research, credit ratings, or real-time monitoring.',
     search: 'Search company or market',
     scan: 'Scan',
-    dashboard: 'Global Risk Dashboard',
+    dashboard: 'Global Indicator Dashboard',
     stream: 'Master company stream',
-    streamDescription: 'Each row is a yearly company snapshot with risk color, confidence depth, and a five-year sparkline.',
+    streamDescription: 'Each row is a yearly company snapshot with modeled risk indicators, data-confidence depth, and a five-year sparkline.',
     company: 'Company',
     assets: 'Core assets',
-    fragility: 'Fragility score',
+    fragility: 'Fragility score, higher means higher modeled balance-sheet risk',
     confidence: 'Confidence',
     trend: '5Y trend',
     detail: 'Company Detail View',
     selectCompany: 'Select a company',
-    reportButton: 'Download latest report',
-    reportGenerating: 'Generating report',
-    reportPreparing: 'Latest fiscal-year report is generating. This can take about 2 minutes; the download will start automatically.',
-    reportReady: 'Report ready. Download started automatically.',
-    reportError: 'Report generation failed. Please try again.',
-    sampleNote: 'Illustrative sample data powers this demo integration page.',
+    reportButton: 'Download research output',
+    reportGenerating: 'Generating research output',
+    reportPreparing: 'Latest fiscal-year research output is generating. This can take about 2 minutes; the download will start automatically.',
+    reportReady: 'Research output ready. Download started automatically.',
+    reportError: 'Research output generation failed. Please try again.',
+    reportDisclaimer: 'Research output only. Not investment research, a credit rating, or a recommendation.',
+    sampleNote: 'Uses restored financial datasets where available; demo fallback data may appear when database data is unavailable.',
     companiesMonitored: 'Companies monitored',
     visibleScope: 'Across the visible market scope',
     highFragilityIn: 'High fragility in',
     thresholdAt: 'Score threshold at',
     andAbove: 'and above',
-    averageSystemicConfidence: 'Average systemic confidence',
-    modelCertainty: 'Model certainty from data depth and peer coverage',
+    averageSystemicConfidence: 'Average data confidence',
+    modelCertainty: 'Data depth and peer coverage indicator',
     rotatableEarth: '3D rotatable earth',
     clickableMarkets: 'Clickable markets',
     neonTheme: 'Neon command theme',
@@ -306,14 +310,14 @@ const UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Showing',
     companies: 'companies',
     expand: 'Expand',
-    clickRowHint: 'Click any row or market company to open the fragility reasoning layer.',
+    clickRowHint: 'Click any row or market company to open the indicator explanation layer.',
     viewingYear: 'Viewing year',
-    currentRiskIndex: 'Current Risk Index',
+    currentRiskIndex: 'Modeled Risk Index',
     confidenceLevel: 'Confidence level',
     leverage: 'Leverage',
     currentRatio: 'Current ratio',
     dataCoverageLimited: 'Data coverage is limited. Interpret this score with caution.',
-    aiInsight: 'AI Insight',
+    aiInsight: 'Model Explanation',
     loadingCompany: 'Loading selected company...',
     reasoningPlaceholder: 'The reasoning commentary appears here after you select a company.',
     timeSeries: 'Time-Series Analysis',
@@ -329,7 +333,8 @@ const UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Liabilities',
     equity: 'Equity',
     ledgerView: 'Ledger view',
-    developmentNote: 'Note: This page is still under development and contains mock data.',
+    developmentNote: 'Note: This page may show demo fallback data when restored financial data is unavailable.',
+    disclaimerNotice: 'For research and education only. This page is not financial advice, investment research, a credit rating, real-time monitoring, or a recommendation to buy, sell, or hold securities. Scores are model outputs based on available historical financial data and may be incomplete or inaccurate.',
     countryScope: 'Country Scope',
     chooseMarket: 'Choose a market',
     drawerHint: 'Rotate the globe and click a glowing market marker to reveal company list for that location.',
@@ -361,40 +366,40 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: 'Retained earnings',
   },
   tr: {
-    monitor: 'AI Bilanço',
+    monitor: 'Bilanço Risk Göstergeleri',
     backendWarmup: 'Backend Isınması',
     startingServices: 'Panel Servisleri Başlatılıyor',
     preparingServices: 'Panel servisleri hazırlanıyor...',
     waitingBackend: 'Backend hazır olma durumu bekleniyor',
     startupStep: 'Adım',
-    tagline: 'Anomali keşfi, ülke incelemesi ve şirket düzeyi kırılganlık analizi için komut yüzeyi.',
+    tagline: 'Ülke incelemesi ve şirket düzeyi bilanço risk göstergeleri için araştırma arayüzü.',
     darkMode: 'Koyu terminal modu',
     language: 'Dil',
     changeLanguage: 'Dili değiştir',
-    launch: 'Analist Görünümünü Aç',
-    discover: 'Anomalileri keşfet',
-    heroTitle: 'Kırılgan bilançoları sistemik olaylara dönüşmeden önce görün.',
-    heroDescription: 'Küresel görünümden başlayın, dünyayı döndürün, bir pazara tıklayın, şirket listesini daraltın ve şirketin risk puanını açıklayan AI içgörüsünü açın.',
+    launch: 'Gösterge Görünümünü Aç',
+    discover: 'Göstergeleri keşfet',
+    heroTitle: 'Tarihsel finansal verilerle bilanço risk göstergelerini keşfedin.',
+    heroDescription: 'Küresel görünümden başlayın, dünyayı döndürün, bir pazara tıklayın, şirket listesini daraltın ve mevcut bilanço göstergelerini açıklayan model çıktısını açın.',
     search: 'Şirket veya pazar ara',
     scan: 'Tara',
-    dashboard: 'Küresel Risk Paneli',
+    dashboard: 'Küresel Gösterge Paneli',
     stream: 'Ana şirket akışı',
-    streamDescription: 'Her satır risk rengi, güven derinliği ve beş yıllık trend içeren yıllık şirket görünümüdür.',
+    streamDescription: 'Her satır modellenmiş risk göstergeleri, veri güven derinliği ve beş yıllık trend içeren yıllık şirket görünümüdür.',
     company: 'Şirket',
     assets: 'Temel varlıklar',
-    fragility: 'Kırılganlık puanı',
+    fragility: 'Kırılganlık puanı; daha yüksek değer daha yüksek modellenmiş bilanço riskini gösterir',
     confidence: 'Güven',
     trend: '5Y trend',
     detail: 'Şirket Detay Görünümü',
     selectCompany: 'Bir şirket seçin',
-    sampleNote: 'Bu demo entegrasyon sayfası örnek verilerle çalışır.',
+    sampleNote: 'Mevcut olduğunda geri yüklenen finansal veri setleri kullanılır; veritabanı verisi yoksa demo yedek verisi görünebilir.',
     companiesMonitored: 'İzlenen şirketler',
     visibleScope: 'Görünen pazar kapsamında',
     highFragilityIn: 'Yüksek kırılganlık',
     thresholdAt: 'Puan eşiği',
     andAbove: 've üzeri',
-    averageSystemicConfidence: 'Ortalama sistemik güven',
-    modelCertainty: 'Veri derinliği ve emsal kapsamından model kesinliği',
+    averageSystemicConfidence: 'Ortalama veri güveni',
+    modelCertainty: 'Veri derinliği ve emsal kapsamı göstergesi',
     rotatableEarth: '3B döndürülebilir dünya',
     clickableMarkets: 'Tıklanabilir pazarlar',
     neonTheme: 'Neon komut teması',
@@ -411,14 +416,14 @@ const UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Gösterilen',
     companies: 'şirket',
     expand: 'Genişlet',
-    clickRowHint: 'Kırılganlık analiz katmanını açmak için bir satıra veya pazar şirketine tıklayın.',
+    clickRowHint: 'Gösterge açıklama katmanını açmak için bir satıra veya pazar şirketine tıklayın.',
     viewingYear: 'Görüntülenen yıl',
-    currentRiskIndex: 'Mevcut Risk Endeksi',
+    currentRiskIndex: 'Modellenmiş Risk Endeksi',
     confidenceLevel: 'Güven düzeyi',
     leverage: 'Kaldıraç',
     currentRatio: 'Cari oran',
     dataCoverageLimited: 'Veri kapsamı sınırlı. Bu puanı dikkatle yorumlayın.',
-    aiInsight: 'AI İçgörüsü',
+    aiInsight: 'Model Açıklaması',
     loadingCompany: 'Seçilen şirket yükleniyor...',
     reasoningPlaceholder: 'Bir şirket seçtikten sonra açıklama burada görünür.',
     timeSeries: 'Zaman Serisi Analizi',
@@ -434,7 +439,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Yükümlülükler',
     equity: 'Özsermaye',
     ledgerView: 'Defter görünümü',
-    developmentNote: 'Not: Bu sayfa hâlâ geliştirme aşamasındadır ve örnek veri içerir.',
+    developmentNote: 'Not: Bu sayfa, geri yüklenen finansal veri bulunmadığında demo yedek verisi gösterebilir.',
     countryScope: 'Ülke Kapsamı',
     chooseMarket: 'Bir pazar seçin',
     drawerHint: 'Dünyayı döndürün ve bu konumdaki şirket listesini görmek için parlayan pazar işaretçisine tıklayın.',
@@ -466,40 +471,40 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: 'Dağıtılmamış kârlar',
   },
   zh: {
-    monitor: 'AI 资产负债表',
+    monitor: '资产负债表风险指标',
     backendWarmup: '后端预热',
     startingServices: '正在启动仪表盘服务',
     preparingServices: '正在准备仪表盘服务...',
     waitingBackend: '等待后端就绪',
     startupStep: '步骤',
-    tagline: '用于异常发现、国家下钻和公司级脆弱性推理的命令界面。',
+    tagline: '用于国家下钻和公司级资产负债表风险指标的研究界面。',
     darkMode: '深色终端模式',
     language: '语言',
     changeLanguage: '切换语言',
-    launch: '打开分析视图',
-    discover: '发现异常',
-    heroTitle: '在脆弱资产负债表演变成系统性事件前识别它们。',
-    heroDescription: '从全球视图开始，旋转地球，点击市场，缩小公司列表，然后打开 AI 支持的解释。',
+    launch: '打开指标视图',
+    discover: '探索指标',
+    heroTitle: '使用历史财务数据探索资产负债表风险指标。',
+    heroDescription: '从全球视图开始，旋转地球，点击市场，缩小公司列表，然后打开基于可用资产负债表指标的模型解释。',
     search: '搜索公司或市场',
     scan: '扫描',
-    dashboard: '全球风险仪表盘',
+    dashboard: '全球指标仪表盘',
     stream: '公司主列表',
-    streamDescription: '每行是年度公司快照，包含风险颜色、置信深度和五年趋势。',
+    streamDescription: '每行是年度公司快照，包含模型化风险指标、数据置信深度和五年趋势。',
     company: '公司',
     assets: '核心资产',
-    fragility: '脆弱性分数',
+    fragility: '脆弱性分数，数值越高表示模型化资产负债表风险越高',
     confidence: '置信度',
     trend: '5年趋势',
     detail: '公司详情视图',
     selectCompany: '选择公司',
-    sampleNote: '此演示集成页面使用示例数据。',
+    sampleNote: '可用时使用已恢复的财务数据集；数据库数据不可用时可能显示演示备用数据。',
     companiesMonitored: '监控公司',
     visibleScope: '在当前可见市场范围内',
     highFragilityIn: '高脆弱性年份',
     thresholdAt: '分数阈值为',
     andAbove: '及以上',
-    averageSystemicConfidence: '平均系统置信度',
-    modelCertainty: '来自数据深度和同业覆盖的模型确定性',
+    averageSystemicConfidence: '平均数据置信度',
+    modelCertainty: '数据深度和同业覆盖指标',
     rotatableEarth: '3D 可旋转地球',
     clickableMarkets: '可点击市场',
     neonTheme: '霓虹命令主题',
@@ -516,14 +521,14 @@ const UI_COPY: Record<string, Record<string, string>> = {
     showing: '显示',
     companies: '家公司',
     expand: '展开',
-    clickRowHint: '点击任意行或市场公司以打开脆弱性推理层。',
+    clickRowHint: '点击任意行或市场公司以打开指标解释层。',
     viewingYear: '查看年份',
-    currentRiskIndex: '当前风险指数',
+    currentRiskIndex: '模型化风险指数',
     confidenceLevel: '置信等级',
     leverage: '杠杆',
     currentRatio: '流动比率',
     dataCoverageLimited: '数据覆盖有限。请谨慎解读该分数。',
-    aiInsight: 'AI 洞察',
+    aiInsight: '模型解释',
     loadingCompany: '正在加载所选公司...',
     reasoningPlaceholder: '选择公司后，推理说明会显示在这里。',
     timeSeries: '时间序列分析',
@@ -539,7 +544,7 @@ const UI_COPY: Record<string, Record<string, string>> = {
     liabilities: '负债',
     equity: '权益',
     ledgerView: '账簿视图',
-    developmentNote: '注意：此页面仍在开发中，并包含模拟数据。',
+    developmentNote: '注意：当已恢复的财务数据不可用时，此页面可能显示演示备用数据。',
     countryScope: '国家范围',
     chooseMarket: '选择市场',
     drawerHint: '旋转地球并点击发光市场标记以显示该位置的公司列表。',
@@ -571,115 +576,115 @@ const UI_COPY: Record<string, Record<string, string>> = {
     retainedEarnings: '留存收益',
   },
   ar: {
-    monitor: 'الميزانية العمومية بالذكاء الاصطناعي',
-    tagline: 'واجهة أوامر لاكتشاف الشذوذ، واستعراض الدول، وتحليل هشاشة الشركات.',
+    monitor: 'مؤشرات مخاطر الميزانية العمومية',
+    tagline: 'واجهة بحث لاستعراض الدول ومؤشرات مخاطر الميزانية العمومية على مستوى الشركات.',
     darkMode: 'وضع الطرفية الداكن',
     language: 'اللغة',
     changeLanguage: 'تغيير اللغة',
-    launch: 'فتح عرض المحلل',
-    discover: 'اكتشاف الشذوذ',
-    heroTitle: 'اكتشف الميزانيات الهشة قبل أن تتحول إلى أحداث نظامية.',
-    heroDescription: 'ابدأ من السطح العالمي، دوّر الكرة الأرضية، اختر سوقا، ثم افتح تفسيرا مدعوما بالذكاء الاصطناعي.',
+    launch: 'فتح عرض المؤشرات',
+    discover: 'استكشاف المؤشرات',
+    heroTitle: 'استكشف مؤشرات مخاطر الميزانية العمومية باستخدام بيانات مالية تاريخية.',
+    heroDescription: 'ابدأ من السطح العالمي، دوّر الكرة الأرضية، اختر سوقا، ثم افتح تفسيرا نموذجيا للمؤشرات المتاحة.',
     search: 'ابحث عن شركة أو سوق',
     scan: 'فحص',
-    dashboard: 'لوحة المخاطر العالمية',
+    dashboard: 'لوحة المؤشرات العالمية',
     stream: 'تدفق الشركات الرئيسي',
-    streamDescription: 'كل صف هو لقطة سنوية للشركة مع لون المخاطر وعمق الثقة ومخطط اتجاه لخمس سنوات.',
+    streamDescription: 'كل صف هو لقطة سنوية للشركة مع مؤشرات مخاطر نموذجية وعمق ثقة البيانات ومخطط اتجاه لخمس سنوات.',
     company: 'الشركة',
     assets: 'الأصول الأساسية',
-    fragility: 'درجة الهشاشة',
+    fragility: 'درجة الهشاشة، والقيمة الأعلى تعني مخاطر ميزانية عمومية نموذجية أعلى',
     confidence: 'الثقة',
     trend: 'اتجاه 5 سنوات',
     detail: 'عرض تفاصيل الشركة',
     selectCompany: 'اختر شركة',
   },
   ru: {
-    monitor: 'AI-баланс',
-    tagline: 'Командная панель для поиска аномалий, анализа стран и оценки хрупкости компаний.',
+    monitor: 'Индикаторы риска баланса',
+    tagline: 'Исследовательский интерфейс для анализа стран и индикаторов балансового риска компаний.',
     darkMode: 'Темный терминальный режим',
     language: 'Язык',
     changeLanguage: 'Изменить язык',
-    launch: 'Открыть вид аналитика',
-    discover: 'Обнаружение аномалий',
-    heroTitle: 'Выявляйте хрупкие балансы до того, как они станут системными событиями.',
-    heroDescription: 'Начните с глобальной карты, поверните шар, выберите рынок и откройте AI-объяснение оценки компании.',
+    launch: 'Открыть вид индикаторов',
+    discover: 'Изучить индикаторы',
+    heroTitle: 'Изучайте индикаторы балансового риска на исторических финансовых данных.',
+    heroDescription: 'Начните с глобальной карты, поверните шар, выберите рынок и откройте модельное объяснение доступных балансовых индикаторов.',
     search: 'Поиск компании или рынка',
     scan: 'Сканировать',
-    dashboard: 'Глобальная панель рисков',
+    dashboard: 'Глобальная панель индикаторов',
     stream: 'Основной поток компаний',
-    streamDescription: 'Каждая строка - годовой снимок компании с цветом риска, уверенностью и пятилетним трендом.',
+    streamDescription: 'Каждая строка - годовой снимок компании с модельными индикаторами риска, глубиной уверенности данных и пятилетним трендом.',
     company: 'Компания',
     assets: 'Основные активы',
-    fragility: 'Оценка хрупкости',
+    fragility: 'Оценка хрупкости; более высокое значение означает более высокий модельный балансовый риск',
     confidence: 'Уверенность',
     trend: 'Тренд 5 лет',
     detail: 'Детали компании',
     selectCompany: 'Выберите компанию',
   },
   de: {
-    monitor: 'AI-Bilanz',
-    tagline: 'Kommandooberfläche für Anomalieerkennung, Länder-Drilldown und Fragilitätsanalyse.',
+    monitor: 'Bilanz-Risikoindikatoren',
+    tagline: 'Rechercheoberfläche für Länder-Drilldown und unternehmensbezogene Bilanz-Risikoindikatoren.',
     darkMode: 'Dunkler Terminalmodus',
     language: 'Sprache',
     changeLanguage: 'Sprache ändern',
-    launch: 'Analystenansicht öffnen',
-    discover: 'Anomalien entdecken',
-    heroTitle: 'Erkennen Sie fragile Bilanzen, bevor sie systemische Ereignisse werden.',
-    heroDescription: 'Starten Sie global, drehen Sie den Globus, wählen Sie einen Markt und öffnen Sie eine AI-Erklärung.',
+    launch: 'Indikatoransicht öffnen',
+    discover: 'Indikatoren erkunden',
+    heroTitle: 'Bilanz-Risikoindikatoren mit historischen Finanzdaten erkunden.',
+    heroDescription: 'Starten Sie global, drehen Sie den Globus, wählen Sie einen Markt und öffnen Sie eine modellgenerierte Erklärung der verfügbaren Bilanzindikatoren.',
     search: 'Unternehmen oder Markt suchen',
     scan: 'Scannen',
-    dashboard: 'Globales Risiko-Dashboard',
+    dashboard: 'Globales Indikator-Dashboard',
     stream: 'Master-Unternehmensstrom',
-    streamDescription: 'Jede Zeile ist ein jährlicher Unternehmens-Snapshot mit Risikofarbe, Konfidenz und Fünfjahrestrend.',
+    streamDescription: 'Jede Zeile ist ein jährlicher Unternehmens-Snapshot mit modellierten Risikoindikatoren, Datenkonfidenz und Fünfjahrestrend.',
     company: 'Unternehmen',
     assets: 'Kernassets',
-    fragility: 'Fragilitätswert',
+    fragility: 'Fragilitätswert; höher bedeutet höheres modelliertes Bilanzrisiko',
     confidence: 'Konfidenz',
     trend: '5J-Trend',
     detail: 'Unternehmensdetails',
     selectCompany: 'Unternehmen auswählen',
   },
   es: {
-    monitor: 'Balance Sheet con AI',
-    tagline: 'Superficie de comando para descubrir anomalías, explorar países y razonar sobre fragilidad empresarial.',
+    monitor: 'Indicadores de riesgo de balance',
+    tagline: 'Interfaz de investigación para explorar países e indicadores de riesgo de balance por empresa.',
     darkMode: 'Modo terminal oscuro',
     language: 'Idioma',
     changeLanguage: 'Cambiar idioma',
-    launch: 'Abrir Vista de Analista',
-    discover: 'Descubrir anomalías',
-    heroTitle: 'Vea balances frágiles antes de que se conviertan en eventos sistémicos.',
-    heroDescription: 'Empiece en la superficie global, rote el globo, haga clic en un mercado y abra una explicación con AI.',
+    launch: 'Abrir vista de indicadores',
+    discover: 'Explorar indicadores',
+    heroTitle: 'Explore indicadores de riesgo de balance con datos financieros históricos.',
+    heroDescription: 'Empiece en la superficie global, rote el globo, haga clic en un mercado y abra una explicación generada por modelo de los indicadores disponibles.',
     search: 'Buscar empresa o mercado',
     scan: 'Escanear',
-    dashboard: 'Panel Global de Riesgo',
+    dashboard: 'Panel global de indicadores',
     stream: 'Flujo maestro de empresas',
-    streamDescription: 'Cada fila es una instantánea anual con color de riesgo, confianza y tendencia de cinco años.',
+    streamDescription: 'Cada fila es una instantánea anual con indicadores de riesgo modelados, profundidad de confianza de datos y tendencia de cinco años.',
     company: 'Empresa',
     assets: 'Activos clave',
-    fragility: 'Puntuación de fragilidad',
+    fragility: 'Puntuación de fragilidad; un valor más alto indica mayor riesgo de balance modelado',
     confidence: 'Confianza',
     trend: 'Tendencia 5A',
     detail: 'Vista Detallada de Empresa',
     selectCompany: 'Seleccione una empresa',
   },
   pt: {
-    monitor: 'Balanco Patrimonial com AI',
-    tagline: 'Superfície de comando para descoberta de anomalias, análise por país e raciocínio por empresa.',
+    monitor: 'Indicadores de risco do balanço patrimonial',
+    tagline: 'Interface de pesquisa para análise por país e indicadores de risco do balanço por empresa.',
     darkMode: 'Modo terminal escuro',
     language: 'Idioma',
     changeLanguage: 'Alterar idioma',
-    launch: 'Abrir Visão do Analista',
-    discover: 'Descobrir anomalias',
-    heroTitle: 'Veja balanços frágeis antes que se tornem eventos sistêmicos.',
-    heroDescription: 'Comece pela superfície global, gire o globo, clique em um mercado e abra uma explicação com AI.',
+    launch: 'Abrir visão de indicadores',
+    discover: 'Explorar indicadores',
+    heroTitle: 'Explore indicadores de risco do balanço usando dados financeiros históricos.',
+    heroDescription: 'Comece pela superfície global, gire o globo, clique em um mercado e abra uma explicação gerada por modelo dos indicadores disponíveis.',
     search: 'Buscar empresa ou mercado',
     scan: 'Analisar',
-    dashboard: 'Painel Global de Risco',
+    dashboard: 'Painel global de indicadores',
     stream: 'Fluxo mestre de empresas',
-    streamDescription: 'Cada linha é uma captura anual com cor de risco, confiança e tendência de cinco anos.',
+    streamDescription: 'Cada linha é uma captura anual com indicadores de risco modelados, profundidade de confiança dos dados e tendência de cinco anos.',
     company: 'Empresa',
     assets: 'Ativos principais',
-    fragility: 'Pontuação de fragilidade',
+    fragility: 'Pontuação de fragilidade; valor mais alto indica maior risco modelado do balanço',
     confidence: 'Confiança',
     trend: 'Tendência 5A',
     detail: 'Visão Detalhada da Empresa',
@@ -694,14 +699,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     preparingServices: 'جار تجهيز خدمات لوحة المعلومات...',
     waitingBackend: 'بانتظار جاهزية الخادم الخلفي',
     startupStep: 'الخطوة',
-    sampleNote: 'تعتمد صفحة التكامل التجريبية هذه على بيانات توضيحية.',
+    sampleNote: 'تستخدم مجموعات بيانات مالية مستعادة عند توفرها؛ وقد تظهر بيانات تجريبية احتياطية عند عدم توفر بيانات قاعدة البيانات.',
     companiesMonitored: 'الشركات المتابعة',
     visibleScope: 'ضمن نطاق السوق المرئي',
     highFragilityIn: 'هشاشة مرتفعة في',
     thresholdAt: 'حد الدرجة عند',
     andAbove: 'وما فوق',
-    averageSystemicConfidence: 'متوسط الثقة النظامية',
-    modelCertainty: 'يقين النموذج من عمق البيانات وتغطية النظراء',
+    averageSystemicConfidence: 'متوسط ثقة البيانات',
+    modelCertainty: 'مؤشر عمق البيانات وتغطية النظراء',
     rotatableEarth: 'كرة أرضية ثلاثية الأبعاد قابلة للدوران',
     clickableMarkets: 'أسواق قابلة للنقر',
     neonTheme: 'سمة أوامر نيون',
@@ -718,14 +723,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     showing: 'عرض',
     companies: 'شركة',
     expand: 'توسيع',
-    clickRowHint: 'انقر على أي صف أو شركة سوق لفتح طبقة تفسير الهشاشة.',
+    clickRowHint: 'انقر على أي صف أو شركة سوق لفتح طبقة تفسير المؤشرات.',
     viewingYear: 'سنة العرض',
-    currentRiskIndex: 'مؤشر المخاطر الحالي',
+    currentRiskIndex: 'مؤشر المخاطر النموذجي',
     confidenceLevel: 'مستوى الثقة',
     leverage: 'الرافعة المالية',
     currentRatio: 'نسبة التداول',
     dataCoverageLimited: 'تغطية البيانات محدودة. فسر هذه الدرجة بحذر.',
-    aiInsight: 'رؤية الذكاء الاصطناعي',
+    aiInsight: 'تفسير النموذج',
     loadingCompany: 'جار تحميل الشركة المحددة...',
     reasoningPlaceholder: 'تظهر ملاحظات التفسير هنا بعد اختيار شركة.',
     timeSeries: 'تحليل السلاسل الزمنية',
@@ -741,7 +746,7 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'الالتزامات',
     equity: 'حقوق الملكية',
     ledgerView: 'عرض دفتر الأستاذ',
-    developmentNote: 'ملاحظة: ما زالت هذه الصفحة قيد التطوير وتحتوي على بيانات تجريبية.',
+    developmentNote: 'ملاحظة: قد تعرض هذه الصفحة بيانات تجريبية احتياطية عند عدم توفر البيانات المالية المستعادة.',
     countryScope: 'نطاق الدولة',
     chooseMarket: 'اختر سوقا',
     drawerHint: 'دوّر الكرة الأرضية وانقر على علامة سوق مضيئة لكشف قائمة الشركات في ذلك الموقع.',
@@ -778,14 +783,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     preparingServices: 'Подготовка сервисов панели...',
     waitingBackend: 'Ожидание готовности backend',
     startupStep: 'Шаг',
-    sampleNote: 'Эта демонстрационная страница интеграции использует иллюстративные данные.',
+    sampleNote: 'Используются восстановленные финансовые наборы данных, когда они доступны; при отсутствии данных базы может отображаться демонстрационный резерв.',
     companiesMonitored: 'Отслеживаемые компании',
     visibleScope: 'В пределах видимой области рынка',
     highFragilityIn: 'Высокая хрупкость в',
     thresholdAt: 'Порог оценки',
     andAbove: 'и выше',
-    averageSystemicConfidence: 'Средняя системная уверенность',
-    modelCertainty: 'Уверенность модели по глубине данных и покрытию аналогов',
+    averageSystemicConfidence: 'Средняя уверенность данных',
+    modelCertainty: 'Индикатор глубины данных и покрытия аналогов',
     rotatableEarth: 'Вращаемый 3D-глобус',
     clickableMarkets: 'Интерактивные рынки',
     neonTheme: 'Неоновая командная тема',
@@ -802,14 +807,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Показано',
     companies: 'компаний',
     expand: 'Развернуть',
-    clickRowHint: 'Нажмите любую строку или компанию рынка, чтобы открыть слой объяснения хрупкости.',
+    clickRowHint: 'Нажмите любую строку или компанию рынка, чтобы открыть слой объяснения индикаторов.',
     viewingYear: 'Год просмотра',
-    currentRiskIndex: 'Текущий индекс риска',
+    currentRiskIndex: 'Модельный индекс риска',
     confidenceLevel: 'Уровень уверенности',
     leverage: 'Леверидж',
     currentRatio: 'Коэффициент текущей ликвидности',
     dataCoverageLimited: 'Покрытие данных ограничено. Интерпретируйте эту оценку осторожно.',
-    aiInsight: 'AI-инсайт',
+    aiInsight: 'Модельное объяснение',
     loadingCompany: 'Загрузка выбранной компании...',
     reasoningPlaceholder: 'Комментарий с объяснением появится здесь после выбора компании.',
     timeSeries: 'Анализ временного ряда',
@@ -825,7 +830,7 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Обязательства',
     equity: 'Капитал',
     ledgerView: 'Вид реестра',
-    developmentNote: 'Примечание: эта страница все еще в разработке и содержит демонстрационные данные.',
+    developmentNote: 'Примечание: эта страница может показывать демонстрационный резерв, когда восстановленные финансовые данные недоступны.',
     countryScope: 'Охват страны',
     chooseMarket: 'Выберите рынок',
     drawerHint: 'Поверните глобус и нажмите светящийся маркер рынка, чтобы увидеть список компаний.',
@@ -862,14 +867,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     preparingServices: 'Dashboard-Dienste werden vorbereitet...',
     waitingBackend: 'Warten auf Backend-Bereitschaft',
     startupStep: 'Schritt',
-    sampleNote: 'Diese Demo-Integrationsseite nutzt illustrative Beispieldaten.',
+    sampleNote: 'Verwendet wiederhergestellte Finanzdatensätze, sofern verfügbar; Demo-Fallbackdaten können erscheinen, wenn Datenbankdaten nicht verfügbar sind.',
     companiesMonitored: 'Überwachte Unternehmen',
     visibleScope: 'Im sichtbaren Marktumfang',
     highFragilityIn: 'Hohe Fragilität in',
     thresholdAt: 'Schwellenwert bei',
     andAbove: 'und höher',
-    averageSystemicConfidence: 'Durchschnittliche systemische Konfidenz',
-    modelCertainty: 'Modellsicherheit aus Datentiefe und Peer-Abdeckung',
+    averageSystemicConfidence: 'Durchschnittliche Datenkonfidenz',
+    modelCertainty: 'Indikator für Datentiefe und Peer-Abdeckung',
     rotatableEarth: 'Drehbare 3D-Erde',
     clickableMarkets: 'Klickbare Märkte',
     neonTheme: 'Neon-Kommando-Theme',
@@ -886,14 +891,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Angezeigt',
     companies: 'Unternehmen',
     expand: 'Erweitern',
-    clickRowHint: 'Klicken Sie eine Zeile oder ein Marktunternehmen an, um die Fragilitätsbegründung zu öffnen.',
+    clickRowHint: 'Klicken Sie eine Zeile oder ein Marktunternehmen an, um die Indikatorerklärung zu öffnen.',
     viewingYear: 'Angezeigtes Jahr',
-    currentRiskIndex: 'Aktueller Risikoindex',
+    currentRiskIndex: 'Modellierter Risikoindex',
     confidenceLevel: 'Konfidenzniveau',
     leverage: 'Verschuldungsgrad',
     currentRatio: 'Current Ratio',
     dataCoverageLimited: 'Die Datenabdeckung ist begrenzt. Interpretieren Sie diese Bewertung vorsichtig.',
-    aiInsight: 'AI-Einblick',
+    aiInsight: 'Modellerklärung',
     loadingCompany: 'Ausgewähltes Unternehmen wird geladen...',
     reasoningPlaceholder: 'Die Begründung erscheint hier, nachdem Sie ein Unternehmen ausgewählt haben.',
     timeSeries: 'Zeitreihenanalyse',
@@ -909,7 +914,7 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Verbindlichkeiten',
     equity: 'Eigenkapital',
     ledgerView: 'Kontenansicht',
-    developmentNote: 'Hinweis: Diese Seite befindet sich noch in Entwicklung und enthält Mock-Daten.',
+    developmentNote: 'Hinweis: Diese Seite kann Demo-Fallbackdaten anzeigen, wenn wiederhergestellte Finanzdaten nicht verfügbar sind.',
     countryScope: 'Länderumfang',
     chooseMarket: 'Markt auswählen',
     drawerHint: 'Drehen Sie den Globus und klicken Sie einen leuchtenden Marktmarker, um die Unternehmensliste zu sehen.',
@@ -946,14 +951,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     preparingServices: 'Preparando servicios del panel...',
     waitingBackend: 'Esperando disponibilidad del backend',
     startupStep: 'Paso',
-    sampleNote: 'Datos de muestra ilustrativos alimentan esta página de integración demo.',
+    sampleNote: 'Usa conjuntos de datos financieros restaurados cuando están disponibles; pueden aparecer datos demo de respaldo cuando no hay datos de base disponibles.',
     companiesMonitored: 'Empresas monitoreadas',
     visibleScope: 'En el alcance visible del mercado',
     highFragilityIn: 'Alta fragilidad en',
     thresholdAt: 'Umbral de puntuación en',
     andAbove: 'y superior',
-    averageSystemicConfidence: 'Confianza sistémica promedio',
-    modelCertainty: 'Certeza del modelo por profundidad de datos y cobertura de pares',
+    averageSystemicConfidence: 'Confianza promedio de datos',
+    modelCertainty: 'Indicador de profundidad de datos y cobertura de pares',
     rotatableEarth: 'Tierra 3D rotatoria',
     clickableMarkets: 'Mercados clicables',
     neonTheme: 'Tema de comando neón',
@@ -970,14 +975,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Mostrando',
     companies: 'empresas',
     expand: 'Expandir',
-    clickRowHint: 'Haga clic en cualquier fila o empresa del mercado para abrir la capa de razonamiento de fragilidad.',
+    clickRowHint: 'Haga clic en cualquier fila o empresa del mercado para abrir la capa de explicación de indicadores.',
     viewingYear: 'Año visible',
-    currentRiskIndex: 'Índice de riesgo actual',
+    currentRiskIndex: 'Índice de riesgo modelado',
     confidenceLevel: 'Nivel de confianza',
     leverage: 'Apalancamiento',
     currentRatio: 'Ratio corriente',
     dataCoverageLimited: 'La cobertura de datos es limitada. Interprete esta puntuación con cautela.',
-    aiInsight: 'Insight de AI',
+    aiInsight: 'Explicación del modelo',
     loadingCompany: 'Cargando empresa seleccionada...',
     reasoningPlaceholder: 'El comentario de razonamiento aparece aquí después de seleccionar una empresa.',
     timeSeries: 'Análisis de serie temporal',
@@ -993,7 +998,7 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Pasivos',
     equity: 'Patrimonio',
     ledgerView: 'Vista de libro mayor',
-    developmentNote: 'Nota: Esta página sigue en desarrollo y contiene datos simulados.',
+    developmentNote: 'Nota: Esta página puede mostrar datos demo de respaldo cuando no hay datos financieros restaurados disponibles.',
     countryScope: 'Alcance de país',
     chooseMarket: 'Elija un mercado',
     drawerHint: 'Rote el globo y haga clic en un marcador luminoso para revelar la lista de empresas.',
@@ -1030,14 +1035,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     preparingServices: 'Preparando serviços do painel...',
     waitingBackend: 'Aguardando prontidão do backend',
     startupStep: 'Etapa',
-    sampleNote: 'Dados de amostra ilustrativos alimentam esta página demo de integração.',
+    sampleNote: 'Usa conjuntos de dados financeiros restaurados quando disponíveis; dados demo de fallback podem aparecer quando os dados do banco não estiverem disponíveis.',
     companiesMonitored: 'Empresas monitoradas',
     visibleScope: 'No escopo de mercado visível',
     highFragilityIn: 'Alta fragilidade em',
     thresholdAt: 'Limite de pontuação em',
     andAbove: 'e acima',
-    averageSystemicConfidence: 'Confiança sistêmica média',
-    modelCertainty: 'Certeza do modelo por profundidade dos dados e cobertura de pares',
+    averageSystemicConfidence: 'Confiança média dos dados',
+    modelCertainty: 'Indicador de profundidade dos dados e cobertura de pares',
     rotatableEarth: 'Terra 3D giratória',
     clickableMarkets: 'Mercados clicáveis',
     neonTheme: 'Tema de comando neon',
@@ -1054,14 +1059,14 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     showing: 'Mostrando',
     companies: 'empresas',
     expand: 'Expandir',
-    clickRowHint: 'Clique em qualquer linha ou empresa do mercado para abrir a camada de raciocínio de fragilidade.',
+    clickRowHint: 'Clique em qualquer linha ou empresa do mercado para abrir a camada de explicação de indicadores.',
     viewingYear: 'Ano exibido',
-    currentRiskIndex: 'Índice de risco atual',
+    currentRiskIndex: 'Índice de risco modelado',
     confidenceLevel: 'Nível de confiança',
     leverage: 'Alavancagem',
     currentRatio: 'Índice de liquidez corrente',
     dataCoverageLimited: 'A cobertura de dados é limitada. Interprete esta pontuação com cautela.',
-    aiInsight: 'Insight de AI',
+    aiInsight: 'Explicação do modelo',
     loadingCompany: 'Carregando empresa selecionada...',
     reasoningPlaceholder: 'O comentário de raciocínio aparece aqui após selecionar uma empresa.',
     timeSeries: 'Análise de série temporal',
@@ -1077,7 +1082,7 @@ const SUPPLEMENTAL_UI_COPY: Record<string, Record<string, string>> = {
     liabilities: 'Passivos',
     equity: 'Patrimônio',
     ledgerView: 'Visão de livro-razão',
-    developmentNote: 'Nota: Esta página ainda está em desenvolvimento e contém dados simulados.',
+    developmentNote: 'Nota: Esta página pode mostrar dados demo de fallback quando os dados financeiros restaurados não estiverem disponíveis.',
     countryScope: 'Escopo do país',
     chooseMarket: 'Escolha um mercado',
     drawerHint: 'Gire o globo e clique em um marcador de mercado brilhante para revelar a lista de empresas.',
@@ -1153,6 +1158,7 @@ function App() {
   const [loadingList, setLoadingList] = useState(false)
   const [listProgress, setListProgress] = useState(0)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [loadingBalanceSheet, setLoadingBalanceSheet] = useState(false)
   const [reportDownloadState, setReportDownloadState] = useState<ReportDownloadState>('idle')
   const [reportDownloadMessage, setReportDownloadMessage] = useState('')
   const [error, setError] = useState('')
@@ -1195,12 +1201,21 @@ function App() {
   const [hoveredHistoryIndex, setHoveredHistoryIndex] = useState<number | null>(null)
   const [searchDropdownOpen, setSearchDropdownOpen] = useState<'hero' | 'filter' | null>(null)
   const companyDataCacheRef = useRef<Record<string, CompanyCacheEntry>>({})
+  const companyCacheLanguageRef = useRef(DEFAULT_LANGUAGE)
+  const skipNextLanguageMetadataLoadRef = useRef(false)
+  const skipNextKpisLoadRef = useRef(false)
+  const skipNextCompaniesLoadRef = useRef(false)
 
   const debouncedFragilityMin = useDebouncedValue(filters.fragilityMin, 180)
 
   const selectedCountry = useMemo(
     () => markets.find((market) => market.id === selectedCountryId) ?? null,
     [markets, selectedCountryId],
+  )
+
+  const selectedCompanyListItem = useMemo(
+    () => companies.find((company) => company.id === selectedCompanyId) ?? null,
+    [companies, selectedCompanyId],
   )
 
   const copy = useMemo(
@@ -1228,6 +1243,21 @@ function App() {
   const companyCountryName = useCallback((company: Pick<CompanyListItem, 'countryId' | 'country'>): string => {
     return marketName(company.countryId, company.country)
   }, [marketName])
+
+  const provisionalDetailFromListItem = useCallback((company: CompanyListItem): CompanyDetail => ({
+    id: company.id,
+    stockCode: company.stockCode,
+    name: company.name,
+    countryId: company.countryId,
+    country: company.country,
+    sector: company.sector,
+    snapshot: company.snapshot,
+    confidenceLevel: 'Unknown',
+    riskLevel: company.riskLevel,
+    riskState: company.riskState,
+    fragilityScore: company.snapshot.fragilityScore ?? company.snapshot.fragility ?? 0,
+    confidenceScore: company.snapshot.confidenceScore ?? company.snapshot.confidence ?? 0,
+  }), [])
 
   const assetBucketLabel = useCallback((asset: string): string => {
     const labels: Record<string, string> = {
@@ -1401,23 +1431,32 @@ function App() {
         fetchDashboardInitial(targetYear, language),
         fetchMarkets(language),
       ])
+      const defaultCompanyId = data.defaultCompanyId
       setYear(targetYear)
       setDetailYear(targetYear)
       setKpis(data.kpis)
       setCompanies(data.companies)
       setSelectedCountryId(null)
-      setSelectedCompanyId(data.defaultCompanyId)
+      setSelectedCompanyId(defaultCompanyId)
       setDetail(null)
       setInsight(null)
       setHistory([])
       setBalanceSheet(null)
+      setLoadingDetail(false)
+      setLoadingBalanceSheet(false)
       setScoringTrends(null)
+      setPeerConstellation(null)
       setYears(data.filters.years)
       setSectors(data.filters.sectors?.length ? [ALL_INDUSTRIES, ...data.filters.sectors.filter((sector) => sector !== ALL_INDUSTRIES)] : [ALL_INDUSTRIES])
       setAssetBuckets(data.filters.assetBuckets)
       setRiskLevels(data.filters.riskLevels?.length ? data.filters.riskLevels : DEFAULT_RISK_LEVELS)
       setLanguageOptions(data.filters.languages?.length ? data.filters.languages : DEFAULT_LANGUAGE_OPTIONS)
       setMarkets(marketList)
+      companyDataCacheRef.current = {}
+      companyCacheLanguageRef.current = language
+      skipNextLanguageMetadataLoadRef.current = true
+      skipNextKpisLoadRef.current = true
+      skipNextCompaniesLoadRef.current = true
       return true
     } catch (initError) {
       console.error(initError)
@@ -1466,11 +1505,17 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (companyCacheLanguageRef.current === selectedLanguage) return
+    companyCacheLanguageRef.current = selectedLanguage
     companyDataCacheRef.current = {}
   }, [booting, selectedLanguage])
 
   useEffect(() => {
     if (booting) return
+    if (skipNextLanguageMetadataLoadRef.current) {
+      skipNextLanguageMetadataLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadLanguageMetadata = async (): Promise<void> => {
       try {
@@ -1782,6 +1827,10 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (skipNextKpisLoadRef.current) {
+      skipNextKpisLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadKpis = async (): Promise<void> => {
       setError('')
@@ -1814,6 +1863,10 @@ function App() {
 
   useEffect(() => {
     if (booting) return
+    if (skipNextCompaniesLoadRef.current) {
+      skipNextCompaniesLoadRef.current = false
+      return
+    }
     const controller = new AbortController()
     const loadCompanies = async (): Promise<void> => {
       setLoadingList(true)
@@ -1881,80 +1934,168 @@ function App() {
   useEffect(() => {
     if (!selectedCompanyId || booting) return
     const controller = new AbortController()
+    let scoringTimer: number | null = null
+    let peerTimer: number | null = null
+    const companyId = selectedCompanyId
     const historyUpperYear = years.length ? Math.max(...years) : detailYear
+
+    const updateCachedYearBundle = (updates: Partial<CompanyYearBundle>) => {
+      const existing = companyDataCacheRef.current[companyId]
+      const existingYear = existing?.byYear[detailYear]
+      if (!existing || !existingYear) return
+      companyDataCacheRef.current[companyId] = {
+        ...existing,
+        byYear: {
+          ...existing.byYear,
+          [detailYear]: {
+            ...existingYear,
+            ...updates,
+          },
+        },
+      }
+    }
+
+    const scheduleScoringTrends = (cached?: CompanyCacheEntry) => {
+      if (cached?.scoringTrends !== undefined) {
+        setScoringTrends(cached.scoringTrends ?? null)
+        return
+      }
+      scoringTimer = window.setTimeout(() => {
+        void fetchCompanyScoringTrends(companyId, controller.signal)
+          .then((nextTrends) => {
+            if (controller.signal.aborted) return
+            const existing = companyDataCacheRef.current[companyId]
+            if (existing) {
+              companyDataCacheRef.current[companyId] = {
+                ...existing,
+                scoringTrends: nextTrends,
+              }
+            }
+            setScoringTrends(nextTrends)
+          })
+          .catch((trendError) => {
+            if (trendError instanceof DOMException && trendError.name === 'AbortError') return
+            if (!controller.signal.aborted) setScoringTrends(null)
+          })
+      }, 350)
+    }
+
+    const schedulePeerConstellation = (cached?: CompanyCacheEntry) => {
+      if (cached?.peerConstellation !== undefined) {
+        setPeerConstellation(cached.peerConstellation ?? null)
+        return
+      }
+      peerTimer = window.setTimeout(() => {
+        void fetchPeerRiskConstellation(companyId, controller.signal)
+          .then((nextConstellation) => {
+            if (controller.signal.aborted) return
+            const existing = companyDataCacheRef.current[companyId]
+            if (existing) {
+              companyDataCacheRef.current[companyId] = {
+                ...existing,
+                peerConstellation: nextConstellation,
+              }
+            }
+            setPeerConstellation(nextConstellation)
+          })
+          .catch((constellationError) => {
+            if (constellationError instanceof DOMException && constellationError.name === 'AbortError') return
+            if (!controller.signal.aborted) setPeerConstellation(null)
+          })
+      }, 900)
+    }
+
+    const loadBalanceSheet = async (): Promise<void> => {
+      setLoadingBalanceSheet(true)
+      try {
+        const nextBalanceSheet = await fetchCompanyBalanceSheet({
+          companyId,
+          year: detailYear,
+          language: selectedLanguage,
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        updateCachedYearBundle({ balanceSheet: nextBalanceSheet })
+        setBalanceSheet(nextBalanceSheet)
+      } catch (balanceError) {
+        if (balanceError instanceof DOMException && balanceError.name === 'AbortError') {
+          return
+        }
+        console.error(balanceError)
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingBalanceSheet(false)
+        }
+      }
+    }
+
     const loadCompanyCurrentYear = async (): Promise<void> => {
-      const applyScoringTrends = (trendPromise: Promise<CompanyScoringTrends | null>): void => {
-        void trendPromise.then((nextTrends) => {
-          if (controller.signal.aborted) return
-          const cached = companyDataCacheRef.current[selectedCompanyId]
-          if (cached) {
-            companyDataCacheRef.current[selectedCompanyId] = {
-              ...cached,
-              scoringTrends: nextTrends,
-            }
-          }
-          setScoringTrends(nextTrends)
-        })
-      }
-
-      const applyPeerConstellation = (constellationPromise: Promise<PeerRiskConstellationResponse | null>): void => {
-        void constellationPromise.then((nextConstellation) => {
-          if (controller.signal.aborted) return
-          const cached = companyDataCacheRef.current[selectedCompanyId]
-          if (cached) {
-            companyDataCacheRef.current[selectedCompanyId] = {
-              ...cached,
-              peerConstellation: nextConstellation,
-            }
-          }
-          setPeerConstellation(nextConstellation)
-        })
-      }
-
       setLoadingDetail(true)
       setError('')
       setPeerConstellation(null)
+      setScoringTrends(null)
       try {
-        const cached = companyDataCacheRef.current[selectedCompanyId]
+        const cached = companyDataCacheRef.current[companyId]
         const cachedBundle = cached?.byYear[detailYear]
         if (cachedBundle) {
           setHistory(cached.history)
           setDetail(cachedBundle.detail)
           setInsight(cachedBundle.insight)
-          setBalanceSheet(cachedBundle.balanceSheet)
-          setScoringTrends(cached.scoringTrends ?? null)
-          setPeerConstellation(cached.peerConstellation ?? null)
-          if (cached.scoringTrends === undefined) {
-            applyScoringTrends(fetchCompanyScoringTrends(selectedCompanyId, controller.signal).catch(() => null))
+          setBalanceSheet(cachedBundle.balanceSheet ?? null)
+          setLoadingDetail(false)
+          if (cachedBundle.balanceSheet) {
+            setLoadingBalanceSheet(false)
+          } else {
+            void loadBalanceSheet()
           }
-          if (cached.peerConstellation === undefined) {
-            applyPeerConstellation(fetchPeerRiskConstellation(selectedCompanyId, controller.signal).catch(() => null))
-          }
+          scheduleScoringTrends(cached)
+          schedulePeerConstellation(cached)
           return
         }
 
-        const bundle = await fetchCompanyBundle({
-          companyId: selectedCompanyId,
-          year: detailYear,
-          historyToYear: historyUpperYear,
-          language: selectedLanguage,
-          signal: controller.signal,
-        })
+        setInsight(null)
+        setHistory([])
+        setBalanceSheet(null)
+        setLoadingBalanceSheet(true)
+        setDetail(selectedCompanyListItem ? provisionalDetailFromListItem(selectedCompanyListItem) : null)
 
-        const previous = companyDataCacheRef.current[selectedCompanyId]
+        const [nextDetail, nextInsight, nextHistory] = await Promise.all([
+          fetchCompanyDetail({
+            companyId,
+            year: detailYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+          fetchCompanyInsight({
+            companyId,
+            year: detailYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+          fetchCompanyHistory({
+            companyId,
+            fromYear: 2017,
+            toYear: historyUpperYear,
+            language: selectedLanguage,
+            signal: controller.signal,
+          }),
+        ])
+        if (controller.signal.aborted) return
+
+        const previous = companyDataCacheRef.current[companyId]
         const mergedByYear = {
           ...(previous?.byYear ?? {}),
           [detailYear]: {
-            detail: bundle.detail,
-            insight: bundle.insight,
-            balanceSheet: bundle.balanceSheet,
+            detail: nextDetail,
+            insight: nextInsight,
+            balanceSheet: previous?.byYear?.[detailYear]?.balanceSheet ?? null,
           },
         }
-        const mergedHistory = previous?.history && previous.history.length >= bundle.history.length
+        const mergedHistory = previous?.history && previous.history.length >= nextHistory.length
           ? previous.history
-          : bundle.history
+          : nextHistory
 
-        companyDataCacheRef.current[selectedCompanyId] = {
+        companyDataCacheRef.current[companyId] = {
           byYear: mergedByYear,
           history: mergedHistory,
           scoringTrends: previous?.scoringTrends,
@@ -1962,27 +2103,33 @@ function App() {
         }
 
         setHistory(mergedHistory)
-        setDetail(bundle.detail)
-        setInsight(bundle.insight)
-        setBalanceSheet(bundle.balanceSheet)
-        setScoringTrends(previous?.scoringTrends ?? null)
-        setPeerConstellation(previous?.peerConstellation ?? null)
-        applyScoringTrends(bundle.scoringTrends)
-        applyPeerConstellation(bundle.peerConstellation)
+        setDetail(nextDetail)
+        setInsight(nextInsight)
+        setLoadingDetail(false)
+        void loadBalanceSheet()
+        scheduleScoringTrends(previous)
+        schedulePeerConstellation(previous)
       } catch (detailError) {
         if (detailError instanceof DOMException && detailError.name === 'AbortError') {
           return
         }
         console.error(detailError)
         setError('Unable to load selected company details.')
+        setLoadingBalanceSheet(false)
       } finally {
-        setLoadingDetail(false)
+        if (!controller.signal.aborted) {
+          setLoadingDetail(false)
+        }
       }
     }
 
     void loadCompanyCurrentYear()
-    return () => controller.abort()
-  }, [selectedCompanyId, booting, detailYear, years, selectedLanguage])
+    return () => {
+      if (scoringTimer !== null) window.clearTimeout(scoringTimer)
+      if (peerTimer !== null) window.clearTimeout(peerTimer)
+      controller.abort()
+    }
+  }, [selectedCompanyId, booting, detailYear, years, selectedLanguage, selectedCompanyListItem, provisionalDetailFromListItem])
 
   useEffect(() => {
     if (!selectedCountryId || !drawerOpen) return
@@ -2353,6 +2500,10 @@ function App() {
             </Button>
           </div>
         </header>
+
+        <div className="sticky top-20 z-30 mb-4 rounded-xl border border-amber-300/25 bg-slate-950/95 px-4 py-3 text-xs leading-5 text-amber-100 shadow-lg backdrop-blur">
+          {copy.disclaimerNotice}
+        </div>
 
         <section className="relative z-10 grid gap-4 lg:grid-cols-[1.03fr_1.08fr]">
           <Card className="border-cyan-300/20 bg-slate-950/40 backdrop-blur">
@@ -2801,6 +2952,9 @@ function App() {
                     {reportDownloadMessage || copy.reportPreparing}
                   </p>
                 )}
+                <p className="max-w-sm text-right text-[11px] leading-4 text-slate-400">
+                  {copy.reportDisclaimer}
+                </p>
               </div>
             </CardHeader>
 
@@ -2990,7 +3144,11 @@ function App() {
               </Badge>
             </CardHeader>
             <CardContent className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr]">
-              {balanceSheet ? (
+              {loadingBalanceSheet ? (
+                <div className="grid min-h-[180px] place-items-center rounded-xl border border-cyan-300/15 bg-black/25">
+                  <ListProgressIndicator label={copy.loadingCompany} progress={72} compact />
+                </div>
+              ) : balanceSheet ? (
                 <div className="grid gap-3 md:grid-cols-3">
                   <Breakdown title={copy.balanceAssets} items={localizedBreakdownEntries(balanceSheet.assetsBreakdown)} color="#45b6ff" />
                   <Breakdown title={copy.liabilities} items={localizedBreakdownEntries(balanceSheet.liabilitiesBreakdown)} color="#ff5a7f" />
@@ -3003,13 +3161,23 @@ function App() {
               <div className="rounded-xl border border-cyan-300/15 bg-black/25 p-3">
                 <p className="mb-3 text-sm font-semibold text-slate-100">{copy.ledgerView}</p>
                 <div className="max-h-[280px] space-y-1 overflow-auto pr-1">
-                  {ledgerRows.map((row) => (
+                  {loadingBalanceSheet && (
+                    <p className="rounded-md border border-cyan-300/10 bg-black/20 px-2 py-2 text-xs text-slate-400">
+                      {copy.loadingCompany}
+                    </p>
+                  )}
+                  {!loadingBalanceSheet && ledgerRows.map((row) => (
                     <div key={`${row.section}-${row.key}`} className="grid grid-cols-[0.7fr_1.2fr_0.8fr] gap-2 rounded-md border border-cyan-300/10 bg-black/20 px-2 py-1.5 text-xs">
                       <span className="text-slate-400">{row.section}</span>
                       <span className="text-slate-200 capitalize">{row.key}</span>
                       <span className="text-right text-slate-200">{toMoney(row.value)}</span>
                     </div>
                   ))}
+                  {!loadingBalanceSheet && !ledgerRows.length && (
+                    <p className="rounded-md border border-cyan-300/10 bg-black/20 px-2 py-2 text-xs text-slate-400">
+                      {copy.awaitingSelection}
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>

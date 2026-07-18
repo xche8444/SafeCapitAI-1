@@ -183,7 +183,7 @@ export async function fetchPeerRiskConstellation(
   signal?: AbortSignal,
 ): Promise<PeerRiskConstellationResponse | null> {
   try {
-    const response = await fetch(`${API_ROOT}/companies/${encodeURIComponent(companyId)}/peer-risk-constellation`, { signal })
+    const response = await fetch(`${API_ROOT}/companies/${encodeURIComponent(companyId)}/peer-risk-constellation?provider=local`, { signal })
     if (!response.ok) return null
     const payload = (await response.json()) as ApiResponse<PeerRiskConstellationResponse> | PeerRiskConstellationResponse
     if (payload && typeof payload === 'object' && 'data' in payload) {

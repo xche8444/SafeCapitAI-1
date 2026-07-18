@@ -186,7 +186,7 @@ export function FragilityPulseScore({
           {showLiveIndicator && (
             <span className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${tone.badge}`}>
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--fragility-pulse-main)] shadow-[0_0_12px_var(--fragility-pulse-glow)]" />
-              Live monitoring
+              Latest snapshot
             </span>
           )}
         </div>
@@ -260,7 +260,7 @@ export function FragilityPulseScore({
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <p className={`text-[10px] font-medium uppercase tracking-[0.18em] ${tone.softText}`}>Current risk index</p>
+              <p className={`text-[10px] font-medium uppercase tracking-[0.18em] ${tone.softText}`}>Modeled risk index</p>
               <p className={`mt-2 text-5xl font-semibold leading-none drop-shadow-[0_0_18px_var(--fragility-pulse-glow)] sm:text-6xl ${tone.text}`}>
                 {formatScore(numericScore)}
                 <span className={`ml-1 align-baseline text-base font-medium ${tone.softText}`}>/{safeMaxScore}</span>
