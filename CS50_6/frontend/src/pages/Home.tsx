@@ -11,6 +11,7 @@ import type { AgentInsight } from '../components/AgentInsightCard';
 import PatternsPanel from '../components/PatternsPanel';
 import FundamentalsPanel from '../components/FundamentalsPanel';
 import CalendarPanel from '../components/CalendarPanel';
+import RecentChatSummaryPanel from '../components/RecentChatSummaryPanel';
 // BillingStatusBar removed
 import LockedPanel from '../components/LockedPanel';
 import UpgradeModal from '../components/UpgradeModal';
@@ -270,6 +271,15 @@ export default function Home() {
     console.log("calling ensure", detectionSymbol);
     ensureMultiTimeframeDetection(detectionSymbol)
       .then(async response => {
+        console.log('MULTITIMEFRAME RESPONSE:', response);
+        console.log('MULTITIMEFRAME CACHED:', response.cached);
+        console.log('MULTITIMEFRAME TERMS:', {
+          microTerm: response.cached?.microTerm,
+          shortTerm: response.cached?.shortTerm,
+          fourHourTerm: response.cached?.fourHourTerm,
+          midTerm: response.cached?.midTerm,
+          longTerm: response.cached?.longTerm,
+        });
         if (cancelled) return;
 
         setDetectionData(response.cached);
@@ -965,8 +975,8 @@ export default function Home() {
       />
 
       {/* Chart + Patterns */}
-      <div className="flex flex-col xl:flex-row items-stretch gap-6 mb-6 xl:h-[660px]">
-        <div className="w-full xl:w-3/4 h-[500px] xl:h-auto">
+      <div className="flex flex-col xl:flex-row items-start gap-6 mb-6">
+        <div className="w-full xl:w-3/4 h-[500px] xl:h-[660px]">
           <KLineChart
             isDark={isDark}
             symbol={selectedSymbol}
@@ -977,15 +987,17 @@ export default function Home() {
         </div>
 
         <div className="w-full xl:w-1/4 flex flex-col gap-4">
-          <MultiTimeframeTrendPanel
-            isDark={isDark}
-            overallTrend={overallTrend}
-            overallConfidence={overallConfidence}
-            summary={trendSummary}
-            rows={multiTimeframeTrendRows}
-          />
+          <div className="h-[300px]">
+            <MultiTimeframeTrendPanel
+              isDark={isDark}
+              overallTrend={overallTrend}
+              overallConfidence={overallConfidence}
+              summary={trendSummary}
+              rows={multiTimeframeTrendRows}
+            />
+          </div>
 
-          <div className="flex-1 min-h-[300px]">
+          <div className="h-[340px]">
             {billingStatus?.is_pro ? (
               <PatternsPanel
                 isDark={isDark}
@@ -993,11 +1005,15 @@ export default function Home() {
                 loading={patternsLoading}
                 intervalLabel={activeInterval}
                 totalCount={patternsSummary?.total}
-                distribution={patternsSummary ? {
-                  bullish: patternsSummary.bullish,
-                  bearish: patternsSummary.bearish,
-                  neutral: patternsSummary.neutral,
-                } : null}
+                distribution={
+                  patternsSummary
+                    ? {
+                      bullish: patternsSummary.bullish,
+                      bearish: patternsSummary.bearish,
+                      neutral: patternsSummary.neutral,
+                    }
+                    : null
+                }
               />
             ) : (
               <LockedPanel
@@ -1010,6 +1026,11 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      <div className="mb-6">
+        <RecentChatSummaryPanel isDark={isDark} />
+      </div>
+
       {/* Results Panel */}
       <div className="relative">
         {billingStatus?.is_pro ? (
