@@ -5,6 +5,7 @@ from application.services.messages.service import MessageIntelligenceService
 from application.services.messages.assets import normalize_asset_query
 from application.services.messages.module_intelligence import (
     _build_government_macro_provider_results,
+    _fetch_live_facebook_rows,
     _government_focus_country_codes,
     build_message_article_key,
     build_social_module_insights,
@@ -681,6 +682,71 @@ def test_social_word_cloud_and_module_insights_prioritize_cluster_terms():
     assert insights["post_volume"] == 6
     assert insights["top_platforms"][0]["platform"] == "reddit"
     assert insights["word_cloud"][0]["text"] == "etf"
+
+
+def test_facebook_social_source_is_optional_without_credentials(monkeypatch):
+    monkeypatch.delenv("FACEBOOK_PAGE_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("FACEBOOK_PAGE_IDS", raising=False)
+    asset = normalize_asset_query("AAPL", asset_type="stock")
+
+    assert _fetch_live_facebook_rows(
+        asset,
+        since=datetime.now(timezone.utc),
+        profile={"keywords": ["aapl", "apple stock"]},
+        limit=5,
+    ) == []
+
+
+def test_facebook_social_source_normalizes_page_posts(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [
+                    {
+                        "id": "page-1_post-1",
+                        "message": "Apple earnings guidance improves after stronger iPhone demand.",
+                        "created_time": "2026-07-25T01:00:00+0000",
+                        "permalink_url": "https://www.facebook.com/page-1/posts/post-1",
+                        "shares": {"count": 3},
+                        "likes": {"summary": {"total_count": 12}},
+                        "comments": {
+                            "summary": {"total_count": 2},
+                            "data": [
+                                {
+                                    "id": "comment-1",
+                                    "message": "Guidance looks bullish.",
+                                    "created_time": "2026-07-25T01:05:00+0000",
+                                    "like_count": 2,
+                                }
+                            ],
+                        },
+                    }
+                ]
+            }
+
+    monkeypatch.setenv("FACEBOOK_PAGE_ACCESS_TOKEN", "test-token")
+    monkeypatch.setenv("FACEBOOK_PAGE_IDS", "page-1")
+    monkeypatch.setattr(
+        "application.services.messages.module_intelligence.requests.get",
+        lambda *_args, **_kwargs: Response(),
+    )
+    asset = normalize_asset_query("AAPL", asset_type="stock")
+    rows = _fetch_live_facebook_rows(
+        asset,
+        since=datetime(2026, 7, 25, tzinfo=timezone.utc),
+        profile={"keywords": ["aapl", "apple stock"]},
+        limit=5,
+    )
+
+    assert len(rows) == 1
+    assert rows[0]["source_name"] == "Facebook"
+    assert rows[0]["raw_payload"]["platform"] == "facebook"
+    assert rows[0]["raw_payload"]["score"] == 15
+    assert rows[0]["raw_payload"]["num_comments"] == 2
+    assert rows[0]["comments"][0]["body"] == "Guidance looks bullish."
 
 
 def test_social_sanitizers_strip_boilerplate_before_scoring():

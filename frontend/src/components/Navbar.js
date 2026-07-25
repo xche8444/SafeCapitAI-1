@@ -361,7 +361,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
-                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard-redesign">
+                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
                     Dashboard
                   </NavButton>
                   <ChartPatternButton />
@@ -387,7 +387,7 @@ const Navbar = () => {
                   <NavButton active={navActiveState.chat} icon={FaComments} path="/" tone="primary">
                     Copilot
                   </NavButton>
-                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard-redesign">
+                  <NavButton active={navActiveState.dashboard} icon={FaTachometerAlt} path="/dashboard">
                     Dashboard
                   </NavButton>
                   <ChartPatternButton />
@@ -602,7 +602,7 @@ const Navbar = () => {
                     </Button>
                     <Button
                       variant="secondary"
-                      onClick={() => closeAndRouteTo('/dashboard-redesign')}
+                      onClick={() => closeAndRouteTo('/dashboard')}
                       aria-current={navActiveState.dashboard ? 'page' : undefined}
                       className={mobileButtonClass(navActiveState.dashboard)}
                     >

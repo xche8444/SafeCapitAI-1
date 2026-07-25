@@ -45,7 +45,7 @@ MESSAGE_MODULES = ("news", "government", "social")
 MESSAGE_MODULE_SOURCE_TYPES = {
     "news": ("news", "messages", "message intelligence news"),
     "government": ("government", "official", "policy", "government news"),
-    "social": ("social", "reddit", "youtube", "google trends", "social media"),
+    "social": ("social", "reddit", "youtube", "facebook", "google trends", "social media"),
 }
 
 _HTTP_HEADERS = {
@@ -132,6 +132,7 @@ _SOCIAL_BOILERPLATE_PATTERNS = [
 _SOCIAL_PLATFORM_BASE_CREDIBILITY = {
     "reddit": 0.56,
     "youtube": 0.66,
+    "facebook": 0.64,
     "google_trends": 0.62,
 }
 _SOCIAL_DEFAULT_FINANCE_TERMS = (
@@ -664,7 +665,8 @@ def _merge_social_rows(*groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _fetch_live_social_rows(asset: CanonicalAsset, *, since: datetime, profile: dict[str, Any], limit: int) -> list[dict[str, Any]]:
     reddit_rows = _fetch_live_reddit_rows(asset, since=since, profile=profile, limit=max(10, min(limit, 24)))
     youtube_rows = _fetch_live_youtube_rows(asset, since=since, profile=profile, limit=max(6, min(limit // 2, 10)))
-    return _merge_social_rows(reddit_rows, youtube_rows)
+    facebook_rows = _fetch_live_facebook_rows(asset, since=since, profile=profile, limit=max(6, min(limit // 2, 12)))
+    return _merge_social_rows(reddit_rows, youtube_rows, facebook_rows)
 
 
 def _fetch_live_reddit_rows(asset: CanonicalAsset, *, since: datetime, profile: dict[str, Any], limit: int) -> list[dict[str, Any]]:
@@ -847,6 +849,111 @@ def _fetch_live_youtube_rows(asset: CanonicalAsset, *, since: datetime, profile:
                     "source_name": "Youtube",
                     "source_type": "social",
                     "source_base_url": "https://www.youtube.com",
+                }
+            )
+            if len(rows) >= limit:
+                return rows
+    return rows
+
+
+def _fetch_live_facebook_rows(
+    asset: CanonicalAsset,
+    *,
+    since: datetime,
+    profile: dict[str, Any],
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Fetch recent posts from explicitly configured Facebook Pages.
+
+    Facebook does not provide anonymous public search. This connector therefore
+    reads only Page IDs configured by the operator and uses a Page access token.
+    Asset relevance is applied later by the shared social candidate pipeline.
+    """
+    access_token = os.getenv("FACEBOOK_PAGE_ACCESS_TOKEN", "").strip()
+    page_ids = [
+        value.strip()
+        for value in os.getenv("FACEBOOK_PAGE_IDS", "").split(",")
+        if value.strip()
+    ]
+    if requests is None or not access_token or not page_ids:
+        return []
+
+    graph_version = os.getenv("FACEBOOK_GRAPH_API_VERSION", "v25.0").strip() or "v25.0"
+    base_url = f"https://graph.facebook.com/{graph_version}"
+    per_page_limit = max(1, min(25, int(limit or 10)))
+    rows: list[dict[str, Any]] = []
+    seen_post_ids: set[str] = set()
+    query_hint = " | ".join(str(value) for value in (profile.get("keywords") or [])[:4])
+
+    for page_id in page_ids:
+        try:
+            response = requests.get(
+                f"{base_url}/{page_id}/posts",
+                params={
+                    "access_token": access_token,
+                    "since": int(since.timestamp()),
+                    "limit": per_page_limit,
+                    "fields": (
+                        "id,message,created_time,permalink_url,shares,"
+                        "likes.limit(0).summary(true),"
+                        "comments.limit(10).summary(true){id,message,created_time,like_count}"
+                    ),
+                },
+                timeout=15,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except Exception as exc:  # pragma: no cover - network/runtime dependent
+            logger.info("Facebook Page fetch skipped for %s page %s: %s", asset.symbol, page_id, exc)
+            continue
+
+        for post in payload.get("data") or []:
+            post_id = str(post.get("id") or "").strip()
+            message = str(post.get("message") or "").strip()
+            posted_at = _parse_any_datetime(post.get("created_time"))
+            if not post_id or post_id in seen_post_ids or not message:
+                continue
+            if posted_at is None or posted_at < since:
+                continue
+
+            comments_data = (post.get("comments") or {}).get("data") or []
+            comments_payload = [
+                {
+                    "id": comment.get("id"),
+                    "body": comment.get("message") or "",
+                    "created_time": comment.get("created_time"),
+                    "score": int(comment.get("like_count") or 0),
+                }
+                for comment in comments_data
+                if comment.get("message")
+            ]
+            likes_count = int(((post.get("likes") or {}).get("summary") or {}).get("total_count") or 0)
+            comments_count = int(((post.get("comments") or {}).get("summary") or {}).get("total_count") or len(comments_payload))
+            shares_count = int((post.get("shares") or {}).get("count") or 0)
+            seen_post_ids.add(post_id)
+            rows.append(
+                {
+                    "platform_id": post_id,
+                    "post_id": post_id,
+                    "title": message[:160],
+                    "content": message,
+                    "posted_at": posted_at,
+                    "author": page_id,
+                    "url": post.get("permalink_url") or f"https://www.facebook.com/{post_id}",
+                    "comments": comments_payload,
+                    "raw_payload": {
+                        "platform": "facebook",
+                        "page_id": page_id,
+                        "query": query_hint,
+                        "score": likes_count + shares_count,
+                        "likes_count": likes_count,
+                        "shares_count": shares_count,
+                        "num_comments": comments_count,
+                        "comments": comments_payload,
+                    },
+                    "source_name": "Facebook",
+                    "source_type": "social",
+                    "source_base_url": "https://www.facebook.com",
                 }
             )
             if len(rows) >= limit:
@@ -2053,6 +2160,8 @@ def _social_platform(row: dict[str, Any], payload: dict[str, Any]) -> str:
     url = str(row.get("url") or payload.get("url") or "").lower()
     if "youtube" in source_name or "youtube.com" in url:
         return "youtube"
+    if "facebook" in source_name or "facebook.com" in url or payload.get("platform") == "facebook":
+        return "facebook"
     if "trend" in source_name:
         return "google_trends"
     return "reddit"

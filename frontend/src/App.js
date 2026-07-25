@@ -9,7 +9,6 @@ import CryptoTable from './components/CryptoTable';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Dashboard from './pages/Dashboard';
-import DashboardRedesign from './pages/DashboardRedesign';
 import Preferences from './pages/Preferences';
 import Pricing from './pages/Pricing';
 import Checkout from './pages/Checkout';
@@ -121,9 +120,9 @@ function AppShell() {
           <Route path="/checkout" element={<Checkout />} />
           {/* Open to anonymous visitors — only the smart chat ("/", "/chat" when
               logged in) and account/admin pages stay behind login. */}
-          <Route path="/dashboard" element={<Navigate to="/dashboard-redesign" replace />} />
-          <Route path="/dashboard-redesign" element={<DashboardRedesign />} />
-          <Route path="/dashboard-legacy" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard-redesign" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard-legacy" element={<Navigate to="/dashboard" replace />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/portfolio-neo" element={<PortfolioNeoPage />} />
           <Route
