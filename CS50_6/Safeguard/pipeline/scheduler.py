@@ -80,7 +80,7 @@ def run_pipeline_for_ticker(
         )
         return stats
 
-    # Write to market_data (duplicate entries automatically skipped)
+    # Write to market_data (existing rows are updated with the latest values)
     inserted = upsert_market_data(ticker, df, interval=interval)
     stats["market_inserted"] = int(inserted)
 
