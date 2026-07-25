@@ -55,7 +55,12 @@ def upsert_market_data(ticker: str, df, interval: str = "1h") -> int:
                 (ticker, timestamp, open_price, high_price, low_price,
                  close_price, volume, time_interval)
             VALUES %s
-            ON CONFLICT (ticker, timestamp, time_interval) DO NOTHING
+            ON CONFLICT (ticker, timestamp, time_interval) DO UPDATE SET
+                open_price  = EXCLUDED.open_price,
+                high_price  = EXCLUDED.high_price,
+                low_price   = EXCLUDED.low_price,
+                close_price = EXCLUDED.close_price,
+                volume      = EXCLUDED.volume
             """,
             rows,
             page_size=500,
