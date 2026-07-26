@@ -486,6 +486,412 @@ function calculateRawPostEngagement(post) {
   return Math.log1p(score) + 1.5 * Math.log1p(comments);
 }
 
+function normalizeIntegrityText(value) {
+  return `${value || ''}`
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenSet(text) {
+  return new Set(
+    normalizeIntegrityText(text)
+      .split(' ')
+      .map((token) => token.trim())
+      .filter((token) => token.length > 2)
+  );
+}
+
+function jaccardSimilarity(leftText, rightText) {
+  const left = tokenSet(leftText);
+  const right = tokenSet(rightText);
+  if (!left.size || !right.size) return 0;
+  const intersection = [...left].filter((token) => right.has(token)).length;
+  const union = new Set([...left, ...right]).size;
+  return union ? intersection / union : 0;
+}
+
+function clusterByText(items, getText, similarityThreshold = 0.90) {
+  const rows = (Array.isArray(items) ? items : [])
+    .map((item, index) => ({
+      item,
+      index,
+      text: normalizeIntegrityText(getText(item)),
+    }))
+    .filter((entry) => entry.text);
+  const clusters = [];
+
+  rows.forEach((entry) => {
+    const exactMatch = clusters.find((cluster) => cluster.key && cluster.key === entry.text);
+    if (exactMatch) {
+      exactMatch.items.push(entry);
+      return;
+    }
+
+    const nearMatch = clusters.find((cluster) =>
+      jaccardSimilarity(cluster.representativeText, entry.text) >= similarityThreshold
+    );
+    if (nearMatch) {
+      nearMatch.items.push(entry);
+      return;
+    }
+
+    clusters.push({
+      key: entry.text,
+      representativeText: entry.text,
+      items: [entry],
+    });
+  });
+
+  return {
+    validItems: rows,
+    clusters,
+  };
+}
+
+function temporalBurstScore(timestamps) {
+  const values = timestamps
+    .map((timestamp) => normalizeTimestamp(timestamp))
+    .map((timestamp) => timestamp ? new Date(timestamp).getTime() : null)
+    .filter((timestamp) => Number.isFinite(timestamp));
+  if (values.length < 2) return 0;
+
+  const spanHours = (Math.max(...values) - Math.min(...values)) / (1000 * 60 * 60);
+  if (spanHours <= 1) return 1.0;
+  if (spanHours <= 3) return 0.8;
+  if (spanHours <= 6) return 0.6;
+  if (spanHours <= 12) return 0.4;
+  if (spanHours <= 24) return 0.2;
+  return 0;
+}
+
+function sentimentDirection(score) {
+  const numeric = clampScore(score);
+  if (numeric === null) return null;
+  if (numeric > 0.15) return 'positive';
+  if (numeric < -0.15) return 'negative';
+  return 'neutral';
+}
+
+function sentimentStats(items) {
+  const scores = (Array.isArray(items) ? items : [])
+    .map((item) => extractFirstValidScore(item, SCORE_FIELDS))
+    .filter((score) => score !== null);
+  if (!scores.length) {
+    return {
+      validSentimentCount: 0,
+      dominantDirectionShare: 0,
+      averageAbsoluteSentiment: 0,
+      sentimentAlignment: 0,
+    };
+  }
+
+  const directions = scores.map((score) => sentimentDirection(score)).filter(Boolean);
+  const directionCounts = directions.reduce((counts, direction) => ({
+    ...counts,
+    [direction]: (counts[direction] || 0) + 1,
+  }), {});
+  const dominantDirectionCount = Math.max(...Object.values(directionCounts));
+  const dominantDirectionShare = dominantDirectionCount / directions.length;
+  const averageAbsoluteSentiment = scores.reduce((sum, score) => sum + Math.abs(score), 0) / scores.length;
+
+  return {
+    validSentimentCount: scores.length,
+    dominantDirectionShare: clamp01(dominantDirectionShare),
+    averageAbsoluteSentiment: clamp01(averageAbsoluteSentiment),
+    sentimentAlignment: clamp01(dominantDirectionShare),
+  };
+}
+
+function largestCluster(clusters) {
+  return (Array.isArray(clusters) ? clusters : [])
+    .slice()
+    .sort((left, right) => right.items.length - left.items.length)[0] || null;
+}
+
+function integrityReliabilityFromRisk(integrityRisk) {
+  return Math.max(MIN_VALID_SOURCE_RELIABILITY, 1 - clamp01(integrityRisk));
+}
+
+function topComponentName(components = {}) {
+  const entries = Object.entries(components).filter(([, value]) => Number.isFinite(value));
+  if (!entries.length) return 'available neutral factors';
+  return entries.reduce((max, current) => current[1] > max[1] ? current : max)[0];
+}
+
+function newsIntegrityText(item) {
+  return [
+    item?.title,
+    item?.headline,
+    item?.summary,
+    item?.body,
+    item?.description,
+  ].filter(Boolean).join(' ');
+}
+
+function postIntegrityText(post) {
+  return [
+    post?.title,
+    post?.selftext,
+    post?.body,
+    post?.content,
+  ].filter(Boolean).join(' ');
+}
+
+function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
+  const items = Array.isArray(newsItems) ? newsItems : [];
+  const limitations = [];
+  const explanation = [
+    'Initial rule-based prototype for possible source-integrity risk.',
+    'It does not prove that an article is false or that manipulation occurred.',
+  ];
+  const { validItems, clusters } = clusterByText(items, newsIntegrityText, 0.90);
+  const validCount = validItems.length;
+  const dominantCluster = largestCluster(clusters);
+  const dominantSize = dominantCluster?.items.length || 0;
+  const duplicateCount = Math.max(0, validCount - clusters.length);
+
+  if (validCount <= 1) {
+    limitations.push('Insufficient article samples for content-independence and coordination checks.');
+  }
+
+  const ownerValues = items
+    .map((item) => firstNonNull(item?.owner_id, item?.parent_group))
+    .map((value) => `${value || ''}`.trim().toLowerCase())
+    .filter(Boolean);
+  const ownerDataAvailable = ownerValues.length > 0;
+  let ownershipConcentration = 0;
+  let dominantOwnerShare = null;
+  if (ownerDataAvailable) {
+    const ownerCounts = ownerValues.reduce((counts, owner) => ({
+      ...counts,
+      [owner]: (counts[owner] || 0) + 1,
+    }), {});
+    dominantOwnerShare = Math.max(...Object.values(ownerCounts)) / ownerValues.length;
+    ownershipConcentration = dominantOwnerShare;
+  } else {
+    limitations.push('Publisher ownership data is unavailable; ownership concentration was not evaluated.');
+  }
+
+  const independentContentClusters = clusters.length;
+  const sourceIndependenceRisk = validCount <= 1
+    ? 0
+    : clamp01(1 - independentContentClusters / validCount);
+  const dominantNarrativeShare = validCount ? dominantSize / validCount : 0;
+  const sentiment = sentimentStats(dominantCluster?.items.map((entry) => entry.item) || items);
+  const temporalBurst = dominantSize > 1
+    ? temporalBurstScore(dominantCluster.items.map((entry) =>
+      entry.item?.published_at || entry.item?.created_at || entry.item?.time_published || entry.item?.date
+    ))
+    : 0;
+  const narrativeCoordination = dominantSize > 1
+    ? clamp01(dominantNarrativeShare * sentiment.sentimentAlignment * temporalBurst)
+    : 0;
+  const allSentiment = sentimentStats(items);
+  const sentimentSkew = clamp01(
+    allSentiment.dominantDirectionShare
+    * allSentiment.averageAbsoluteSentiment
+    * Math.max(sourceIndependenceRisk, narrativeCoordination)
+  );
+
+  const conflictDataAvailable = items.some((item) =>
+    firstNonNull(item?.publisher_owner_asset, item?.owner_company, item?.relation_type, item?.evidence_source)
+  );
+  const conflictOfInterest = conflictDataAvailable
+    ? clamp01(items.filter((item) =>
+      item?.publisher_owner_asset
+      && item?.owner_company
+      && item?.relation_type
+      && item?.evidence_source
+      && `${item.publisher_owner_asset}`.toUpperCase() === `${selectedAsset?.symbol || ''}`.toUpperCase()
+    ).length / Math.max(items.length, 1))
+    : 0;
+  if (!conflictDataAvailable) {
+    limitations.push('Conflict-of-interest relationship data is unavailable; this factor was not evaluated.');
+  }
+
+  const uniqueDomains = new Set(items.map((item) => domainFromNewsItem(item)).filter(Boolean)).size;
+  const components = {
+    ownershipConcentration: clamp01(ownershipConcentration),
+    sourceIndependenceRisk: clamp01(sourceIndependenceRisk),
+    narrativeCoordination: clamp01(narrativeCoordination),
+    sentimentSkew: clamp01(sentimentSkew),
+    conflictOfInterest: clamp01(conflictOfInterest),
+  };
+  const integrityRisk = clamp01(
+    0.25 * components.ownershipConcentration
+    + 0.25 * components.sourceIndependenceRisk
+    + 0.25 * components.narrativeCoordination
+    + 0.15 * components.sentimentSkew
+    + 0.10 * components.conflictOfInterest
+  );
+
+  return {
+    integrityRisk,
+    integrityReliability: integrityReliabilityFromRisk(integrityRisk),
+    components,
+    evidence: {
+      articleCount: items.length,
+      uniqueDomains,
+      independentContentClusters,
+      duplicateCount,
+      dominantNarrativeShare: clamp01(dominantNarrativeShare),
+      sentimentAlignment: sentiment.sentimentAlignment,
+      temporalBurst,
+      dominantOwnerShare,
+      ownerDataAvailable,
+      conflictDataAvailable,
+    },
+    limitations,
+    explanation,
+  };
+}
+
+function calculateSocialIntegrityRisk(posts, selectedAsset) {
+  const rows = Array.isArray(posts) ? posts : [];
+  const limitations = [
+    'Team-proposed rule-based prototype for possible social coordination risk.',
+  ];
+  const explanation = [
+    'These indicators do not confirm automation, fake engagement, or manipulation.',
+  ];
+  const { validItems, clusters } = clusterByText(rows, postIntegrityText, 0.90);
+  const validCount = validItems.length;
+  const dominantCluster = largestCluster(clusters);
+  const dominantSize = dominantCluster?.items.length || 0;
+  const dominantContentClusterShare = validCount ? dominantSize / validCount : 0;
+  const duplicateContentCount = Math.max(0, validCount - clusters.length);
+  const dominantClusterPosts = dominantCluster?.items.map((entry) => entry.item) || [];
+  const temporalBurst = dominantSize > 1
+    ? temporalBurstScore(dominantClusterPosts.map((post) => post?.created_utc))
+    : 0;
+  const dominantAuthors = dominantClusterPosts
+    .map((post) => `${post?.author || ''}`.trim().toLowerCase())
+    .filter(Boolean);
+  const authorSpread = dominantSize ? new Set(dominantAuthors).size / dominantSize : 0;
+  const contentTimingCoordination = dominantSize > 1
+    ? clamp01(dominantContentClusterShare * temporalBurst * authorSpread)
+    : 0;
+
+  const authors = rows
+    .map((post) => `${post?.author || ''}`.trim().toLowerCase())
+    .filter(Boolean);
+  const authorCounts = authors.reduce((counts, author) => ({
+    ...counts,
+    [author]: (counts[author] || 0) + 1,
+  }), {});
+  const topAuthorShare = authors.length ? Math.max(...Object.values(authorCounts)) / authors.length : 0;
+  const repeatedAuthorShare = authors.length
+    ? Object.values(authorCounts).filter((count) => count > 1).reduce((sum, count) => sum + count, 0) / authors.length
+    : 0;
+  const authorIndependenceRisk = authors.length > 1
+    ? clamp01(0.60 * topAuthorShare + 0.40 * repeatedAuthorShare)
+    : 0;
+  if (authors.length <= 1 && rows.length > 0) {
+    limitations.push('Insufficient distinct author samples for author-concentration checks.');
+  }
+
+  const engagementByPost = rows.map((post) => ({
+    post,
+    engagement: calculateRawPostEngagement(post),
+    author: `${post?.author || ''}`.trim().toLowerCase(),
+  }));
+  const totalEngagement = engagementByPost.reduce((sum, row) => sum + row.engagement, 0);
+  let engagementAnomaly = 0;
+  let engagementConcentration = 0;
+  if (rows.length >= 3 && totalEngagement > 0) {
+    const topEngagementShare = engagementByPost
+      .map((row) => row.engagement)
+      .sort((left, right) => right - left)
+      .slice(0, 3)
+      .reduce((sum, value) => sum + value, 0) / totalEngagement;
+    const authorEngagement = engagementByPost.reduce((totals, row) => ({
+      ...totals,
+      [row.author || 'unknown']: (totals[row.author || 'unknown'] || 0) + row.engagement,
+    }), {});
+    const authorEngagementShare = Math.max(...Object.values(authorEngagement)) / totalEngagement;
+    const duplicateClusterIndexes = new Set(
+      clusters
+        .filter((cluster) => cluster.items.length > 1)
+        .flatMap((cluster) => cluster.items.map((entry) => entry.index))
+    );
+    const duplicateClusterEngagementShare = engagementByPost.reduce(
+      (sum, row, index) => sum + (duplicateClusterIndexes.has(index) ? row.engagement : 0),
+      0
+    ) / totalEngagement;
+    engagementConcentration = clamp01(topEngagementShare);
+    const rawEngagementAnomaly = clamp01(
+      0.35 * topEngagementShare
+      + 0.35 * authorEngagementShare
+      + 0.30 * duplicateClusterEngagementShare
+    );
+    engagementAnomaly = duplicateClusterEngagementShare > 0 || repeatedAuthorShare > 0
+      ? rawEngagementAnomaly
+      : Math.min(rawEngagementAnomaly, 0.2);
+  } else if (rows.length > 0) {
+    limitations.push('Insufficient post samples for engagement-anomaly checks.');
+  }
+
+  const accountMetadataAvailable = rows.some((post) =>
+    firstNonNull(post?.account_age, post?.accountAge, post?.karma, post?.author_history, post?.posting_frequency)
+  );
+  const accountAuthenticityRisk = accountMetadataAvailable
+    ? clamp01(rows.filter((post) => {
+      const age = toFiniteNumber(post?.account_age ?? post?.accountAge);
+      const karma = toFiniteNumber(post?.karma);
+      const frequency = toFiniteNumber(post?.posting_frequency);
+      return (age !== null && age < 14) || (karma !== null && karma < 50) || (frequency !== null && frequency > 20);
+    }).length / Math.max(rows.length, 1))
+    : 0;
+  if (!accountMetadataAvailable) {
+    limitations.push('Reddit account-history metadata is unavailable; account authenticity was not evaluated.');
+  }
+
+  const sentiment = sentimentStats(rows);
+  const sentimentSkewRisk = clamp01(
+    sentiment.dominantDirectionShare
+    * sentiment.averageAbsoluteSentiment
+    * Math.max(contentTimingCoordination, engagementAnomaly)
+  );
+  const components = {
+    accountAuthenticityRisk: clamp01(accountAuthenticityRisk),
+    contentTimingCoordination: clamp01(contentTimingCoordination),
+    engagementAnomaly: clamp01(engagementAnomaly),
+    authorIndependenceRisk: clamp01(authorIndependenceRisk),
+    sentimentSkewRisk: clamp01(sentimentSkewRisk),
+  };
+  const integrityRisk = clamp01(
+    0.25 * components.accountAuthenticityRisk
+    + 0.25 * components.contentTimingCoordination
+    + 0.20 * components.engagementAnomaly
+    + 0.15 * components.authorIndependenceRisk
+    + 0.15 * components.sentimentSkewRisk
+  );
+
+  return {
+    integrityRisk,
+    integrityReliability: integrityReliabilityFromRisk(integrityRisk),
+    components,
+    evidence: {
+      postCount: rows.length,
+      validAuthorCount: authors.length,
+      uniqueAuthors: new Set(authors).size,
+      duplicateContentCount,
+      dominantContentClusterShare: clamp01(dominantContentClusterShare),
+      temporalBurst,
+      topAuthorShare: clamp01(topAuthorShare),
+      repeatedAuthorShare: clamp01(repeatedAuthorShare),
+      engagementConcentration,
+      accountMetadataAvailable,
+      selectedAsset: selectedAsset?.symbol || null,
+    },
+    limitations,
+    explanation,
+  };
+}
+
 function calculateSocialImportance(posts) {
   const rows = Array.isArray(posts) ? posts : [];
   if (!rows.length) {
@@ -501,8 +907,18 @@ function calculateSocialImportance(posts) {
 
   const organicPosts = rows.filter((post) => !post?.stickied);
   const usablePosts = organicPosts.length ? organicPosts : rows;
-  const engagementValues = usablePosts
-    .map((post) => calculateRawPostEngagement(post))
+  const bestEngagementByAuthorContent = new Map();
+  usablePosts.forEach((post) => {
+    const author = `${post?.author || 'unknown'}`.trim().toLowerCase();
+    const contentKey = normalizeIntegrityText(postIntegrityText(post)) || `${post?.id || post?.url || ''}`;
+    const key = `${author}:${contentKey}`;
+    const engagement = calculateRawPostEngagement(post);
+    bestEngagementByAuthorContent.set(
+      key,
+      Math.max(bestEngagementByAuthorContent.get(key) || 0, engagement)
+    );
+  });
+  const engagementValues = [...bestEngagementByAuthorContent.values()]
     .filter((value) => Number.isFinite(value))
     .sort((left, right) => right - left);
   const maxEngagement = engagementValues[0] || 0;
@@ -699,6 +1115,13 @@ function sourceResult(overrides) {
     count: 0,
     importance: 1,
     importanceComponents: {},
+    integrityRisk: 0,
+    integrityReliability: 1,
+    integrityComponents: {},
+    integrityEvidence: {},
+    integrityLimitations: [],
+    integrityExplanation: [],
+    integrityModelStatus: 'not_enabled',
     scope: 'unknown',
     status: 'empty',
     endpoint: '',
@@ -707,6 +1130,13 @@ function sourceResult(overrides) {
       ? {
         importance: governmentImportance.importance,
         importanceComponents: governmentImportance.components,
+        integrityRisk: 0,
+        integrityReliability: 1,
+        integrityComponents: {},
+        integrityEvidence: {},
+        integrityLimitations: [],
+        integrityExplanation: [],
+        integrityModelStatus: 'not_enabled',
       }
       : {}),
     ...overrides,
@@ -995,6 +1425,14 @@ function calculateRiskAdjustedOverall(news, social, government) {
       baseWeight: dynamicBaseWeights.news,
       risk: newsRiskBreakdown.risk,
       riskComponents: newsRiskBreakdown.components,
+      integrityRisk: clamp01(news.integrityRisk ?? 0),
+      integrityReliability: Number.isFinite(news.integrityReliability)
+        ? Math.max(MIN_VALID_SOURCE_RELIABILITY, news.integrityReliability)
+        : 1,
+      integrityComponents: news.integrityComponents,
+      integrityEvidence: news.integrityEvidence,
+      integrityLimitations: news.integrityLimitations,
+      integrityModelStatus: news.integrityModelStatus,
     },
     {
       key: 'social',
@@ -1008,6 +1446,14 @@ function calculateRiskAdjustedOverall(news, social, government) {
       baseWeight: dynamicBaseWeights.social,
       risk: socialRiskBreakdown.risk,
       riskComponents: socialRiskBreakdown.components,
+      integrityRisk: clamp01(social.integrityRisk ?? 0),
+      integrityReliability: Number.isFinite(social.integrityReliability)
+        ? Math.max(MIN_VALID_SOURCE_RELIABILITY, social.integrityReliability)
+        : 1,
+      integrityComponents: social.integrityComponents,
+      integrityEvidence: social.integrityEvidence,
+      integrityLimitations: social.integrityLimitations,
+      integrityModelStatus: social.integrityModelStatus,
     },
     {
       key: 'government',
@@ -1021,6 +1467,14 @@ function calculateRiskAdjustedOverall(news, social, government) {
       baseWeight: dynamicBaseWeights.government,
       risk: governmentRiskBreakdown.risk,
       riskComponents: governmentRiskBreakdown.components,
+      integrityRisk: clamp01(government.integrityRisk ?? 0),
+      integrityReliability: Number.isFinite(government.integrityReliability)
+        ? Math.max(MIN_VALID_SOURCE_RELIABILITY, government.integrityReliability)
+        : 1,
+      integrityComponents: government.integrityComponents,
+      integrityEvidence: government.integrityEvidence,
+      integrityLimitations: government.integrityLimitations,
+      integrityModelStatus: government.integrityModelStatus,
     },
   ];
 
@@ -1028,9 +1482,14 @@ function calculateRiskAdjustedOverall(news, social, government) {
     const reliability = Number.isFinite(source.score)
       ? Math.max(MIN_VALID_SOURCE_RELIABILITY, 1 - source.risk)
       : 0;
+    const integrityReliability = Number.isFinite(source.score)
+      ? Math.max(MIN_VALID_SOURCE_RELIABILITY, source.integrityReliability)
+      : 0;
     return {
       ...source,
-      adjustedWeight: source.baseWeight * reliability,
+      reliability,
+      integrityReliability,
+      adjustedWeight: Math.max(0, source.baseWeight * reliability * integrityReliability),
       finalWeight: 0,
     };
   });
@@ -1170,6 +1629,11 @@ function sourceWeightNote(label, result, weight, reason) {
     ? `${getRiskDriverLabel(dominant[0])} (${dominant[1].toFixed(2)})`
     : 'None';
   const reasonText = `${reason || ''}`.replace(/^because\s+/i, '');
+  const integrityDriver = topComponentName(weight.integrityComponents);
+  const integrityLabel = integrityRiskDisplayLabel(weight);
+  const integrityText = weight.integrityModelStatus === 'not_enabled'
+    ? 'Integrity Risk is not enabled for this source yet.'
+    : `Its prototype ${integrityLabel} was ${formatIntegrityRisk(weight)}, mainly driven by ${integrityDriver}.`;
 
   return {
     label,
@@ -1182,7 +1646,7 @@ function sourceWeightNote(label, result, weight, reason) {
     weight: formatWeight(weight.finalWeight),
     status: sourceStatusText(result),
     driver,
-    text: `${label} has a Source Importance score of ${formatImportance(weight.importance)}. After normalising the importance scores of all three sources, it receives a ${formatWeight(weight.baseWeight)} Dynamic Base Weight. Its ${getRiskLabel(weight.risk)} Source Risk of ${weight.risk.toFixed(2)} is then applied, and the risk-adjusted weights are normalised again, resulting in a ${formatWeight(weight.finalWeight)} Final Weight. Source-specific context: ${reasonText}`,
+    text: `${label} received a Source Importance of ${formatImportance(weight.importance)} and a Dynamic Base Weight of ${formatWeight(weight.baseWeight)}. Its Existing Source Risk was ${formatRisk(weight)}. ${integrityText} After applying both reliability adjustments and normalising all sources, ${label} received a Final Weight of ${formatWeight(weight.finalWeight)}. Source-specific context: ${reasonText}`,
   };
 }
 
@@ -1243,8 +1707,10 @@ function generateExplanationModel(news, social, government, aggregate, weights =
   const methodSteps = [
     'Read the latest valid sentiment score from each source.',
     'Estimate Source Importance and normalise it into Dynamic Base Weights.',
-    'Estimate Source Risk from coverage, relevance, freshness, confidence, and source type.',
-    'Apply risk adjustment, normalise Final Weights, and calculate the Overall Sentiment Score.',
+    'Estimate Existing Source Risk from coverage, relevance, freshness, confidence, and source type.',
+    'Estimate possible Integrity or Coordination Risk from content independence, duplication, timing, ownership availability, author concentration, and engagement patterns.',
+    'Apply both reliability adjustments to the Dynamic Base Weight.',
+    'Normalise the adjusted weights and calculate the Overall Sentiment Score.',
   ];
   const dominantSourceText = dominantSource
     ? `${dominantSource.label} has the largest final influence at ${formatWeight(dominantSource.finalWeight)}.`
@@ -1262,6 +1728,9 @@ function generateExplanationModel(news, social, government, aggregate, weights =
   }
   if ([news, social, government].some((source) => Number.isFinite(source.score) && Number(source.count || 0) === 0)) {
     caveats.push('Some source scores were returned without item-level coverage counts, so coverage risk may be conservative.');
+  }
+  if ([news, social].some((source) => Array.isArray(source.integrityLimitations) && source.integrityLimitations.length > 0)) {
+    caveats.push('Integrity-risk coverage is limited because some ownership, relationship, or account-history fields are unavailable. Neutral fallback values were used for unavailable factors.');
   }
 
   if (available.length === 0) {
@@ -1374,6 +1843,26 @@ function formatRisk(source) {
   }
 
   return `${getRiskLabel(source.risk)} (${source.risk.toFixed(2)})`;
+}
+
+function getIntegrityRiskLabel(risk) {
+  if (!Number.isFinite(risk)) return 'Unavailable';
+  if (risk < 0.25) return 'Low';
+  if (risk <= 0.55) return 'Medium';
+  return 'High';
+}
+
+function formatIntegrityRisk(source) {
+  if (!source || !Number.isFinite(source.integrityRisk)) {
+    return 'Unavailable';
+  }
+  return `${getIntegrityRiskLabel(source.integrityRisk)} (${source.integrityRisk.toFixed(2)})`;
+}
+
+function integrityRiskDisplayLabel(source) {
+  if (source?.key === 'news') return 'Possible News Source Integrity Risk';
+  if (source?.key === 'social') return 'Possible Social Coordination Risk';
+  return 'Integrity Risk';
 }
 
 function getDominantRiskComponent(riskComponents) {
@@ -1649,15 +2138,48 @@ function SourceCard({ title, icon, result, weight, onOpenGovernmentSchedule = nu
             <span className="text-muted-foreground">Dynamic Base Weight</span>
             <span className="font-semibold text-foreground">{formatWeight(weight?.baseWeight)}</span>
           </div>
+          {result.subreddit && (
+            <p className="pt-1 text-[11px] leading-4 text-muted-foreground">
+              Engagement Quality uses deduplicated current-batch engagement. Observed Author Diversity is based on available usernames; account independence is assessed separately under Possible Social Coordination Risk.
+            </p>
+          )}
         </div>
         <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Reliability Stage
+          Data Quality Stage
         </div>
         <div className="mt-2 space-y-1 text-xs">
           <div className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Source Risk</span>
             <span className={`font-semibold ${getRiskClassName(weight?.risk)}`}>{formatRisk(weight)}</span>
           </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Existing Reliability</span>
+            <span className="font-semibold text-foreground">{formatWeight(weight?.reliability)}</span>
+          </div>
+        </div>
+        <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Integrity Stage
+        </div>
+        <div className="mt-2 space-y-1 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">
+              {weight?.integrityModelStatus === 'not_enabled'
+                ? 'Integrity Risk'
+                : integrityRiskDisplayLabel(weight)}
+            </span>
+            <span className="font-semibold text-foreground">
+              {weight?.integrityModelStatus === 'not_enabled' ? 'Not enabled' : formatIntegrityRisk(weight)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Integrity Reliability</span>
+            <span className="font-semibold text-foreground">{formatWeight(weight?.integrityReliability)}</span>
+          </div>
+        </div>
+        <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Final Stage
+        </div>
+        <div className="mt-2 space-y-1 text-xs">
           <div className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">Final Weight</span>
             <span className="font-semibold text-foreground">{formatWeight(weight?.finalWeight)}</span>
@@ -1673,6 +2195,12 @@ function SourceCard({ title, icon, result, weight, onOpenGovernmentSchedule = nu
     </div>
   );
 }
+
+export {
+  calculateNewsIntegrityRisk,
+  calculateSocialIntegrityRisk,
+  calculateRiskAdjustedOverall,
+};
 
 export default function CrossSourceSentimentPage() {
   const location = useLocation();
@@ -1708,11 +2236,19 @@ export default function CrossSourceSentimentPage() {
         const averaged = averageValidScores(items, SCORE_FIELDS);
         if (averaged.score !== null) {
           const newsImportance = calculateNewsImportance(items);
+          const newsIntegrity = calculateNewsIntegrityRisk(items, asset);
           return sourceResult({
             score: averaged.score,
             count: averaged.count,
             importance: newsImportance.importance,
             importanceComponents: newsImportance.components,
+            integrityRisk: newsIntegrity.integrityRisk,
+            integrityReliability: newsIntegrity.integrityReliability,
+            integrityComponents: newsIntegrity.components,
+            integrityEvidence: newsIntegrity.evidence,
+            integrityLimitations: newsIntegrity.limitations,
+            integrityExplanation: newsIntegrity.explanation,
+            integrityModelStatus: 'prototype',
             scope: 'asset_specific',
             status: 'ok',
             endpoint: `/api/messages/news/feed?limit=${MESSAGE_NEWS_LIMIT}`,
@@ -1730,11 +2266,19 @@ export default function CrossSourceSentimentPage() {
         const averaged = averageValidScores(items, SCORE_FIELDS);
         if (averaged.score !== null) {
           const newsImportance = calculateNewsImportance(items);
+          const newsIntegrity = calculateNewsIntegrityRisk(items, asset);
           return sourceResult({
             score: averaged.score,
             count: averaged.count,
             importance: newsImportance.importance,
             importanceComponents: newsImportance.components,
+            integrityRisk: newsIntegrity.integrityRisk,
+            integrityReliability: newsIntegrity.integrityReliability,
+            integrityComponents: newsIntegrity.components,
+            integrityEvidence: newsIntegrity.evidence,
+            integrityLimitations: newsIntegrity.limitations,
+            integrityExplanation: newsIntegrity.explanation,
+            integrityModelStatus: 'prototype',
             scope: 'asset_specific',
             status: 'ok',
             endpoint: `/api${endpoint}`,
@@ -1752,11 +2296,19 @@ export default function CrossSourceSentimentPage() {
         const items = extractItems(response);
         const averaged = averageValidScores(items, SCORE_FIELDS);
         const newsImportance = calculateNewsImportance(items);
+        const newsIntegrity = calculateNewsIntegrityRisk(items, asset);
         return sourceResult({
           score: averaged.score,
           count: averaged.count,
           importance: newsImportance.importance,
           importanceComponents: newsImportance.components,
+          integrityRisk: newsIntegrity.integrityRisk,
+          integrityReliability: newsIntegrity.integrityReliability,
+          integrityComponents: newsIntegrity.components,
+          integrityEvidence: newsIntegrity.evidence,
+          integrityLimitations: newsIntegrity.limitations,
+          integrityExplanation: newsIntegrity.explanation,
+          integrityModelStatus: 'prototype',
           scope: 'general_market_news',
           status: averaged.score !== null ? 'ok' : 'empty',
           endpoint: `/api${endpoint}`,
@@ -1780,11 +2332,19 @@ export default function CrossSourceSentimentPage() {
         const posts = Array.isArray(response?.posts) ? response.posts : [];
         const averaged = averageValidScores(posts, ['sentimentScore', 'sentiment_score', 'score']);
         const socialImportance = calculateSocialImportance(posts);
+        const socialIntegrity = calculateSocialIntegrityRisk(posts, asset);
         return sourceResult({
           score: averaged.score,
           count: averaged.count || posts.length,
           importance: socialImportance.importance,
           importanceComponents: socialImportance.components,
+          integrityRisk: socialIntegrity.integrityRisk,
+          integrityReliability: socialIntegrity.integrityReliability,
+          integrityComponents: socialIntegrity.components,
+          integrityEvidence: socialIntegrity.evidence,
+          integrityLimitations: socialIntegrity.limitations,
+          integrityExplanation: socialIntegrity.explanation,
+          integrityModelStatus: 'prototype',
           scope: 'asset_related_subreddit',
           status: averaged.score !== null ? 'ok' : 'empty',
           endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
@@ -1932,8 +2492,19 @@ export default function CrossSourceSentimentPage() {
         government: government.importance,
       },
       dynamicBaseWeights: result.dynamicBaseWeights,
+      integrityRisk: {
+        news: news.integrityRisk,
+        social: social.integrityRisk,
+        government: government.integrityRisk,
+      },
+      integrityReliability: {
+        news: news.integrityReliability,
+        social: social.integrityReliability,
+        government: government.integrityReliability,
+      },
       weights: result.weights,
       riskModel: 'component_v2',
+      integrityModel: 'rule_based_integrity_v1',
       importanceModel: 'current_batch_v1',
     });
     return result;
@@ -1999,12 +2570,13 @@ export default function CrossSourceSentimentPage() {
 
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-base font-semibold text-foreground">How Source Weights Are Calculated</h3>
-            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5">
               {[
                 ['Source Importance', 'Derived from the current data available for each source.'],
                 ['Dynamic Base Weight', 'Each source importance score is normalised across News, Social, and Government.'],
-                ['Source Risk Adjustment', 'The Dynamic Base Weight is multiplied by source reliability derived from Source Risk.'],
-                ['Final Weight', 'The risk-adjusted values are normalised again so all Final Weights sum to 100%.'],
+                ['Data Quality Risk', 'The Dynamic Base Weight is multiplied by Existing Reliability derived from Source Risk.'],
+                ['Possible Integrity Risk', 'A separate reliability layer checks available duplication, timing, concentration, and independence signals.'],
+                ['Final Weight', 'The twice-adjusted values are normalised again so all Final Weights sum to 100%.'],
               ].map(([title, description], index) => (
                 <div key={title} className="rounded-lg border border-border bg-muted/30 p-3">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -2015,25 +2587,33 @@ export default function CrossSourceSentimentPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 grid grid-cols-1 gap-2 text-xs md:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-2 text-xs md:grid-cols-4">
               <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
                 <span className="font-semibold text-foreground">Dynamic Base Weight</span>
                 <br />
                 = Source Importance / Total Source Importance
               </div>
               <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
-                <span className="font-semibold text-foreground">Risk-adjusted Value</span>
+                <span className="font-semibold text-foreground">Existing Reliability</span>
                 <br />
-                = Dynamic Base Weight * max(0.05, 1 - Source Risk)
+                = max(0.05, 1 - Existing Source Risk)
+              </div>
+              <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
+                <span className="font-semibold text-foreground">Adjusted Weight</span>
+                <br />
+                = Dynamic Base Weight * Existing Reliability * Integrity Reliability
               </div>
               <div className="rounded-lg border border-border bg-background/60 px-3 py-2 text-muted-foreground">
                 <span className="font-semibold text-foreground">Final Weight</span>
                 <br />
-                = Risk-adjusted Value / Total Risk-adjusted Value
+                = Adjusted Weight / Total Adjusted Weight
               </div>
             </div>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              Source Risk reduces each source&apos;s unnormalised weight. Because all risk-adjusted weights are then normalised to 100%, a lower-risk source may end up with a higher Final Weight percentage than its Dynamic Base Weight.
+              Source Risk and Possible Integrity Risk reduce each source&apos;s unnormalised weight. Because all adjusted weights are then normalised to 100%, a lower-risk source may end up with a higher Final Weight percentage than its Dynamic Base Weight if other sources are reduced more.
+            </p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              These are rule-based indicators of possible source-integrity or coordination risk. They do not prove that an article is false, that manipulation occurred, or that an account is automated.
             </p>
           </div>
 
@@ -2050,7 +2630,7 @@ export default function CrossSourceSentimentPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                Calculated in two stages: Source Importance determines each source&apos;s Dynamic Base Weight, then Source Risk adjusts it to produce the Final Weight used in the Overall Sentiment Score.
+                Source Importance determines each source&apos;s Dynamic Base Weight, then Existing Source Risk and Possible Integrity Risk both adjust it to produce the Final Weight used in the Overall Sentiment Score.
               </p>
             </div>
 
@@ -2081,7 +2661,7 @@ export default function CrossSourceSentimentPage() {
               <div className="text-sm font-semibold text-foreground">{explanation.headline}</div>
               <div className="mt-2 text-sm font-semibold text-primary">{explanation.takeaway}</div>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{explanation.summary}</p>
-              <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-4">
+              <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-3">
                 {explanation.methodSteps.map((step, index) => (
                   <div key={step} className="rounded-lg border border-border bg-background/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
                     <span className="mr-1 font-semibold text-foreground">Step {index + 1}.</span>
@@ -2137,7 +2717,7 @@ export default function CrossSourceSentimentPage() {
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-base font-semibold text-foreground">Source Details</h3>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[1180px] text-left text-sm">
+              <table className="w-full min-w-[1480px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-4">Source</th>
@@ -2147,6 +2727,9 @@ export default function CrossSourceSentimentPage() {
                     <th className="py-2 pr-4">Source Importance</th>
                     <th className="py-2 pr-4">Dynamic Base Weight</th>
                     <th className="py-2 pr-4">Source Risk</th>
+                    <th className="py-2 pr-4">Existing Reliability</th>
+                    <th className="py-2 pr-4">Possible Integrity Risk</th>
+                    <th className="py-2 pr-4">Integrity Reliability</th>
                     <th className="py-2 pr-4">Final Weight</th>
                     <th className="py-2 pr-4">Latest Data</th>
                     <th className="py-2 pr-4">Confidence</th>
@@ -2171,6 +2754,11 @@ export default function CrossSourceSentimentPage() {
                       <td className={`py-3 pr-4 font-medium ${getRiskClassName(weight.risk)}`}>
                         {formatRisk(weight)}
                       </td>
+                      <td className="py-3 pr-4 text-foreground">{formatWeight(weight.reliability)}</td>
+                      <td className="py-3 pr-4 text-foreground">
+                        {weight.integrityModelStatus === 'not_enabled' ? 'Not enabled' : formatIntegrityRisk(weight)}
+                      </td>
+                      <td className="py-3 pr-4 text-foreground">{formatWeight(weight.integrityReliability)}</td>
                       <td className="py-3 pr-4 text-foreground">{formatWeight(weight.finalWeight)}</td>
                       <td className="py-3 pr-4">{formatTimestamp(result.latestTimestamp)}</td>
                       <td className="py-3 pr-4">{formatConfidence(result.confidence)}</td>
@@ -2220,6 +2808,93 @@ export default function CrossSourceSentimentPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="text-base font-semibold text-foreground">Integrity Risk Breakdown</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Initial rule-based prototype indicators for possible source-integrity or coordination risk. These indicators do not prove that an article is false, that manipulation occurred, or that an account is automated.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {[
+                {
+                  title: 'News Integrity Breakdown',
+                  weight: sourceWeightsByKey.news,
+                  labels: [
+                    ['ownershipConcentration', 'Ownership Concentration'],
+                    ['sourceIndependenceRisk', 'Source Independence Risk'],
+                    ['narrativeCoordination', 'Narrative Coordination'],
+                    ['sentimentSkew', 'Sentiment Skew'],
+                    ['conflictOfInterest', 'Conflict of Interest'],
+                  ],
+                  evidence: [
+                    ['Article count', sourceWeightsByKey.news?.integrityEvidence?.articleCount],
+                    ['Unique domains', sourceWeightsByKey.news?.integrityEvidence?.uniqueDomains],
+                    ['Independent clusters', sourceWeightsByKey.news?.integrityEvidence?.independentContentClusters],
+                    ['Duplicate count', sourceWeightsByKey.news?.integrityEvidence?.duplicateCount],
+                    ['Dominant narrative share', formatRiskValue(sourceWeightsByKey.news?.integrityEvidence?.dominantNarrativeShare)],
+                  ],
+                },
+                {
+                  title: 'Social Integrity Breakdown',
+                  weight: sourceWeightsByKey.social,
+                  labels: [
+                    ['accountAuthenticityRisk', 'Account Authenticity Risk'],
+                    ['contentTimingCoordination', 'Content/Timing Coordination'],
+                    ['engagementAnomaly', 'Engagement Anomaly'],
+                    ['authorIndependenceRisk', 'Author Independence Risk'],
+                    ['sentimentSkewRisk', 'Sentiment Skew Risk'],
+                  ],
+                  evidence: [
+                    ['Post count', sourceWeightsByKey.social?.integrityEvidence?.postCount],
+                    ['Unique authors', sourceWeightsByKey.social?.integrityEvidence?.uniqueAuthors],
+                    ['Duplicate content count', sourceWeightsByKey.social?.integrityEvidence?.duplicateContentCount],
+                    ['Top author share', formatRiskValue(sourceWeightsByKey.social?.integrityEvidence?.topAuthorShare)],
+                    ['Engagement concentration', formatRiskValue(sourceWeightsByKey.social?.integrityEvidence?.engagementConcentration)],
+                  ],
+                },
+              ].map(({ title, weight, labels, evidence }) => (
+                <div key={title} className="rounded-lg border border-border bg-background/40 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                      {formatIntegrityRisk(weight)}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {labels.map(([key, label]) => (
+                      <div key={key} className="flex items-center justify-between gap-4 text-xs">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-semibold text-foreground">{formatRiskValue(weight?.integrityComponents?.[key])}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                    {evidence.map(([label, value]) => (
+                      <div key={label} className="rounded-md bg-muted/40 px-3 py-2">
+                        <div className="text-muted-foreground">{label}</div>
+                        <div className="mt-1 font-semibold text-foreground">
+                          {value === null || value === undefined ? 'N/A' : value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {Array.isArray(weight?.integrityLimitations) && weight.integrityLimitations.length > 0 && (
+                    <div className="mt-4 rounded-md border border-orange-200/70 bg-orange-50/60 px-3 py-2 text-xs leading-5 text-orange-800 dark:border-orange-900/40 dark:bg-orange-950/20 dark:text-orange-200">
+                      <div className="font-semibold">Limitations</div>
+                      <ul className="mt-1 list-disc space-y-1 pl-4">
+                        {weight.integrityLimitations.map((limitation) => (
+                          <li key={limitation}>{limitation}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+              Government/Macro Integrity Risk: <span className="font-semibold text-foreground">Not enabled</span>. Government currently uses Source Importance and Existing Source Risk only.
             </div>
           </div>
         </>
