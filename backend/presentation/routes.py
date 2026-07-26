@@ -26,6 +26,8 @@ from application.cache.cache_service import cache_first
 from application.services import otp_service
 from application.services.market_data_provider import get_market_data_service
 from application.services.portfolio import get_portfolio_service
+from application.clients.yahoo_economic_calendar import YahooEconomicCalendarClient
+from application.clients.trading_economics_calendar import TradingEconomicsCalendarClient
 from application.cache.price_cache import price_cache
 from application.helper.logging import get_log_file_path, get_recent_logs
 from . import models
@@ -2855,6 +2857,84 @@ def _row_iso(row, key):
     return value.isoformat() if hasattr(value, "isoformat") else str(value or "")
 
 
+def _economic_calendar_rows(df):
+    if df is None or df.empty:
+        return []
+
+    events = []
+    for _, row in df.iterrows():
+        events.append({
+            "event_type": "economic",
+            "id": int(_row_value(row, "id")) if _row_value(row, "id") is not None else None,
+            "event_id": _row_value(row, "event_id"),
+            "title": _row_value(row, "title"),
+            "country": _row_value(row, "country"),
+            "category": _row_value(row, "category"),
+            "event_date": _row_iso(row, "event_date"),
+            "importance": str(_row_value(row, "importance", "medium")),
+            "previous_value": _row_float(row, "previous_value"),
+            "forecast_value": _row_float(row, "forecast_value"),
+            "actual_value": _row_float(row, "actual_value"),
+            "is_high_impact": bool(_row_value(row, "is_high_impact", False)),
+        })
+    return events
+
+
+def _normalize_economic_country(value):
+    normalized = str(value or "").strip().upper()
+    aliases = {
+        "USA": "US",
+        "UNITED STATES": "US",
+        "CHN": "CN",
+        "CHINA": "CN",
+        "DEU": "DE",
+        "GERMANY": "DE",
+        "JPN": "JP",
+        "JAPAN": "JP",
+        "IND": "IN",
+        "INDIA": "IN",
+        "UK": "GB",
+        "GBR": "GB",
+        "UNITED KINGDOM": "GB",
+        "FRA": "FR",
+        "FRANCE": "FR",
+        "ITA": "IT",
+        "ITALY": "IT",
+        "CAN": "CA",
+        "CANADA": "CA",
+        "BRA": "BR",
+        "BRAZIL": "BR",
+    }
+    return aliases.get(normalized, normalized)
+
+
+def _economic_event_country_codes(event):
+    affected = event.get("affected_countries") or event.get("affectedCountries")
+    values = affected if isinstance(affected, list) and affected else [event.get("country")]
+    return {_normalize_economic_country(value) for value in values if value}
+
+
+def _filter_economic_events_by_country(events, country_filter):
+    if not country_filter:
+        return list(events or [])
+    return [
+        event for event in (events or [])
+        if _economic_event_country_codes(event) & country_filter
+    ]
+
+
+def _combine_economic_events(*event_groups):
+    combined = {}
+    for event in [event for group in event_groups for event in (group or [])]:
+        key = (
+            tuple(sorted(_economic_event_country_codes(event))),
+            str(event.get("title", "")).strip().lower(),
+            str(event.get("event_date", ""))[:10],
+        )
+        combined.setdefault(key, event)
+    return list(combined.values())
+
+
 @router.get("/calendar/earnings", tags=["Calendar"])
 async def get_earnings_calendar(
     start_date: Optional[str] = Query(None),
@@ -2925,25 +3005,7 @@ async def get_economic_events_calendar(
             importance=importance_list,
         )
 
-        if df is None or df.empty:
-            return {"success": True, "events": [], "count": 0}
-
-        events = []
-        for _, row in df.iterrows():
-            events.append({
-                "event_type": "economic",
-                "id": int(_row_value(row, "id")) if _row_value(row, "id") is not None else None,
-                "event_id": _row_value(row, "event_id"),
-                "title": _row_value(row, "title"),
-                "country": _row_value(row, "country"),
-                "category": _row_value(row, "category"),
-                "event_date": _row_iso(row, "event_date"),
-                "importance": str(_row_value(row, "importance", "medium")),
-                "previous_value": _row_float(row, "previous_value"),
-                "forecast_value": _row_float(row, "forecast_value"),
-                "actual_value": _row_float(row, "actual_value"),
-                "is_high_impact": bool(_row_value(row, "is_high_impact", False)),
-            })
+        events = _economic_calendar_rows(df)
 
         return {"success": True, "events": events, "count": len(events)}
     except HTTPException:
@@ -2951,6 +3013,117 @@ async def get_economic_events_calendar(
     except Exception as e:
         print(f"Error in /calendar/economic-events endpoint: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/calendar/economic-events/yahoo", tags=["Calendar"])
+async def get_yahoo_economic_events_calendar(
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    countries: Optional[str] = Query(None),
+):
+    """Return policy-calendar events using Yahoo and verified fallback providers."""
+    today = datetime.now(timezone.utc).date()
+    start_dt = _parse_calendar_date(start_date, "start_date") or today.isoformat()
+    end_dt = _parse_calendar_date(end_date, "end_date") or (today + timedelta(days=1)).isoformat()
+    start_value = datetime.strptime(start_dt, "%Y-%m-%d").date()
+    end_value = datetime.strptime(end_dt, "%Y-%m-%d").date()
+    if end_value < start_value:
+        raise HTTPException(status_code=400, detail="end_date must be on or after start_date")
+    if (end_value - start_value).days > 10:
+        raise HTTPException(status_code=400, detail="Date range cannot exceed 11 days")
+
+    country_list = _parse_csv_param(countries, _normalize_economic_country)
+    country_filter = set(country_list or [])
+    yahoo_result = await YahooEconomicCalendarClient().get_events(start_dt, end_dt)
+    if yahoo_result.get("success") and not yahoo_result.get("partial"):
+        events = _filter_economic_events_by_country(
+            yahoo_result.get("events") or [],
+            country_filter,
+        )
+        return {
+            "success": True,
+            "provider": "Yahoo Finance",
+            "source_provider": "Yahoo Finance",
+            "fallback_reason": None,
+            "events": events,
+            "count": len(events),
+            "partial": False,
+            "calendar_status": "available",
+            "coverage_complete": True,
+            "warnings": yahoo_result.get("warnings") or [],
+            "source_urls": yahoo_result.get("source_urls") or [],
+            "failed_dates": yahoo_result.get("failed_dates") or [],
+        }
+
+    trading_result = await TradingEconomicsCalendarClient().get_events(start_dt, end_dt)
+    if trading_result.get("success"):
+        yahoo_events = yahoo_result.get("events") or [] if yahoo_result.get("success") else []
+        events = _combine_economic_events(yahoo_events, trading_result.get("events") or [])
+        events = _filter_economic_events_by_country(events, country_filter)
+        yahoo_reason = (
+            "; ".join(yahoo_result.get("warnings") or [])
+            if yahoo_result.get("success")
+            else yahoo_result.get("error")
+        )
+        provider = (
+            "Yahoo Finance + Trading Economics Fallback"
+            if yahoo_result.get("success")
+            else "Trading Economics Fallback"
+        )
+        coverage_complete = not bool(trading_result.get("partial"))
+        return {
+            "success": True,
+            "provider": provider,
+            "source_provider": "Yahoo Finance",
+            "fallback_provider": "Trading Economics",
+            "fallback_reason": yahoo_reason or "Yahoo Finance calendar was incomplete",
+            "events": events,
+            "count": len(events),
+            "partial": not coverage_complete,
+            "calendar_status": "available" if coverage_complete else "partial",
+            "coverage_complete": coverage_complete,
+            "warnings": [
+                *(yahoo_result.get("warnings") or []),
+                *(trading_result.get("warnings") or []),
+            ],
+            "source_urls": [
+                *(yahoo_result.get("source_urls") or []),
+                *(trading_result.get("source_urls") or []),
+            ],
+            "failed_dates": yahoo_result.get("failed_dates") or [],
+        }
+
+    df = await asyncio.to_thread(
+        data_request.get_economic_events,
+        start_date=start_dt,
+        end_date=end_dt,
+        countries=[country.lower() for country in country_list] if country_list else None,
+        importance=None,
+    )
+    local_events = _economic_calendar_rows(df)
+    yahoo_events = yahoo_result.get("events") or [] if yahoo_result.get("success") else []
+    events = _combine_economic_events(yahoo_events, local_events)
+    events = _filter_economic_events_by_country(events, country_filter)
+    coverage_available = bool(events)
+    return {
+        "success": True,
+        "provider": "Yahoo Finance + Local DB Fallback" if yahoo_events else "Local DB Fallback",
+        "source_provider": "Yahoo Finance",
+        "fallback_reason": (
+            yahoo_result.get("error")
+            or "; ".join(yahoo_result.get("warnings") or [])
+            or trading_result.get("error")
+            or "Public economic calendars unavailable"
+        ),
+        "events": events,
+        "count": len(events),
+        "partial": True,
+        "calendar_status": "partial" if coverage_available else "unavailable",
+        "coverage_complete": False,
+        "warnings": trading_result.get("warnings") or [],
+        "source_urls": yahoo_result.get("source_urls") or [],
+        "failed_dates": yahoo_result.get("failed_dates") or [],
+    }
 
 
 def _optional_user_from_cookie(request: Request) -> Optional[dict]:

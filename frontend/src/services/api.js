@@ -518,6 +518,19 @@ class ApiService {
     return this.makeRequest(`/calendar/events?${params.toString()}`, { method: 'GET' }, '/v1');
   }
 
+  async getYahooEconomicCalendarEvents(startDate, endDate, countries = null) {
+    const params = new URLSearchParams();
+    if (startDate) params.append('start_date', startDate);
+    if (endDate) params.append('end_date', endDate);
+    if (countries?.length) params.append('countries', countries.join(','));
+
+    return this.makeRequest(
+      `/calendar/economic-events/yahoo?${params.toString()}`,
+      { method: 'GET' },
+      '/v1'
+    );
+  }
+
   async chatLanding(messages) {
     // Normalize messages to [{role, content}, ...]
     const normalizedMessages = Array.isArray(messages)

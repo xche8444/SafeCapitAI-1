@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiService } from '../services/api';
 import { MessageSquare, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function SocialSection({ coin, preferredCoins = [], selectedAsset = null }) {
   const [socialPosts, setSocialPosts] = useState([]);
-  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedPosts, setExpandedPosts] = useState({});
+  const socialPostsRef = useRef([]);
 
   const PAGE_SIZE = 5;
-
+  const REDDIT_POST_LIMIT = 50;
   // Match NewsSection behaviour
   const [mode, setMode] = useState('related'); // 'related' | 'general'
   const userMode = "demo";
@@ -77,7 +77,7 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
           subreddit = subredditMap[symbol] || 'CryptoCurrency';
         }
 
-        const response = await apiService.getSocialRedditData(subreddit, 'hot', 25, 'day');
+        const response = await apiService.getSocialRedditData(subreddit, 'hot', REDDIT_POST_LIMIT, 'day');
 
         if (response.success && Array.isArray(response.posts)) {
           const posts = response.posts.map(post => ({
@@ -85,15 +85,15 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
             title: post.title || '',
             content: post.content || '',
             time: post.created_utc ? new Date(post.created_utc * 1000).toISOString() : '',
-            source: `r/${post.subreddit}` || 'Reddit',
+            source: post.subreddit ? `r/${post.subreddit}` : 'Reddit',
             url: post.url || '',
             permalink: post.permalink || '',
             author: post.author || '',
             score: post.score || 0,
             num_comments: post.num_comments || 0,
             upvote_ratio: post.upvote_ratio || 0,
-            sentiment: post.sentiment_label || '',
-            sentimentScore: post.sentiment_score ?? 0,
+            sentiment: post.sentiment_label || post.sentiment || '',
+            sentimentScore: post.sentiment_score ?? post.sentimentScore ?? null,
             comments: [],
           }));
 
@@ -108,6 +108,8 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
 
           if (isMounted) {
             setSocialPosts(uniquePosts);
+            socialPostsRef.current = uniquePosts;
+            setError(null);
             setLoading(false);
           }
         } else {
@@ -116,7 +118,9 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
       } catch (err) {
         console.error('Error fetching Reddit posts:', err);
         if (isMounted) {
-          setError('Failed to load Reddit posts.');
+          if (socialPostsRef.current.length === 0) {
+            setError('Failed to load Reddit posts.');
+          }
           setLoading(false);
         }
       }
@@ -126,67 +130,53 @@ export default function SocialSection({ coin, preferredCoins = [], selectedAsset
     return () => { isMounted = false; };
   }, [coin, preferredCoins, selectedAsset]);
 
-  useEffect(() => {
-    let isMounted = true;
+  const validSentimentScores = socialPosts
+    .map(post => Number(post.sentimentScore))
+    .filter(score => Number.isFinite(score));
 
-    const fetchSummary = async () => {
-      try {
-        const response = await apiService.makeRequest(
-          '/social/sentiment/summary?window_hours=24&limit=100',
-          { method: 'GET' },
-          '/api'
-        );
-
-        if (!isMounted) return;
-
-        if (response?.success && response.average_sentiment_score !== undefined) {
-          setSummary({
-            averageScore: Number(response.average_sentiment_score),
-            totalItems: response.total_posts || response.count || 0,
-          });
-        } else {
-          setSummary(null);
-        }
-      } catch {
-        if (isMounted) {
-          setSummary(null);
-        }
+  const summary = validSentimentScores.length > 0
+    ? {
+        averageScore: validSentimentScores.reduce((total, score) => total + score, 0) / validSentimentScores.length,
+        totalItems: validSentimentScores.length,
       }
-    };
-
-    fetchSummary();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    : null;
 
   // Reset expand state on asset change (nice UX)
   useEffect(() => {
     setExpandedPosts({});
   }, [coin, preferredCoins, selectedAsset]);
 
+  const escapeRegExp = (value) => `${value || ''}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const getAssetSearchTerms = (asset) => {
+    const symbol = `${asset?.ticker || asset?.symbol || ''}`.trim();
+    const name = `${asset?.name || ''}`.trim();
+    const baseSymbol = symbol.split('/')[0].replace(/USD$/i, '');
+    return [symbol, baseSymbol, name]
+      .filter(Boolean)
+      .map((term) => term.trim())
+      .filter((term, index, terms) => term && terms.indexOf(term) === index);
+  };
+
   // Helper: check if a post is related to a coin/asset symbol (strict whole word match)
   const isRelatedToCoin = (post, coinObj) => {
+    const searchableText = `${post?.title || ''} ${post?.content || ''}`;
+
     if (selectedAsset) {
-      const termsToMatch = [];
-      if (selectedAsset.ticker) termsToMatch.push(selectedAsset.ticker.toUpperCase());
-      if (selectedAsset.name) termsToMatch.push(selectedAsset.name.toLowerCase());
+      const termsToMatch = getAssetSearchTerms(selectedAsset);
       if (termsToMatch.length === 0) return false;
 
-      const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.join('|')})([^a-zA-Z0-9]|$)`, 'i');
-      return regex.test(post.title) || regex.test(post.content);
+      const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.map(escapeRegExp).join('|')})([^a-zA-Z0-9]|$)`, 'i');
+      return regex.test(searchableText);
     }
 
     if (!coinObj) return false;
 
-    const termsToMatch = [];
-    if (coinObj.symbol) termsToMatch.push(coinObj.symbol.toUpperCase());
-    if (coinObj.name) termsToMatch.push(coinObj.name.toLowerCase());
+    const termsToMatch = getAssetSearchTerms(coinObj);
     if (termsToMatch.length === 0) return false;
 
-    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.join('|')})([^a-zA-Z0-9]|$)`, 'i');
-    return regex.test(post.title) || regex.test(post.content);
+    const regex = new RegExp(`(^|[^a-zA-Z0-9])(${termsToMatch.map(escapeRegExp).join('|')})([^a-zA-Z0-9]|$)`, 'i');
+    return regex.test(searchableText);
   };
 
   const isRelatedToAnyPreferred = (post) => {
