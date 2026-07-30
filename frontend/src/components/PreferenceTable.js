@@ -108,12 +108,20 @@ const PreferenceTable = ({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('crypto');
   const [mutatingKey, setMutatingKey] = useState(null);
+  const assetDataRef = useRef([]);
+  const pendingAddsRef = useRef(new Set());
   const pickerContainerRef = useRef(null);
   const pickerCloseTimerRef = useRef(null);
 
   useEffect(() => {
+    assetDataRef.current = assetData;
+  }, [assetData]);
+
+  useEffect(() => {
     if (Array.isArray(assetsOverride)) {
-      setAssetData(dedupeAssets(assetsOverride));
+      const normalized = dedupeAssets(assetsOverride);
+      assetDataRef.current = normalized;
+      setAssetData(normalized);
       setLoading(false);
       return;
     }
@@ -134,6 +142,7 @@ const PreferenceTable = ({
         const cached = localStorage.getItem(cacheKey);
         if (cached && !cancelled) {
           const normalized = dedupeAssets(JSON.parse(cached));
+          assetDataRef.current = normalized;
           setAssetData(normalized);
           onAssetsChange?.(normalized);
         }
@@ -145,6 +154,7 @@ const PreferenceTable = ({
         const response = await apiService.getUserPreferenceAssets(workspaceUsername);
         if (cancelled) return;
         const normalized = dedupeAssets(response.assets || []);
+        assetDataRef.current = normalized;
         setAssetData(normalized);
         localStorage.setItem(cacheKey, JSON.stringify(normalized));
         onAssetsChange?.(normalized);
@@ -297,8 +307,13 @@ const PreferenceTable = ({
     });
   }, [assetData, isManaged, searchTerm]);
 
-  const syncAssetData = (nextAssets) => {
+  const syncAssetData = (nextAssetsOrUpdater) => {
+    const currentAssets = assetDataRef.current;
+    const nextAssets = typeof nextAssetsOrUpdater === 'function'
+      ? nextAssetsOrUpdater(currentAssets)
+      : nextAssetsOrUpdater;
     const normalized = dedupeAssets(nextAssets);
+    assetDataRef.current = normalized;
     setAssetData(normalized);
     if (workspaceUsername && isManaged) {
       localStorage.setItem(getWatchlistCacheKey(workspaceUsername), JSON.stringify(normalized));
@@ -327,23 +342,35 @@ const PreferenceTable = ({
     const normalized = normalizeAsset(asset);
     const key = getAssetKey(normalized);
     if (limitReached && !watchlistKeys.has(key)) return;
+    if (pendingAddsRef.current.has(key) || assetDataRef.current.some((item) => sameAsset(item, normalized))) {
+      return;
+    }
+
+    pendingAddsRef.current.add(key);
     setMutatingKey(key);
+    syncAssetData((current) => [normalized, ...current]);
+    onAssetSelect?.(normalized);
+    setSearchTerm('');
+    setPickerOpen(false);
+    setRemoteResults([]);
+
     try {
       const response = await apiService.addWatchlistAsset(workspaceUsername, {
         ticker: normalized.ticker,
         category: normalized.category,
         name: normalized.name,
       });
-      const addedAsset = normalizeAsset(response.asset || normalized);
-      const nextAssets = dedupeAssets([addedAsset, ...assetData]);
-      syncAssetData(nextAssets);
+      const addedAsset = normalizeAsset(response?.asset || normalized);
+      syncAssetData((current) => [
+        addedAsset,
+        ...current.filter((item) => !sameAsset(item, normalized)),
+      ]);
       onAssetSelect?.(addedAsset);
-      setSearchTerm('');
-      setPickerOpen(false);
-      setRemoteResults([]);
     } catch (error) {
+      syncAssetData((current) => current.filter((item) => !sameAsset(item, normalized)));
       console.error('Failed to add watchlist asset:', error);
     } finally {
+      pendingAddsRef.current.delete(key);
       setMutatingKey(null);
     }
   };
@@ -360,7 +387,7 @@ const PreferenceTable = ({
         category: normalized.category,
         name: normalized.name,
       });
-      const nextAssets = assetData.filter((item) => !sameAsset(item, normalized));
+      const nextAssets = assetDataRef.current.filter((item) => !sameAsset(item, normalized));
       syncAssetData(nextAssets);
       if (selectedAsset && sameAsset(selectedAsset, normalized)) {
         onAssetSelect?.(nextAssets[0] || null);

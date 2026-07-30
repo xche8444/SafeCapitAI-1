@@ -9,14 +9,16 @@ import { apiService } from '../services/api';
  * Displays asset-specific, cross-platform social sentiment.
  * Uses the Social Signal Engine rather than the legacy market-wide Reddit summary.
  */
-export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
+export default function SocialSentimentOverview({ asset, windowHours = 24, compact = false }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
 
     const fetchSocialSentiment = async () => {
       setLoading(true);
@@ -24,7 +26,6 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
       setSummary(null);
 
       try {
-        const timeout = setTimeout(() => controller.abort(), 60000);
         const ticker = asset?.ticker || asset?.symbol || 'MARKET';
         const assetType = asset?.category || asset?.asset_type || 'market';
         const displayName = asset?.name || asset?.display_name || ticker;
@@ -57,6 +58,7 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
           : `Unable to load social sentiment data: ${err.message}`;
         setError(message);
       } finally {
+        clearTimeout(timeout);
         if (active) setLoading(false);
       }
     };
@@ -64,6 +66,7 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
     fetchSocialSentiment();
     return () => {
       active = false;
+      clearTimeout(timeout);
       controller.abort();
     };
   }, [
@@ -73,6 +76,7 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
     asset?.name,
     asset?.symbol,
     asset?.ticker,
+    retryCount,
     windowHours,
   ]);
 
@@ -101,7 +105,8 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
             Window: {windowHours}h
           </p>
           <button
-            onClick={() => window.location.reload()}
+            type="button"
+            onClick={() => setRetryCount((count) => count + 1)}
             className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:bg-primary/90"
           >
             Retry
@@ -171,7 +176,7 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className={`grid grid-cols-1 gap-4 mb-6 ${compact ? '' : 'md:grid-cols-3'}`}>
         <div className={`${config.bgColor} rounded-lg p-4`}>
           <div className="flex items-center gap-2 mb-2">
             <Icon className={`h-5 w-5 ${config.color}`} />
@@ -195,9 +200,9 @@ export default function SocialSentimentOverview({ asset, windowHours = 24 }) {
           <div className="text-xs text-muted-foreground mt-1">
             {averageSentimentScore === null
               ? 'No asset-specific score'
-              : averageSentimentScore > 0.15
+              : averageSentimentScore >= 0.15
               ? 'Bullish'
-              : averageSentimentScore < -0.15
+              : averageSentimentScore <= -0.15
               ? 'Bearish'
               : 'Neutral'}
           </div>

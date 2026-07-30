@@ -1,25 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { FaChartLine, FaLock } from 'react-icons/fa';
+import { FaChartLine } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import PreferenceTable from '../components/PreferenceTable';
-import SentimentAnalysisNoCoin from '../components/SentimentAnalysisNoCoin';
 import GeneralSentimentOverview from '../components/GeneralSentimentOverview';
-import DashboardTradeComparison from '../components/DashboardTradeComparison';
 import DashboardTradeChartSingle from '../components/DashboardTradeChartSingle';
-import MarketSummary from '../components/MarketSummary';
 import NewsSection from '../components/NewsSection';
 import SocialSection from '../components/SocialSection';
-import WhalesTransaction from '../components/WhalesTransaction';
-import MarketShakePlaceholder from '../components/MarketShakePlaceholder';
 import GovernmentSummaryWidget from '../components/GovernmentSummaryWidget';
 import CurrencyConverterCard from '../components/CurrencyConverterCard';
 import RiskDisclaimer from '../components/RiskDisclaimer';
 import SocialSentimentOverview from '../components/SocialSentimentOverview';
-import chartBg from './chartpattern1.png';
 import { apiService } from '../services/api';
-import CurrencyConverter from '../components/CurrencyConverter';
-import marketShakeService from '../services/marketShakeService';
 import { getApiBaseUrl, joinUrl } from '../services/apiBaseUrl';
 
 const Dashboard = () => {
@@ -36,9 +28,7 @@ const Dashboard = () => {
   const [preferenceAssets, setPreferenceAssets] = useState([]);
   const [tickerData, setTickerData] = useState([]);
   const [loadingTickerData, setLoadingTickerData] = useState(false);
-  const [currentScenario, setCurrentScenario] = useState(null);
-  const [marketShakeSummary, setMarketShakeSummary] = useState(null);
-  const [marketShakeIsMock, setMarketShakeIsMock] = useState(false);
+  const chartRequestIdRef = useRef(0);
   const apiBaseUrl = getApiBaseUrl();
 
 
@@ -65,6 +55,8 @@ const Dashboard = () => {
   }, []);
   const watchlistCacheKey = workspaceUsername ? `watchlist_assets:${workspaceUsername}` : null;
   const selectedAssetCacheKey = workspaceUsername ? `watchlist_selected:${workspaceUsername}` : null;
+  const selectedAssetTicker = selectedAsset?.ticker || '';
+  const selectedAssetCategory = selectedAsset?.category?.toLowerCase() || '';
 
 
   // Helper functions for ticker data
@@ -105,21 +97,23 @@ const Dashboard = () => {
 
   // Fetch ticker data when selected asset changes
   useEffect(() => {
-    if (!selectedAsset) {
+    const requestId = ++chartRequestIdRef.current;
+
+    if (!selectedAssetTicker) {
       setTickerData([]);
+      setLoadingTickerData(false);
       return;
     }
 
     const fetchTickerData = async () => {
       try {
         setLoadingTickerData(true);
+        setTickerData([]);
         const { start, end } = getDateRange();
 
-        let ticker, market;
-
-        ticker = selectedAsset.ticker;
         // Map category to API market parameter
-        const category = selectedAsset.category?.toLowerCase() || 'crypto';
+        const category = selectedAssetCategory || 'crypto';
+        let market;
         if (category === 'stock') {
           market = 'stocks';
         } else if (category === 'futures') {
@@ -128,29 +122,37 @@ const Dashboard = () => {
           market = category;
         }
 
+        const params = new URLSearchParams({
+          ticker: selectedAssetTicker,
+          start_date: start,
+          end_date: end,
+          market,
+        });
         const response = await apiService.makeRequest(
-          `/historical/ticker?ticker=${ticker}&start_date=${start}&end_date=${end}&market=${market}`,
+          `/historical/ticker?${params.toString()}`,
           { method: 'GET' },
           '/api'
         );
 
-        if (response.success && response.data) {
+        if (requestId !== chartRequestIdRef.current) return;
+        if (response?.success && Array.isArray(response.data)) {
           setTickerData(response.data.map(item => transformToChartData(item)));
-
         } else {
           setTickerData([]);
-          setCurrentScenario(null);
         }
       } catch (err) {
+        if (requestId !== chartRequestIdRef.current) return;
         console.error('Error fetching ticker data:', err);
         setTickerData([]);
       } finally {
-        setLoadingTickerData(false);
+        if (requestId === chartRequestIdRef.current) {
+          setLoadingTickerData(false);
+        }
       }
     };
 
     fetchTickerData();
-  }, [selectedAsset, getDateRange, transformToChartData, preferenceAssets]);
+  }, [getDateRange, selectedAssetCategory, selectedAssetTicker, transformToChartData]);
 
   useEffect(() => {
     if (!workspaceUsername) {
@@ -232,54 +234,6 @@ const Dashboard = () => {
     setSelectedAsset(asset);
   }, []);
 
-  const groupedAssetsByCategory = React.useMemo(() => {
-    const groups = {
-      crypto: [],
-      stock: [],
-      forex: [],
-      futures: []
-    };
-
-    preferenceAssets.forEach(asset => {
-      const category = asset.category?.toLowerCase();
-      if (!groups[category]) return;
-      groups[category].push(asset.ticker);
-    });
-
-    return Object.entries(groups)
-      .filter(([_, tickers]) => tickers.length > 0)
-      .map(([category, tickers]) => ({
-        category,
-        tickers,
-        isCrypto: category === 'crypto',
-        isForex: category === 'forex'
-      }));
-  }, [preferenceAssets]);
-
-  const groupedAssetsForPriceComparison = React.useMemo(() => {
-    const groups = {
-      crypto: [],
-      stock: [],
-      forex: [],
-      futures: []
-    };
-
-    preferenceAssets.forEach(asset => {
-      const category = asset.category?.toLowerCase();
-      if (!groups[category]) return;
-      groups[category].push(asset.ticker);
-    });
-
-    return Object.entries(groups)
-      .filter(([_, tickers]) => tickers.length > 0)
-      .map(([category, tickers]) => ({
-        category,
-        tickers,
-        isCrypto: category === 'crypto',
-        isForex: category === 'forex'
-      }));
-  }, [preferenceAssets]);
-
   useEffect(() => {
     const selectedCoins = user?.preferences?.answers?.[10];
     if (!Array.isArray(selectedCoins)) return;
@@ -299,25 +253,6 @@ const Dashboard = () => {
 
     setUserPreferredCoins(coinSymbols);
   }, [user]);
-
-  const refreshMarketShakeSummary = useCallback(async () => {
-    try {
-      const result = await marketShakeService.getSummary();
-      const assets = Array.isArray(result?.assets) ? result.assets : [];
-      setMarketShakeSummary({
-        events_count: assets.length,
-        assets_count: assets.length,
-      });
-      setMarketShakeIsMock(String(sessionStorage.getItem('usingMockData')) === 'true');
-    } catch (err) {
-      console.warn('Market shake summary unavailable:', err?.message || err);
-      setMarketShakeSummary(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshMarketShakeSummary();
-  }, [refreshMarketShakeSummary]);
 
   // Fetch sentiment label for selected coin
   useEffect(() => {
@@ -422,35 +357,18 @@ const Dashboard = () => {
                   {/* Row 2: News, Social, Government */}
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 
-                    {/* News */}
-                    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-[500px]">
-                      <div className="px-4 py-3 border-b border-border bg-muted/30">
-                        <h3 className="text-sm font-semibold text-foreground">News</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4">
-                        <NewsSection
-                          coin={effectiveCoin}
-                          preferredCoins={userPreferredCoins}
-                          isStock={selectedAsset?.category === 'stock'}
-                          isForex={selectedAsset?.category === 'forex'}
-                        />
-                      </div>
-                      <div className="px-4 py-2 border-t border-border">
-                      </div>
+                    {/* General News Sentiment */}
+                    <div className="h-[500px] overflow-y-auto rounded-xl">
+                      <GeneralSentimentOverview
+                        market={selectedAsset?.category || 'crypto'}
+                        windowHours={24}
+                        compact
+                      />
                     </div>
 
-                    {/* Social */}
-                    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-[500px]">
-                      <div className="px-4 py-3 border-b border-border bg-muted/30">
-                        <h3 className="text-sm font-semibold text-foreground">Social</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4">
-                        <SocialSection
-                          coin={effectiveCoin}
-                          preferredCoins={userPreferredCoins}
-                          selectedAsset={selectedAsset}
-                        />
-                      </div>
+                    {/* General Social Sentiment */}
+                    <div className="h-[500px] overflow-y-auto rounded-xl">
+                      <SocialSentimentOverview asset={selectedAsset} windowHours={24} compact />
                     </div>
 
                     {/* Government Summary */}
@@ -464,103 +382,44 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Row 2.5: Whales (crypto only) + Market Shake + Currency Converter */}
-                  <div className={`grid grid-cols-1 md:grid-cols-2 ${selectedAsset?.category === 'crypto' ? 'xl:grid-cols-3' : ''} gap-4`}>
-                    {/* Whales - only shown for crypto assets */}
-                    {selectedAsset?.category === 'crypto' && (
-                      <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-[320px]">
-                        <div className="px-4 py-3 border-b border-border bg-muted/30">
-                          <h3 className="text-sm font-semibold text-foreground">Whales</h3>
-                        </div>
-                        <div className="flex-1 overflow-y-auto p-4">
-                          <WhalesTransaction coinId="btc" />
-                        </div>
-                      </div>
-                    )}
-                    <MarketShakePlaceholder
-                      data={marketShakeSummary}
-                      isMock={marketShakeIsMock}
-                      onRefresh={refreshMarketShakeSummary}
-                    />
+                  {/* Currency Converter */}
+                  <div className="w-full">
                     <CurrencyConverterCard />
                   </div>
 
-                  {/* Disclaimer near Market Shake/Converter */}
+                  {/* Disclaimer near the converter */}
                   <div className="w-full">
                     <RiskDisclaimer />
                   </div>
 
-                  {/* Row 3: Trade Comparison */}
-                  <div className="w-full">
-                    <DashboardTradeComparison
-                      assetGroups={groupedAssetsForPriceComparison}
-                      preferenceAssets={preferenceAssets}
-                    />
+                  {/* News */}
+                  <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-[500px]">
+                    <div className="px-4 py-3 border-b border-border bg-muted/30">
+                      <h3 className="text-sm font-semibold text-foreground">News</h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4">
+                      <NewsSection
+                        coin={effectiveCoin}
+                        preferredCoins={userPreferredCoins}
+                        isStock={selectedAsset?.category === 'stock'}
+                        isForex={selectedAsset?.category === 'forex'}
+                      />
+                    </div>
+                    <div className="px-4 py-2 border-t border-border">
+                    </div>
                   </div>
 
-                  {/* Row 3.5: General News Sentiment Overview (Task 1) */}
-                  <div className="w-full">
-                    <GeneralSentimentOverview 
-                      market={selectedAsset?.category || 'crypto'} 
-                      windowHours={24} 
-                    />
-                  </div>
-
-                  {/* Row 3.6: General Social Sentiment Overview (Task 2) */}
-                  <div className="w-full">
-                    <SocialSentimentOverview asset={selectedAsset} windowHours={24} />
-                  </div>
-
-                  {/* Row 4: Sentiment Analysis */}
-                  <div className="w-full">
-                    <SentimentAnalysisNoCoin assetGroups={groupedAssetsByCategory} />
-                  </div>
-
-                  {/* Row 5: Chart Patterns (Locked / Coming Soon) */}
-                  <div className="w-full">
-                    <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-                       {/* Header */}
-                      <div className="px-6 py-4 border-b border-border bg-muted/30">
-                        <h2 className="text-lg font-semibold text-foreground">
-                          Chart Pattern
-                        </h2>
-                      </div>
-                      <div className="relative h-[360px] md:h-[420px]">
-                        {/* Prominent blurred chart photo background */}
-                        <div
-                          className="absolute inset-0 pointer-events-none"
-                          style={{
-                            backgroundImage: `url(${chartBg})`,
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                            transform: "scale(1.08)",
-                            filter: "blur(10px)",
-                            opacity: 0.85,
-                          }}
-                        />
-
-                        {/* Overlay to keep text readable (tweak opacity if you want it more/less prominent) */}
-                        <div className="absolute inset-0 bg-background/55" />
-
-                        {/* Optional: subtle vignette for extra contrast */}
-                        <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-transparent to-background/35" />
-
-                        {/* Lock + explanation text */}
-                        <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
-                          <div className="mb-3 flex items-center gap-2">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted/60 border border-border/70">
-                              <FaLock className="text-muted-foreground" />
-                            </div>
-                            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Chart patterns
-                            </span>
-                          </div>
-
-                          <p className="text-sm font-medium text-foreground">
-                            Upgrade for chart pattern insights.
-                          </p>
-                        </div>
-                      </div>
+                  {/* Social */}
+                  <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col h-[500px]">
+                    <div className="px-4 py-3 border-b border-border bg-muted/30">
+                      <h3 className="text-sm font-semibold text-foreground">Social</h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4">
+                      <SocialSection
+                        coin={effectiveCoin}
+                        preferredCoins={userPreferredCoins}
+                        selectedAsset={selectedAsset}
+                      />
                     </div>
                   </div>
 
@@ -584,15 +443,6 @@ const Dashboard = () => {
                         />
                       </div>
                     </div>
-                    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
-                      <div className="px-4 py-3 border-b border-border bg-muted/30">
-                        <h3 className="text-sm font-semibold text-foreground">Summary</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4">
-                        <MarketSummary selectedAsset={selectedAsset} />
-                      </div>
-                    </div>
-                    <CurrencyConverter />
                   </div>
                 </div>
               </div>
@@ -627,14 +477,6 @@ const Dashboard = () => {
                           assetsOverride={preferenceAssets}
                           allowManage
                         />
-                      </div>
-                    </div>
-                    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
-                      <div className="px-4 py-3 border-b border-border bg-muted/30">
-                        <h3 className="text-sm font-semibold text-foreground">Summary</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4">
-                        <MarketSummary selectedAsset={selectedAsset} />
                       </div>
                     </div>
                   </div>

@@ -90,9 +90,14 @@ def main():
 
     startup_jobs = [
         ("data/news_ingestion.py", "News ingestion"),
-        ("data/government_daily_refresh.py", "Government daily refresh"),
+        # Populate social sentiment before long-running enrichment jobs. The
+        # government refresh can take a long time because it visits many
+        # sources sequentially; placing it first used to leave the social
+        # tables empty for the entire refresh.
         ("data/reddit_ingest.py", "Reddit ingest"),
         ("data/RedditScrapper.py", "Reddit scraper"),
+        ("data/youTubeScrapper.py", "YouTube scraper"),
+        ("data/telegramScrapper.py", "Telegram scraper"),
         ("data/update_crypto.py", "Critical update_crypto job"),
         ("data/update_stock_market.py", "Stock market snapshot"),
         ("data/calendar_ingestion.py", "Financial calendar ingestion"),
@@ -100,11 +105,10 @@ def main():
         ("data/binance_ingestion.py", "Binance ingestion"),
         ("data/coinGecko_ingestion.py", "CoinGecko ingestion"),
         ("data/CryptoPanic_CoinCompare.py", "CryptoPanic CoinCompare"),
-        ("data/youTubeScrapper.py", "YouTube scraper"),
-        ("data/telegramScrapper.py", "Telegram scraper"),        
         ("ai/forecasting/src/multicoin_run_pipeline.py", "Multicoin run pipeline"),
         ("ai/sentiment/src/coins_and_market_sentiment_analysis.py", "Sentiment analysis"),
         ("backend/database/scripts/data_archival.py", "Data archival"),
+        ("data/government_daily_refresh.py", "Government daily refresh"),
     ]
 
     logger.info("=== STARTING UPSEQUENCE EXECUTION ===")

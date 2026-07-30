@@ -9,7 +9,7 @@ import { apiService } from '../services/api';
  * 展示新闻的通用平均情绪 (Task 1 实现)
  * 使用 /api/news/sentiment/summary 端点
  */
-export default function GeneralSentimentOverview({ market = 'crypto', windowHours = 24 }) {
+export default function GeneralSentimentOverview({ market = 'crypto', windowHours = 24, compact = false }) {
   const cacheKey = `general-news-sentiment:${market}:${windowHours}`;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -213,7 +213,7 @@ export default function GeneralSentimentOverview({ market = 'crypto', windowHour
       </div>
 
       {/* 主要指标 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className={`grid grid-cols-1 gap-4 mb-6 ${compact ? '' : 'md:grid-cols-3'}`}>
         {/* 主导情绪 */}
         <div className={`${config.bgColor} rounded-lg p-4`}>
           <div className="flex items-center gap-2 mb-2">
