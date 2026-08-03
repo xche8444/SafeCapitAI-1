@@ -197,13 +197,13 @@ const FALLBACK_ASSET = {
   market: 'crypto',
 };
 
-function toFiniteNumber(value) {
+export function toFiniteNumber(value) {
   if (value === null || value === undefined || value === '') return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }
 
-function clampScore(score) {
+export function clampScore(score) {
   const numeric = toFiniteNumber(score);
   if (numeric === null) return null;
   if (numeric > 1 && numeric <= 100) {
@@ -212,7 +212,7 @@ function clampScore(score) {
   return Math.max(-1, Math.min(1, numeric));
 }
 
-function extractFirstValidScore(object, candidateFields) {
+export function extractFirstValidScore(object, candidateFields) {
   if (!object || typeof object !== 'object') return null;
   for (const field of candidateFields) {
     const value = clampScore(object[field]);
@@ -221,14 +221,14 @@ function extractFirstValidScore(object, candidateFields) {
   return null;
 }
 
-function firstNonNull(...values) {
+export function firstNonNull(...values) {
   for (const value of values) {
     if (value !== null && value !== undefined && value !== '') return value;
   }
   return null;
 }
 
-function averageValidScores(items, candidateFields) {
+export function averageValidScores(items, candidateFields) {
   const rows = Array.isArray(items) ? items : [];
   const scores = rows
     .map((item) => extractFirstValidScore(item, candidateFields))
@@ -240,7 +240,7 @@ function averageValidScores(items, candidateFields) {
   };
 }
 
-function normalizeTimestamp(value) {
+export function normalizeTimestamp(value) {
   if (value === null || value === undefined || value === '') return null;
   let timestamp = null;
 
@@ -256,7 +256,7 @@ function normalizeTimestamp(value) {
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
 }
 
-function extractTimestampFromObject(object) {
+export function extractTimestampFromObject(object) {
   if (!object || typeof object !== 'object') return null;
 
   for (const field of TIMESTAMP_FIELDS) {
@@ -267,7 +267,7 @@ function extractTimestampFromObject(object) {
   return null;
 }
 
-function latestIsoTimestamp(...timestamps) {
+export function latestIsoTimestamp(...timestamps) {
   const parsed = timestamps
     .filter(Boolean)
     .map((value) => new Date(value).getTime())
@@ -276,7 +276,7 @@ function latestIsoTimestamp(...timestamps) {
   return parsed.length ? new Date(Math.max(...parsed)).toISOString() : null;
 }
 
-function extractLatestTimestamp(payload, items = []) {
+export function extractLatestTimestamp(payload, items = []) {
   const nestedPayloads = [
     payload,
     payload?.summary,
@@ -294,14 +294,14 @@ function extractLatestTimestamp(payload, items = []) {
   return latestIsoTimestamp(payloadTimestamp, itemTimestamp);
 }
 
-function normalizeConfidence(value) {
+export function normalizeConfidence(value) {
   const numeric = toFiniteNumber(value);
   if (numeric === null) return null;
   if (numeric > 1 && numeric <= 100) return clamp01(numeric / 100);
   return clamp01(numeric);
 }
 
-function extractConfidenceValues(object) {
+export function extractConfidenceValues(object) {
   if (!object || typeof object !== 'object') return [];
 
   return CONFIDENCE_FIELDS
@@ -309,7 +309,7 @@ function extractConfidenceValues(object) {
     .filter((value) => value !== null);
 }
 
-function extractAverageConfidence(payload, items = []) {
+export function extractAverageConfidence(payload, items = []) {
   const nestedPayloads = [
     payload,
     payload?.summary,
@@ -326,14 +326,14 @@ function extractAverageConfidence(payload, items = []) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function extractSourceMetadata(payload, items = []) {
+export function extractSourceMetadata(payload, items = []) {
   return {
     latestTimestamp: extractLatestTimestamp(payload, items),
     confidence: extractAverageConfidence(payload, items),
   };
 }
 
-function getSentimentLabel(score) {
+export function getSentimentLabel(score) {
   const numeric = toFiniteNumber(score);
   if (numeric === null) return 'Unavailable';
   if (numeric > 0.15) return 'Positive';
@@ -341,7 +341,7 @@ function getSentimentLabel(score) {
   return 'Neutral';
 }
 
-function normalizeAssetType(value) {
+export function normalizeAssetType(value) {
   const raw = `${value || ''}`.trim().toLowerCase();
   if (raw === 'stocks' || raw === 'equity') return 'stock';
   if (raw === 'fx') return 'forex';
@@ -350,7 +350,7 @@ function normalizeAssetType(value) {
   return '';
 }
 
-function inferAssetType(symbol, name) {
+export function inferAssetType(symbol, name) {
   const upper = `${symbol || ''}`.trim().toUpperCase();
   const text = `${symbol || ''} ${name || ''}`.toLowerCase();
   if (['BTC', 'ETH', 'SOL'].includes(upper)) return 'crypto';
@@ -359,7 +359,7 @@ function inferAssetType(symbol, name) {
   return 'crypto';
 }
 
-function normalizeAssetFromInputs(locationState, searchParams) {
+export function normalizeAssetFromInputs(locationState, searchParams) {
   const selectedAsset = locationState?.selectedAsset || null;
   const effectiveCoin = locationState?.effectiveCoin || null;
 
@@ -396,7 +396,7 @@ function normalizeAssetFromInputs(locationState, searchParams) {
   };
 }
 
-function subredditForAsset(asset) {
+export function subredditForAsset(asset) {
   const ticker = `${asset?.symbol || ''}`.toLowerCase();
   const category = `${asset?.assetType || asset?.market || ''}`.toLowerCase();
 
@@ -437,7 +437,7 @@ function subredditForAsset(asset) {
   return 'CryptoCurrency';
 }
 
-function extractItems(payload) {
+export function extractItems(payload) {
   if (!payload || typeof payload !== 'object') return [];
   return (
     (Array.isArray(payload.items) && payload.items)
@@ -453,21 +453,21 @@ function extractItems(payload) {
   );
 }
 
-function clampImportanceComponent(value) {
+export function clampImportanceComponent(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value));
 }
 
-function clampImportance(value) {
+export function clampImportance(value) {
   if (!Number.isFinite(value)) return 1;
   return Math.min(2, Math.max(1, value));
 }
 
-function normalizeImportance(value) {
+export function normalizeImportance(value) {
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
-function calculatePostRecencyScore(createdUtc, nowMs = Date.now()) {
+export function calculatePostRecencyScore(createdUtc, nowMs = Date.now()) {
   const timestampSeconds = toFiniteNumber(createdUtc);
   if (timestampSeconds === null) return 0;
 
@@ -480,13 +480,13 @@ function calculatePostRecencyScore(createdUtc, nowMs = Date.now()) {
   return 0;
 }
 
-function calculateRawPostEngagement(post) {
+export function calculateRawPostEngagement(post) {
   const score = Math.max(toFiniteNumber(post?.score) ?? 0, 0);
   const comments = Math.max(toFiniteNumber(post?.num_comments) ?? 0, 0);
   return Math.log1p(score) + 1.5 * Math.log1p(comments);
 }
 
-function normalizeIntegrityText(value) {
+export function normalizeIntegrityText(value) {
   return `${value || ''}`
     .toLowerCase()
     .replace(/https?:\/\/\S+/g, ' ')
@@ -495,7 +495,7 @@ function normalizeIntegrityText(value) {
     .trim();
 }
 
-function tokenSet(text) {
+export function tokenSet(text) {
   return new Set(
     normalizeIntegrityText(text)
       .split(' ')
@@ -504,7 +504,7 @@ function tokenSet(text) {
   );
 }
 
-function jaccardSimilarity(leftText, rightText) {
+export function jaccardSimilarity(leftText, rightText) {
   const left = tokenSet(leftText);
   const right = tokenSet(rightText);
   if (!left.size || !right.size) return 0;
@@ -513,7 +513,7 @@ function jaccardSimilarity(leftText, rightText) {
   return union ? intersection / union : 0;
 }
 
-function clusterByText(items, getText, similarityThreshold = 0.90) {
+export function clusterByText(items, getText, similarityThreshold = 0.90) {
   const rows = (Array.isArray(items) ? items : [])
     .map((item, index) => ({
       item,
@@ -551,7 +551,7 @@ function clusterByText(items, getText, similarityThreshold = 0.90) {
   };
 }
 
-function temporalBurstScore(timestamps) {
+export function temporalBurstScore(timestamps) {
   const values = timestamps
     .map((timestamp) => normalizeTimestamp(timestamp))
     .map((timestamp) => timestamp ? new Date(timestamp).getTime() : null)
@@ -567,7 +567,7 @@ function temporalBurstScore(timestamps) {
   return 0;
 }
 
-function sentimentDirection(score) {
+export function sentimentDirection(score) {
   const numeric = clampScore(score);
   if (numeric === null) return null;
   if (numeric > 0.15) return 'positive';
@@ -575,7 +575,7 @@ function sentimentDirection(score) {
   return 'neutral';
 }
 
-function sentimentStats(items) {
+export function sentimentStats(items) {
   const scores = (Array.isArray(items) ? items : [])
     .map((item) => extractFirstValidScore(item, SCORE_FIELDS))
     .filter((score) => score !== null);
@@ -605,23 +605,23 @@ function sentimentStats(items) {
   };
 }
 
-function largestCluster(clusters) {
+export function largestCluster(clusters) {
   return (Array.isArray(clusters) ? clusters : [])
     .slice()
     .sort((left, right) => right.items.length - left.items.length)[0] || null;
 }
 
-function integrityReliabilityFromRisk(integrityRisk) {
+export function integrityReliabilityFromRisk(integrityRisk) {
   return Math.max(MIN_VALID_SOURCE_RELIABILITY, 1 - clamp01(integrityRisk));
 }
 
-function topComponentName(components = {}) {
+export function topComponentName(components = {}) {
   const entries = Object.entries(components).filter(([, value]) => Number.isFinite(value));
   if (!entries.length) return 'available neutral factors';
   return entries.reduce((max, current) => current[1] > max[1] ? current : max)[0];
 }
 
-function newsIntegrityText(item) {
+export function newsIntegrityText(item) {
   return [
     item?.title,
     item?.headline,
@@ -631,7 +631,7 @@ function newsIntegrityText(item) {
   ].filter(Boolean).join(' ');
 }
 
-function postIntegrityText(post) {
+export function postIntegrityText(post) {
   return [
     post?.title,
     post?.selftext,
@@ -640,7 +640,7 @@ function postIntegrityText(post) {
   ].filter(Boolean).join(' ');
 }
 
-function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
+export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
   const items = Array.isArray(newsItems) ? newsItems : [];
   const limitations = [];
   const explanation = [
@@ -749,7 +749,7 @@ function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
   };
 }
 
-function calculateSocialIntegrityRisk(posts, selectedAsset) {
+export function calculateSocialIntegrityRisk(posts, selectedAsset) {
   const rows = Array.isArray(posts) ? posts : [];
   const limitations = [
     'Team-proposed rule-based prototype for possible social coordination risk.',
@@ -892,7 +892,7 @@ function calculateSocialIntegrityRisk(posts, selectedAsset) {
   };
 }
 
-function calculateSocialImportance(posts) {
+export function calculateSocialImportance(posts) {
   const rows = Array.isArray(posts) ? posts : [];
   if (!rows.length) {
     return {
@@ -956,7 +956,7 @@ function calculateSocialImportance(posts) {
   };
 }
 
-function normalizeNewsTopics(topics) {
+export function normalizeNewsTopics(topics) {
   if (!topics) return '';
   if (typeof topics === 'string') return topics;
   if (Array.isArray(topics)) {
@@ -974,7 +974,7 @@ function normalizeNewsTopics(topics) {
   return '';
 }
 
-function newsEventText(item) {
+export function newsEventText(item) {
   return [
     item?.title,
     item?.headline,
@@ -987,7 +987,7 @@ function newsEventText(item) {
     .join(' ');
 }
 
-function calculateSingleNewsEventImpact(item) {
+export function calculateSingleNewsEventImpact(item) {
   const text = newsEventText(item);
   if (!text) return 0.2;
   if (HIGH_IMPACT_NEWS_PATTERNS.some((pattern) => pattern.test(text))) return 1.0;
@@ -995,7 +995,7 @@ function calculateSingleNewsEventImpact(item) {
   return 0.2;
 }
 
-function domainFromNewsItem(item) {
+export function domainFromNewsItem(item) {
   const directDomain = firstNonNull(
     item?.source_domain,
     item?.sourceDomain,
@@ -1016,14 +1016,14 @@ function domainFromNewsItem(item) {
   }
 }
 
-function calculateNewsSourceBreadth(items) {
+export function calculateNewsSourceBreadth(items) {
   const domains = (Array.isArray(items) ? items : [])
     .map((item) => domainFromNewsItem(item))
     .filter(Boolean);
   return clampImportanceComponent(new Set(domains).size / 10);
 }
 
-function calculateNewsEventBreadth(items) {
+export function calculateNewsEventBreadth(items) {
   const matchedTypes = new Set();
   (Array.isArray(items) ? items : []).forEach((item) => {
     const text = newsEventText(item);
@@ -1037,7 +1037,7 @@ function calculateNewsEventBreadth(items) {
   return clampImportanceComponent(matchedTypes.size / 5);
 }
 
-function calculateNewsImportance(items) {
+export function calculateNewsImportance(items) {
   const rows = Array.isArray(items) ? items : [];
   if (!rows.length) {
     return {
@@ -1077,7 +1077,7 @@ function calculateNewsImportance(items) {
   };
 }
 
-function calculateDynamicBaseWeights(news, social, government) {
+export function calculateDynamicBaseWeights(news, social, government) {
   const importance = {
     news: normalizeImportance(news?.importance),
     social: normalizeImportance(social?.importance),
@@ -1108,7 +1108,7 @@ function calculateDynamicBaseWeights(news, social, government) {
   };
 }
 
-function sourceResult(overrides) {
+export function sourceResult(overrides) {
   const governmentImportance = calculateGovernmentImportance();
   return {
     score: null,
@@ -1143,7 +1143,7 @@ function sourceResult(overrides) {
   };
 }
 
-function governmentScopeFromPayload(payload, selectedAsset) {
+export function governmentScopeFromPayload(payload, selectedAsset) {
   const responseSymbol = `${payload?.asset?.symbol || payload?.asset?.canonical_asset || ''}`.trim().toUpperCase();
   const responseAssetType = `${payload?.asset?.asset_type || payload?.asset?.assetType || ''}`.trim().toLowerCase();
   const selectedSymbol = `${selectedAsset?.symbol || ''}`.trim().toUpperCase();
@@ -1175,7 +1175,7 @@ function governmentScopeFromPayload(payload, selectedAsset) {
   return 'government_macro_context';
 }
 
-function governmentFeedMetadata(payload) {
+export function governmentFeedMetadata(payload) {
   const feedItems = [
     ...(Array.isArray(payload?.feed_preview) ? payload.feed_preview : []),
     ...(Array.isArray(payload?.items) ? payload.items : []),
@@ -1201,7 +1201,7 @@ function governmentFeedMetadata(payload) {
   return { feedCanonicalAssets, feedAssetTypes, directnessValues };
 }
 
-function logGovernmentScopeCheck(endpoint, body, selectedAsset, extracted) {
+export function logGovernmentScopeCheck(endpoint, body, selectedAsset, extracted) {
   const { feedCanonicalAssets, feedAssetTypes, directnessValues } = governmentFeedMetadata(body);
   console.log('[CrossSourceSentiment] Government scope check:', {
     endpoint,
@@ -1216,7 +1216,7 @@ function logGovernmentScopeCheck(endpoint, body, selectedAsset, extracted) {
   });
 }
 
-function extractGovernmentScoreAndCount(payload, selectedAsset) {
+export function extractGovernmentScoreAndCount(payload, selectedAsset) {
   const summary = payload?.summary || {};
   const assetSentiment = summary?.asset_sentiment || {};
   const generalSentiment = summary?.general_news_sentiment || {};
@@ -1256,19 +1256,19 @@ function extractGovernmentScoreAndCount(payload, selectedAsset) {
   };
 }
 
-function clamp01(value) {
+export function clamp01(value) {
   if (!Number.isFinite(value)) return 1;
   return Math.min(1, Math.max(0, value));
 }
 
-function calculateCoverageRisk(count, targetCount) {
+export function calculateCoverageRisk(count, targetCount) {
   if (!Number.isFinite(count) || count <= 0) return 1;
   if (!Number.isFinite(targetCount) || targetCount <= 0) return 1;
 
   return clamp01(1 - count / targetCount);
 }
 
-function calculateRelevanceRisk(scope) {
+export function calculateRelevanceRisk(scope) {
   if (!scope) return 0.85;
 
   const normalizedScope = String(scope).toLowerCase();
@@ -1286,7 +1286,7 @@ function calculateRelevanceRisk(scope) {
   return 0.85;
 }
 
-function calculateFreshnessRisk(source, sourceKey) {
+export function calculateFreshnessRisk(source, sourceKey) {
   const candidates = [
     source?.latestTimestamp,
     source?.latest_timestamp,
@@ -1322,7 +1322,7 @@ function calculateFreshnessRisk(source, sourceKey) {
   return clamp01(ageHours / maxAgeHours);
 }
 
-function calculateConfidenceRisk(source, sourceKey) {
+export function calculateConfidenceRisk(source, sourceKey) {
   const candidates = [
     source?.confidence,
     source?.sentimentConfidence,
@@ -1346,7 +1346,7 @@ function calculateConfidenceRisk(source, sourceKey) {
   return clamp01(1 - avgConfidence);
 }
 
-function combineRiskComponents(components) {
+export function combineRiskComponents(components) {
   const risk =
     RISK_COMPONENT_WEIGHTS.coverage * components.coverageRisk +
     RISK_COMPONENT_WEIGHTS.relevance * components.relevanceRisk +
@@ -1357,7 +1357,7 @@ function combineRiskComponents(components) {
   return clamp01(risk);
 }
 
-function buildRiskBreakdown(source, sourceKey) {
+export function buildRiskBreakdown(source, sourceKey) {
   if (!source || !Number.isFinite(source.score) || !source.count) {
     const components = {
       coverageRisk: 1,
@@ -1390,7 +1390,7 @@ function buildRiskBreakdown(source, sourceKey) {
   };
 }
 
-function getRiskLabel(risk) {
+export function getRiskLabel(risk) {
   if (risk === null || risk === undefined) return 'Unavailable';
   if (risk < 0.25) return 'Low';
   if (risk < 0.5) return 'Medium';
@@ -1398,7 +1398,7 @@ function getRiskLabel(risk) {
   return 'Very High';
 }
 
-function getRiskClassName(risk) {
+export function getRiskClassName(risk) {
   const label = getRiskLabel(risk);
   if (label === 'Low') return 'text-green-600 dark:text-green-400';
   if (label === 'Medium') return 'text-orange-600 dark:text-orange-300';
@@ -1407,7 +1407,7 @@ function getRiskClassName(risk) {
   return 'text-muted-foreground';
 }
 
-function calculateRiskAdjustedOverall(news, social, government) {
+export function calculateRiskAdjustedOverall(news, social, government) {
   const newsRiskBreakdown = buildRiskBreakdown(news, 'news');
   const socialRiskBreakdown = buildRiskBreakdown(social, 'social');
   const governmentRiskBreakdown = buildRiskBreakdown(government, 'government');
@@ -1526,7 +1526,7 @@ function calculateRiskAdjustedOverall(news, social, government) {
   };
 }
 
-function calculateDisagreement(sources) {
+export function calculateDisagreement(sources) {
   const validScores = sources
     .map((source) => source.score)
     .filter((score) => Number.isFinite(score));
@@ -1574,7 +1574,7 @@ function calculateDisagreement(sources) {
   };
 }
 
-function calculateOverall(news, social, government) {
+export function calculateOverall(news, social, government) {
   const weighted = calculateRiskAdjustedOverall(news, social, government);
   const disagreement = calculateDisagreement([news, social, government]);
   return {
@@ -1583,11 +1583,11 @@ function calculateOverall(news, social, government) {
   };
 }
 
-function sourceWeightByKey(weights, key) {
+export function sourceWeightByKey(weights, key) {
   return (weights || []).find((source) => source.key === key) || null;
 }
 
-function getRiskDriverLabel(driver) {
+export function getRiskDriverLabel(driver) {
   const labels = {
     coverage: 'coverage',
     relevance: 'asset relevance',
@@ -1598,7 +1598,7 @@ function getRiskDriverLabel(driver) {
   return labels[driver] || driver;
 }
 
-function getDominantWeightedSource(weights = []) {
+export function getDominantWeightedSource(weights = []) {
   const valid = weights
     .filter((source) => Number.isFinite(source.score) && Number.isFinite(source.finalWeight))
     .sort((left, right) => right.finalWeight - left.finalWeight);
@@ -1606,13 +1606,13 @@ function getDominantWeightedSource(weights = []) {
   return valid[0] || null;
 }
 
-function sourceStatusText(result) {
+export function sourceStatusText(result) {
   if (result?.status === 'error') return 'Source unavailable';
   if (!Number.isFinite(result?.score)) return 'No usable score';
   return `${result.count ?? 0} item${Number(result.count) === 1 ? '' : 's'} used`;
 }
 
-function sourceWeightNote(label, result, weight, reason) {
+export function sourceWeightNote(label, result, weight, reason) {
   if (!weight || !Number.isFinite(weight.risk) || !Number.isFinite(weight.finalWeight)) {
     return {
       label,
@@ -1650,7 +1650,7 @@ function sourceWeightNote(label, result, weight, reason) {
   };
 }
 
-function newsWeightReason(news) {
+export function newsWeightReason(news) {
   const count = news.count ?? 0;
   const specificity = news.scope === 'asset_specific'
     ? 'asset-specific'
@@ -1658,12 +1658,12 @@ function newsWeightReason(news) {
   return `because it has ${count} ${specificity} articles.`;
 }
 
-function socialWeightReason(social) {
+export function socialWeightReason(social) {
   const count = social.count ?? 0;
   return `because it has ${count} posts, but social media data is noisier by default.`;
 }
 
-function governmentWeightReason(government) {
+export function governmentWeightReason(government) {
   const importance = government?.importanceComponents || {};
   const horizonDays = Number(importance.calendarHorizonDays) || 10;
   const upcomingMeetings = Array.isArray(importance.upcomingMeetings)
@@ -1682,7 +1682,7 @@ function governmentWeightReason(government) {
   return `because the available ${horizonDays}-day calendar contains no qualifying policy meeting for a top-ten economy. Government Importance therefore stays at the 1.000 default before the existing Source Risk adjustment. Its current signal scope is ${government.scope || 'unknown'}.`;
 }
 
-function generateExplanationModel(news, social, government, aggregate, weights = []) {
+export function generateExplanationModel(news, social, government, aggregate, weights = []) {
   const disagreement = aggregate?.disagreement || {
     level: 'Unavailable',
     spread: null,
@@ -1801,7 +1801,7 @@ function generateExplanationModel(news, social, government, aggregate, weights =
   };
 }
 
-function scoreClassName(score) {
+export function scoreClassName(score) {
   const label = getSentimentLabel(score);
   if (label === 'Positive') return 'bg-green-500/15 text-green-600 dark:text-green-400';
   if (label === 'Negative') return 'bg-red-500/15 text-red-600 dark:text-red-400';
@@ -1809,35 +1809,35 @@ function scoreClassName(score) {
   return 'bg-muted text-muted-foreground';
 }
 
-function formatScore(score) {
+export function formatScore(score) {
   return Number.isFinite(score) ? score.toFixed(4) : 'Unavailable';
 }
 
-function formatWeight(weight) {
+export function formatWeight(weight) {
   return Number.isFinite(weight) ? `${(weight * 100).toFixed(1)}%` : '0.0%';
 }
 
-function formatImportance(importance) {
+export function formatImportance(importance) {
   return Number.isFinite(importance) ? importance.toFixed(3) : '1.000';
 }
 
-function formatRiskValue(value) {
+export function formatRiskValue(value) {
   if (!Number.isFinite(value)) return 'N/A';
   return value.toFixed(2);
 }
 
-function formatTimestamp(value) {
+export function formatTimestamp(value) {
   const timestamp = normalizeTimestamp(value);
   if (!timestamp) return 'Unavailable';
   return new Date(timestamp).toLocaleString();
 }
 
-function formatConfidence(value) {
+export function formatConfidence(value) {
   const confidence = normalizeConfidence(value);
   return confidence === null ? 'N/A' : `${(confidence * 100).toFixed(0)}%`;
 }
 
-function formatRisk(source) {
+export function formatRisk(source) {
   if (!source || !Number.isFinite(source.risk)) {
     return 'Unavailable';
   }
@@ -2195,12 +2195,6 @@ function SourceCard({ title, icon, result, weight, onOpenGovernmentSchedule = nu
     </div>
   );
 }
-
-export {
-  calculateNewsIntegrityRisk,
-  calculateSocialIntegrityRisk,
-  calculateRiskAdjustedOverall,
-};
 
 export default function CrossSourceSentimentPage() {
   const location = useLocation();
