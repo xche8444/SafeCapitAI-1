@@ -421,9 +421,7 @@ def _run_detection_job(
 
     try:
         period = {
-            "30m": "60d",
             "1h": "60d",
-            "4h": "730d",
             "1d": "2y",
             "1wk": "10y",
         }.get(interval, "60d")

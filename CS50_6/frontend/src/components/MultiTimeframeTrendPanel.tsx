@@ -74,12 +74,6 @@ const MultiTimeframeTrendPanel = ({
                     confidence: 'Pending',
                     tone: 'neutral' as const,
                 },
-                {
-                    timeframe: '30m',
-                    trend: 'Updating',
-                    confidence: 'Pending',
-                    tone: 'neutral' as const,
-                },
             ];
 
     return (

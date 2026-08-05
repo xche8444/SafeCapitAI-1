@@ -23,7 +23,11 @@ from detection_tasks import (
 )
 patterns_bp = Blueprint("patterns", __name__)
 _SYMBOL_PATTERN = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
-_VALID_INTERVALS = {"30m", "1h", "4h", "1d", "1wk"}
+# Only intervals natively supported by the upstream data source (Yahoo Finance).
+# "30m" and "4h" were removed: Yahoo has no 4h interval and there is no
+# resampling logic, so those requests always returned empty and blocked the
+# multi-timeframe trend panel from ever becoming ready.
+_VALID_INTERVALS = {"1h", "1d", "1wk"}
 
 
 def _normalize_symbol(raw_symbol):
@@ -155,7 +159,7 @@ def get_cached_detection():
 
     return jsonify(result)
 
-_REQUIRED_TREND_INTERVALS = ("30m", "1h", "4h", "1d", "1wk")
+_REQUIRED_TREND_INTERVALS = ("1h", "1d", "1wk")
 
 
 @patterns_bp.route("/detection/multitimeframe/ensure", methods=["POST"])

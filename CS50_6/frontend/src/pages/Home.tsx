@@ -250,7 +250,7 @@ export default function Home() {
     }
 
     // Multi-timeframe result is symbol + language based.
-    // It already contains 30m, 1H, 1D, and 1W, so it should not depend on chart interval.
+    // It already contains 1H, 1D, and 1W, so it should not depend on chart interval.
     const detectionSymbol = normalizeSymbolForDetection(selectedSymbol);
     const cacheKey = `${detectionSymbol}_multitimeframe_${lang}`;
     const memo = detectionCacheRef.current.get(cacheKey);
@@ -636,6 +636,9 @@ export default function Home() {
   };
 
   const buildMultiTimeframeTrendRows = () => {
+    // Only the timeframes the data source actually supports (1h / 1d / 1wk).
+    // "4H" and "30m" were removed: Yahoo Finance has no 4h interval and there is
+    // no resampling, so those rows could never refresh and would go stale.
     const rows = [
       {
         timeframe: '1W',
@@ -646,23 +649,13 @@ export default function Home() {
         data: results?.midTerm ?? null,
       },
       {
-        timeframe: '4H',
-        data: results?.fourHourTerm ?? null,
-      },
-      {
         timeframe: '1H',
         data: results?.shortTerm ?? null,
-      },
-      {
-        timeframe: '30m',
-        data: results?.microTerm ?? null,
       },
     ];
 
     const statusKey: Record<string, string> = {
-      '30m': '30m',
       '1H': '1h',
-      '4H': '4h',
       '1D': '1d',
       '1W': '1wk',
     };
@@ -695,7 +688,6 @@ export default function Home() {
       '1W': 4,
       '1D': 3,
       '1H': 2,
-      '30m': 1,
     };
 
     const score = availableRows.reduce((total, row) => {
@@ -757,16 +749,16 @@ export default function Home() {
       };
     }
 
-    const weights: Record<string, number> = { '1W': 4, '1D': 3, '4H': 2, '1H': 1.5, '30m': 1 };
+    const weights: Record<string, number> = { '1W': 4, '1D': 3, '1H': 1.5 };
     const signed = (tone: string) => (tone === 'positive' ? 1 : tone === 'negative' ? -1 : 0);
     const netOf = (tfs: string[]) =>
       availableRows
         .filter(r => tfs.includes(r.timeframe))
         .reduce((sum, r) => sum + signed(r.tone) * (weights[r.timeframe] ?? 1), 0);
 
-    const higherNet = netOf(['1W', '1D', '4H']);
-    const lowerNet = netOf(['1H', '30m']);
-    const total = netOf(['1W', '1D', '4H', '1H', '30m']);
+    const higherNet = netOf(['1W', '1D']);
+    const lowerNet = netOf(['1H']);
+    const total = netOf(['1W', '1D', '1H']);
 
     let state = 'Sideways';
     if ((higherNet > 0 && lowerNet < 0) || (higherNet < 0 && lowerNet > 0)) {
@@ -782,7 +774,7 @@ export default function Home() {
   const trendIndicator = deriveTrendIndicator();
 
   const trendSummary = multiTimeframeTrendRows.length
-    ? 'Weighted by higher timeframe direction from available 30m, 1H, 1D, and 1W signals.'
+    ? 'Weighted by higher timeframe direction from available 1H, 1D, and 1W signals.'
     : 'No timeframe trend data available yet.';
   const usageNotice = (() => {
     const billing = detectionData?.billing;
