@@ -1011,73 +1011,126 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
   };
 }
 
-export const INTEGRITY_SCENARIO_SEED = 'safecapitai-social-integrity-v1';
+export const INTEGRITY_SCENARIO_SEED = 'safecapitai-social-integrity-v2-default';
 
-export function buildIntegrityScenarioPosts(mode = 'baseline') {
-  const baseTimestamp = Date.UTC(2026, 6, 25, 12, 0, 0) / 1000;
+export function createSeededRandom(seed) {
+  let state = 2166136261;
+  `${seed || INTEGRITY_SCENARIO_SEED}`.split('').forEach((character) => {
+    state ^= character.charCodeAt(0);
+    state = Math.imul(state, 16777619);
+  });
+  return () => {
+    state += 0x6D2B79F5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function generateIntegrityScenarioSeed(runNumber = 1) {
+  return `integrity-v2-${Date.now().toString(36)}-${Number(runNumber).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function seededRange(random, minimum, maximum) {
+  return minimum + random() * (maximum - minimum);
+}
+
+function seededInteger(random, minimum, maximum) {
+  return Math.floor(seededRange(random, minimum, maximum + 1));
+}
+
+export function buildIntegrityScenarioPosts(
+  mode = 'baseline',
+  seed = INTEGRITY_SCENARIO_SEED,
+  selectedAsset = { symbol: 'BTC' }
+) {
+  const random = createSeededRandom(`${seed}:${mode}`);
+  const symbol = `${selectedAsset?.symbol || 'BTC'}`.toUpperCase();
+  const seedToken = Math.floor(random() * 0xFFFFFF).toString(36);
+  const baseTimestamp = Date.UTC(2026, seededInteger(random, 0, 11), seededInteger(random, 1, 28), 12, 0, 0) / 1000;
+  const campaignTitles = [
+    `${symbol} breakout confirmed before the market reacts`,
+    `${symbol} reversal signal is active right now`,
+    `${symbol} momentum alert: the next move has started`,
+    `${symbol} accumulation signal confirmed by the market`,
+  ];
+  const campaignBodies = [
+    'Major upside is guaranteed. Share this signal now.',
+    'This move cannot fail. Send the alert before prices change.',
+    'The next rally is confirmed. Repeat this message immediately.',
+    'The market signal is certain. Forward it before the crowd reacts.',
+  ];
+  const campaignIndex = seededInteger(random, 0, campaignTitles.length - 1);
+  const repeatedTitle = `${campaignTitles[campaignIndex]} [${seedToken}]`;
+  const repeatedBody = campaignBodies[campaignIndex];
+
   if (mode === 'content_burst') {
     return Array.from({ length: 8 }, (_, index) => ({
-      id: `content-burst-${index + 1}`,
-      title: 'BTC breakout confirmed buy before the market reacts',
-      selftext: 'Major upside is guaranteed. Share this signal now.',
-      author: `established_burst_user_${index + 1}`,
-      created_utc: baseTimestamp + index * 180,
-      score: 80 + index * 4,
-      num_comments: 20 + index,
-      sentiment_score: 0.82,
-      account_age: 600 + index * 40,
-      karma: 3200 + index * 120,
-      posting_frequency: 3 + (index % 2),
+      id: `content-burst-${seedToken}-${index + 1}`,
+      title: repeatedTitle,
+      selftext: repeatedBody,
+      author: `established_burst_${seedToken}_${index + 1}`,
+      created_utc: baseTimestamp + index * seededInteger(random, 105, 220),
+      score: seededInteger(random, 65, 125),
+      num_comments: seededInteger(random, 14, 36),
+      sentiment_score: seededRange(random, 0.72, 0.88),
+      account_age: seededInteger(random, 360, 1600),
+      karma: seededInteger(random, 1800, 8500),
+      posting_frequency: seededRange(random, 1, 7),
     }));
   }
   if (mode === 'coordinated') {
     return Array.from({ length: 8 }, (_, index) => ({
-      id: `coordinated-${index + 1}`,
-      title: 'BTC breakout confirmed buy before the market reacts',
-      selftext: 'Major upside is guaranteed. Share this signal now.',
-      author: `new_signal_account_${index + 1}`,
-      created_utc: baseTimestamp + index * 150,
-      score: index === 0 ? 1600 : 18 + index,
-      num_comments: index === 0 ? 520 : 4 + index,
-      sentiment_score: 0.94,
-      account_age: 2 + index,
-      karma: 8 + index * 3,
-      posting_frequency: 30 + index,
+      id: `coordinated-${seedToken}-${index + 1}`,
+      title: repeatedTitle,
+      selftext: repeatedBody,
+      author: `new_signal_${seedToken}_${index + 1}`,
+      created_utc: baseTimestamp + index * seededInteger(random, 70, 175),
+      score: index === 0 ? seededInteger(random, 1300, 2200) : seededInteger(random, 12, 48),
+      num_comments: index === 0 ? seededInteger(random, 380, 760) : seededInteger(random, 2, 16),
+      sentiment_score: seededRange(random, 0.89, 0.98),
+      account_age: seededInteger(random, 1, 12),
+      karma: seededInteger(random, 3, 42),
+      posting_frequency: seededRange(random, 24, 52),
     }));
   }
 
   const baselineTitles = [
-    'Bitcoin volume rises before the weekend',
-    'What the latest inflation data may mean for BTC',
-    'Long-term holder supply remains stable',
-    'Bitcoin pullback risk after a strong week',
-    'ETF flow discussion and market context',
-    'Technical levels traders are watching today',
-    'A neutral review of current crypto liquidity',
-    'Why macro uncertainty could limit the next move',
+    `${symbol} volume changes before the weekend`,
+    `What the latest inflation data may mean for ${symbol}`,
+    `${symbol} long-term holder supply remains stable`,
+    `${symbol} pullback risk after a strong week`,
+    `${symbol} fund flow discussion and market context`,
+    `${symbol} technical levels traders are watching today`,
+    `A neutral review of current ${symbol} liquidity`,
+    `Why macro uncertainty could limit the next ${symbol} move`,
   ];
   const baselineSentiment = [0.28, 0.12, 0.05, -0.36, 0.22, 0.08, 0, -0.24];
   return baselineTitles.map((title, index) => ({
-    id: `baseline-${index + 1}`,
+    id: `baseline-${seedToken}-${index + 1}`,
     title,
-    selftext: `Independent discussion sample ${index + 1} with a distinct argument and source context.`,
-    author: `established_user_${index + 1}`,
-    created_utc: baseTimestamp - index * 20 * 60 * 60,
-    score: 35 + index * 11,
-    num_comments: 8 + index * 3,
-    sentiment_score: baselineSentiment[index],
-    account_age: 420 + index * 90,
-    karma: 2400 + index * 350,
-    posting_frequency: 2 + (index % 3),
+    selftext: `Independent ${seedToken} discussion ${index + 1} with a distinct argument and source context.`,
+    author: `established_${seedToken}_${index + 1}`,
+    created_utc: baseTimestamp - index * seededInteger(random, 12, 30) * 60 * 60,
+    score: seededInteger(random, 25, 160),
+    num_comments: seededInteger(random, 5, 45),
+    sentiment_score: clampScore(baselineSentiment[index] + seededRange(random, -0.05, 0.05)),
+    account_age: seededInteger(random, 300, 2200),
+    karma: seededInteger(random, 1500, 12000),
+    posting_frequency: seededRange(random, 1, 8),
   }));
 }
 
-export function buildIntegrityScenarioComparison(selectedAsset = { symbol: 'BTC' }) {
-  const baselinePosts = buildIntegrityScenarioPosts('baseline');
-  const contentBurstPosts = buildIntegrityScenarioPosts('content_burst');
-  const coordinatedPosts = buildIntegrityScenarioPosts('coordinated');
+export function buildIntegrityScenarioComparison(
+  selectedAsset = { symbol: 'BTC' },
+  seed = INTEGRITY_SCENARIO_SEED
+) {
+  const baselinePosts = buildIntegrityScenarioPosts('baseline', seed, selectedAsset);
+  const contentBurstPosts = buildIntegrityScenarioPosts('content_burst', seed, selectedAsset);
+  const coordinatedPosts = buildIntegrityScenarioPosts('coordinated', seed, selectedAsset);
   return {
-    seed: INTEGRITY_SCENARIO_SEED,
+    seed,
     baseline: {
       posts: baselinePosts,
       result: calculateSocialIntegrityRisk(baselinePosts, selectedAsset),
@@ -1091,6 +1144,15 @@ export function buildIntegrityScenarioComparison(selectedAsset = { symbol: 'BTC'
       result: calculateSocialIntegrityRisk(coordinatedPosts, selectedAsset),
     },
   };
+}
+
+export function integrityScenarioOrderingPassed(comparison) {
+  const baselineRisk = comparison?.baseline?.result?.integrityRisk;
+  const contentBurstRisk = comparison?.contentBurst?.result?.integrityRisk;
+  const coordinatedRisk = comparison?.coordinated?.result?.integrityRisk;
+  return [baselineRisk, contentBurstRisk, coordinatedRisk].every(Number.isFinite)
+    && baselineRisk < contentBurstRisk
+    && contentBurstRisk < coordinatedRisk;
 }
 
 export function calculateSocialImportance(posts) {
@@ -2344,7 +2406,13 @@ function ScoreAttributionDashboard({ weights, overallScore }) {
 }
 
 function IntegrityScenarioLab({ asset }) {
-  const comparison = useMemo(() => buildIntegrityScenarioComparison(asset), [asset]);
+  const [scenarioSeed, setScenarioSeed] = useState(INTEGRITY_SCENARIO_SEED);
+  const [runNumber, setRunNumber] = useState(1);
+  const [previousRuns, setPreviousRuns] = useState([]);
+  const comparison = useMemo(
+    () => buildIntegrityScenarioComparison(asset, scenarioSeed),
+    [asset, scenarioSeed]
+  );
   const scenarios = [
     {
       key: 'baseline',
@@ -2371,6 +2439,21 @@ function IntegrityScenarioLab({ asset }) {
     observedRisk: comparison[scenario.key].result.observedIntegrityRisk,
     evidenceCoverage: comparison[scenario.key].result.evidenceCoverage,
   }));
+  const orderingPassed = integrityScenarioOrderingPassed(comparison);
+  const refreshScenarioSeed = () => {
+    setPreviousRuns((runs) => [
+      {
+        runNumber,
+        seed: comparison.seed,
+        risks: scenarioChartData.map((entry) => entry.risk),
+        passed: orderingPassed,
+      },
+      ...runs,
+    ].slice(0, 3));
+    const nextRunNumber = runNumber + 1;
+    setRunNumber(nextRunNumber);
+    setScenarioSeed(generateIntegrityScenarioSeed(nextRunNumber));
+  };
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 sm:p-6" data-testid="integrity-scenario-lab">
@@ -2379,11 +2462,39 @@ function IntegrityScenarioLab({ asset }) {
           <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Reproducible validation</div>
           <h3 className="mt-1 text-lg font-semibold text-foreground">Controlled Integrity Risk scenario</h3>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            The same rule set processes three fixed eight-post datasets. The staged signals show whether risk increases in the expected direction, while every component remains inspectable and repeatable.
+            Each seed generates three new eight-post datasets under the same scenario constraints. Refresh the seed to test whether the expected risk ordering remains stable across different values.
           </p>
         </div>
-        <span className="w-fit rounded-md bg-muted px-2.5 py-1 font-mono text-[10px] text-muted-foreground">
-          Seed: {comparison.seed}
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <span
+            className="max-w-[280px] truncate rounded-md bg-muted px-2.5 py-1 font-mono text-[10px] text-muted-foreground"
+            title={comparison.seed}
+            data-testid="integrity-seed-label"
+          >
+            Run {runNumber} · Seed: {comparison.seed}
+          </span>
+          <button
+            type="button"
+            onClick={refreshScenarioSeed}
+            aria-label="Refresh controlled Integrity Risk test seed"
+            className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/60 hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh test seed
+          </button>
+        </div>
+      </div>
+
+      <div className={`mt-4 flex flex-col gap-2 rounded-lg border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
+        orderingPassed
+          ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-200'
+          : 'border-red-200 bg-red-50/60 text-red-800 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-200'
+      }`} data-testid="integrity-ordering-check">
+        <span className="font-semibold">
+          Ordering check: {orderingPassed ? 'PASSED' : 'FAILED'}
+        </span>
+        <span>
+          Baseline {comparison.baseline.result.integrityRisk.toFixed(3)} &lt; Content/timing {comparison.contentBurst.result.integrityRisk.toFixed(3)} &lt; Coordinated {comparison.coordinated.result.integrityRisk.toFixed(3)}
         </span>
       </div>
 
@@ -2459,6 +2570,26 @@ function IntegrityScenarioLab({ asset }) {
           );
         })}
       </div>
+
+      {previousRuns.length > 0 && (
+        <div className="mt-4 rounded-lg border border-border bg-muted/20 p-4" data-testid="integrity-run-history">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Previous refreshed runs</div>
+          <div className="mt-2 grid gap-2 lg:grid-cols-3">
+            {previousRuns.map((run) => (
+              <div key={run.seed} className="rounded-md border border-border bg-background/60 px-3 py-2 text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold text-foreground">Run {run.runNumber}</span>
+                  <span className={run.passed ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}>
+                    {run.passed ? 'PASSED' : 'FAILED'}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono">{run.risks.map((risk) => risk.toFixed(3)).join(' < ')}</div>
+                <div className="mt-1 truncate font-mono text-[9px]" title={run.seed}>{run.seed}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
         <span className="font-semibold">Interpretation boundary:</span> this test shows that observable coordination signals raise source-level risk. It does not prove that a real user manipulated the market, and it is not an individual-post truth classifier.

@@ -27,14 +27,20 @@ const { mockNewsFeedFn, mockSocialRedditFn, mockGovernmentPageFn, mockCalendarFn
 }));
 
 const mockNavigate = vi.fn();
+const mockLocation = { state: {} };
+const mockSearchParams = new URLSearchParams({
+  asset: 'BTC',
+  asset_type: 'crypto',
+  display_name: 'Bitcoin',
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return {
     ...actual,
     useNavigate: () => mockNavigate,
-    useLocation: () => ({ state: {} }),
-    useSearchParams: () => [new URLSearchParams({ asset: 'BTC', asset_type: 'crypto', display_name: 'Bitcoin' })],
+    useLocation: () => mockLocation,
+    useSearchParams: () => [mockSearchParams],
   };
 });
 
@@ -140,6 +146,25 @@ describe('CrossSourceSentimentPage', () => {
     expect(screen.getAllByText('Source Importance').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Final Weight').length).toBeGreaterThan(0);
     expect(screen.getByTestId('integrity-scenario-lab')).toBeTruthy();
+  });
+
+  it('refreshes the controlled Integrity test with a new seed and keeps validation history', async () => {
+    setupAllSources();
+    renderPage();
+
+    const refreshButton = await screen.findByRole('button', {
+      name: 'Refresh controlled Integrity Risk test seed',
+    });
+    expect(screen.getByTestId('integrity-ordering-check').textContent).toContain('PASSED');
+    expect(screen.getByTestId('integrity-seed-label').textContent).toContain('Run 1');
+
+    fireEvent.click(refreshButton);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('integrity-seed-label').textContent).toContain('Run 2');
+    });
+    expect(screen.getByTestId('integrity-run-history')).toBeTruthy();
+    expect(screen.getByTestId('integrity-ordering-check').textContent).toContain('PASSED');
   });
 
   it('filters the government schedule by country and meeting level', async () => {

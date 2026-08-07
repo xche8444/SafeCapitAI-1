@@ -52,7 +52,7 @@ The page also reports:
 
 ## Reproducible scenario validation
 
-The page contains three fixed eight-post datasets under seed `safecapitai-social-integrity-v1`:
+The page generates three deterministic eight-post datasets from the displayed seed. The default seed is `safecapitai-social-integrity-v2-default`, and the **Refresh test seed** button generates a new seed and new values while retaining the same scenario constraints:
 
 - Baseline discussion: distinct content, established accounts, mixed sentiment and distributed timing.
 - Content/timing anomaly only: repeated content in a short burst, but established accounts and balanced engagement.
@@ -62,7 +62,9 @@ Automated tests require the ordering:
 
 `baseline risk < content/timing anomaly risk < multi-signal coordinated risk`
 
-The tests also verify repeatability, contribution reconciliation, missing-data treatment and score-attribution reconciliation.
+The same seed always reproduces the same posts and scores. Different seeds vary text templates, author identifiers, dates, timing gaps, engagement, account metadata and sentiment strength. The page displays a PASS/FAIL ordering check and retains the previous three refreshed runs for comparison.
+
+The automated suite verifies the expected ordering across 40 independent seeds. It also verifies same-seed repeatability, cross-seed variation, contribution reconciliation, missing-data treatment and score-attribution reconciliation.
 
 ## Explainability panels
 

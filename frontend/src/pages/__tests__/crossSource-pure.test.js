@@ -63,7 +63,9 @@ import {
   generateExplanationModel,
   calculateNewsIntegrityRisk,
   calculateSocialIntegrityRisk,
+  buildIntegrityScenarioPosts,
   buildIntegrityScenarioComparison,
+  integrityScenarioOrderingPassed,
   buildScoreAttribution,
   buildRiskDriverAttribution,
   calculateNewsImportance,
@@ -822,6 +824,30 @@ describe('calculateSocialIntegrityRisk', () => {
     expect(first.coordinated.result.integrityRisk - first.baseline.result.integrityRisk).toBeGreaterThan(0.4);
     expect(first.coordinated.result.evidence.duplicateContentCount).toBe(7);
     expect(first.coordinated.result.evidence.temporalBurst).toBe(1);
+  });
+
+  it('generates identical scenario data for the same seed and different data for a different seed', () => {
+    const first = buildIntegrityScenarioPosts('coordinated', 'seed-alpha', { symbol: 'ETH' });
+    const repeated = buildIntegrityScenarioPosts('coordinated', 'seed-alpha', { symbol: 'ETH' });
+    const second = buildIntegrityScenarioPosts('coordinated', 'seed-beta', { symbol: 'ETH' });
+
+    expect(first).toEqual(repeated);
+    expect(first).not.toEqual(second);
+    expect(first[0].title).toContain('ETH');
+  });
+
+  it('preserves the expected risk ordering across multiple independent seeds', () => {
+    const comparisons = Array.from({ length: 40 }, (_, index) =>
+      buildIntegrityScenarioComparison({ symbol: 'BTC' }, `validation-seed-${index + 1}`)
+    );
+
+    comparisons.forEach((comparison) => {
+      expect(integrityScenarioOrderingPassed(comparison)).toBe(true);
+    });
+    const coordinatedRisks = new Set(
+      comparisons.map((comparison) => comparison.coordinated.result.integrityRisk.toFixed(6))
+    );
+    expect(coordinatedRisks.size).toBeGreaterThan(10);
   });
 });
 
