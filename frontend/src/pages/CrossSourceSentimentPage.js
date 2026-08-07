@@ -1048,7 +1048,7 @@ export function buildIntegrityScenarioPosts(
   const random = createSeededRandom(`${seed}:${mode}`);
   const symbol = `${selectedAsset?.symbol || 'BTC'}`.toUpperCase();
   const seedToken = Math.floor(random() * 0xFFFFFF).toString(36);
-  const baseTimestamp = Date.UTC(2026, seededInteger(random, 0, 11), seededInteger(random, 1, 28), 12, 0, 0) / 1000;
+  const baseTimestamp = Date.UTC(2026, 6, 20 + seededInteger(random, 0, 17), 12, 0, 0) / 1000;
   const campaignTitles = [
     `${symbol} breakout confirmed before the market reacts`,
     `${symbol} reversal signal is active right now`,
@@ -1077,7 +1077,7 @@ export function buildIntegrityScenarioPosts(
       sentiment_score: seededRange(random, 0.72, 0.88),
       account_age: seededInteger(random, 360, 1600),
       karma: seededInteger(random, 1800, 8500),
-      posting_frequency: seededRange(random, 1, 7),
+      posting_frequency: seededInteger(random, 1, 7),
     }));
   }
   if (mode === 'coordinated') {
@@ -1092,7 +1092,7 @@ export function buildIntegrityScenarioPosts(
       sentiment_score: seededRange(random, 0.89, 0.98),
       account_age: seededInteger(random, 1, 12),
       karma: seededInteger(random, 3, 42),
-      posting_frequency: seededRange(random, 24, 52),
+      posting_frequency: seededInteger(random, 24, 52),
     }));
   }
 
@@ -1118,7 +1118,7 @@ export function buildIntegrityScenarioPosts(
     sentiment_score: clampScore(baselineSentiment[index] + seededRange(random, -0.05, 0.05)),
     account_age: seededInteger(random, 300, 2200),
     karma: seededInteger(random, 1500, 12000),
-    posting_frequency: seededRange(random, 1, 8),
+    posting_frequency: seededInteger(random, 1, 8),
   }));
 }
 
@@ -1144,6 +1144,16 @@ export function buildIntegrityScenarioComparison(
       result: calculateSocialIntegrityRisk(coordinatedPosts, selectedAsset),
     },
   };
+}
+
+export function sampleLiveIntegrityPosts(posts, seed = INTEGRITY_SCENARIO_SEED, sampleSize = 8) {
+  const rows = Array.isArray(posts) ? [...posts] : [];
+  const random = createSeededRandom(`${seed}:live-sample`);
+  for (let index = rows.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [rows[index], rows[swapIndex]] = [rows[swapIndex], rows[index]];
+  }
+  return rows.slice(0, Math.max(0, Math.min(Number(sampleSize) || 0, rows.length)));
 }
 
 export function integrityScenarioOrderingPassed(comparison) {
@@ -2405,7 +2415,102 @@ function ScoreAttributionDashboard({ weights, overallScore }) {
   );
 }
 
-function IntegrityScenarioLab({ asset }) {
+function integrityPostTimestamp(post) {
+  const raw = post?.created_utc ?? post?.createdAt ?? post?.created_at ?? post?.timestamp;
+  if (raw === null || raw === undefined || raw === '') return 'N/A';
+  const numeric = Number(raw);
+  const parsed = Number.isFinite(numeric)
+    ? new Date(numeric > 1e12 ? numeric : numeric * 1000)
+    : new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? `${raw}` : parsed.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
+
+function integrityPostValue(...values) {
+  const value = values.find((candidate) => candidate !== null && candidate !== undefined && candidate !== '');
+  return value === undefined ? 'N/A' : value;
+}
+
+function integrityPostPreview(value, maximumLength = 260) {
+  const text = `${value ?? ''}`.trim();
+  if (text.length <= maximumLength) return text;
+  return `${text.slice(0, maximumLength).trimEnd()}...`;
+}
+
+function IntegrityPostSampleTable({ posts, scenarioKey, synthetic }) {
+  const rows = Array.isArray(posts) ? posts : [];
+  const label = synthetic ? 'generated' : 'sampled live';
+  return (
+    <details
+      className="mt-4 rounded-lg border border-border bg-background/70"
+      data-testid={`integrity-post-sample-${scenarioKey}`}
+    >
+      <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-primary">
+        View {rows.length} {label} post{rows.length === 1 ? '' : 's'}
+      </summary>
+      <div className="border-t border-border p-3">
+        <p className="mb-3 text-[11px] leading-5 text-muted-foreground">
+          {synthetic
+            ? 'Synthetic fields are generated from the displayed seed and scenario constraints.'
+            : 'Rows are sampled without replacement from the current Reddit API batch. N/A means the API did not provide that field.'}
+        </p>
+        {rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="min-w-[1120px] w-full text-left text-[11px]">
+              <thead className="border-b border-border text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                <tr>
+                  <th className="px-2 py-2">#</th>
+                  <th className="min-w-[260px] px-2 py-2">Post content preview</th>
+                  <th className="px-2 py-2">Author</th>
+                  <th className="px-2 py-2">Created</th>
+                  <th className="px-2 py-2">Score</th>
+                  <th className="px-2 py-2">Comments</th>
+                  <th className="px-2 py-2">Sentiment</th>
+                  <th className="px-2 py-2">Account age (days)</th>
+                  <th className="px-2 py-2">Karma</th>
+                  <th className="px-2 py-2">Posts / day</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70 text-foreground">
+                {rows.map((post, index) => {
+                  const title = integrityPostValue(post?.title, post?.name, 'Untitled post');
+                  const body = integrityPostValue(post?.selftext, post?.body, post?.content, 'N/A');
+                  const sentiment = toFiniteNumber(
+                    post?.sentiment_score ?? post?.sentimentScore ?? post?.sentiment
+                  );
+                  return (
+                    <tr key={post?.id || post?.permalink || `${scenarioKey}-${index}`}>
+                      <td className="px-2 py-2 align-top text-muted-foreground">{index + 1}</td>
+                      <td className="px-2 py-2 align-top">
+                        <div className="font-semibold">{title}</div>
+                        <div className="mt-1 max-w-[360px] break-words text-muted-foreground" title={`${body}`}>
+                          {integrityPostPreview(body)}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.author, post?.username)}</td>
+                      <td className="whitespace-nowrap px-2 py-2 align-top">{integrityPostTimestamp(post)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.score, post?.ups)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.num_comments, post?.commentCount)}</td>
+                      <td className="px-2 py-2 align-top">{sentiment === null ? 'N/A' : sentiment.toFixed(3)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.account_age, post?.accountAge)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.karma)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.posting_frequency)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="rounded-md bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
+            No live Reddit posts are available in the current batch.
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function IntegrityScenarioLab({ asset, livePosts = [] }) {
   const [scenarioSeed, setScenarioSeed] = useState(INTEGRITY_SCENARIO_SEED);
   const [runNumber, setRunNumber] = useState(1);
   const [previousRuns, setPreviousRuns] = useState([]);
@@ -2413,39 +2518,74 @@ function IntegrityScenarioLab({ asset }) {
     () => buildIntegrityScenarioComparison(asset, scenarioSeed),
     [asset, scenarioSeed]
   );
+  const liveSamplePosts = useMemo(
+    () => sampleLiveIntegrityPosts(livePosts, scenarioSeed, 8),
+    [livePosts, scenarioSeed]
+  );
+  const liveSampleResult = useMemo(
+    () => calculateSocialIntegrityRisk(liveSamplePosts, asset),
+    [asset, liveSamplePosts]
+  );
   const scenarios = [
     {
       key: 'baseline',
       title: 'Baseline discussion',
       description: 'Distinct wording, established accounts, mixed views and posts spread over several days.',
       tone: 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/10',
+      synthetic: true,
     },
     {
       key: 'contentBurst',
       title: 'Content/timing anomaly only',
       description: 'Repeated wording in a short burst, but established accounts and balanced engagement.',
       tone: 'border-amber-200/80 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/10',
+      synthetic: true,
     },
     {
       key: 'coordinated',
       title: 'Known coordinated input',
       description: 'Repeated wording, new low-karma accounts, a short posting burst and concentrated engagement.',
       tone: 'border-red-200/80 bg-red-50/40 dark:border-red-900/50 dark:bg-red-950/10',
+      synthetic: true,
+    },
+    {
+      key: 'liveSample',
+      title: 'Live Sample Validation',
+      description: `A seed-selected sample of up to eight posts from the current r/${subredditForAsset(asset)} API batch. It is observational and is not part of the controlled PASS check.`,
+      tone: 'border-blue-200/80 bg-blue-50/40 dark:border-blue-900/50 dark:bg-blue-950/10',
+      synthetic: false,
     },
   ];
-  const scenarioChartData = scenarios.map((scenario) => ({
+  const scenarioData = {
+    ...comparison,
+    liveSample: {
+      posts: liveSamplePosts,
+      result: liveSampleResult,
+    },
+  };
+  const controlledScenarios = scenarios.filter((scenario) => scenario.synthetic);
+  const controlledChartData = controlledScenarios.map((scenario) => ({
     scenario: scenario.title,
     risk: comparison[scenario.key].result.integrityRisk,
     observedRisk: comparison[scenario.key].result.observedIntegrityRisk,
     evidenceCoverage: comparison[scenario.key].result.evidenceCoverage,
   }));
+  const scenarioChartData = [
+    ...controlledChartData,
+    ...(liveSamplePosts.length ? [{
+      scenario: 'Live sample',
+      risk: liveSampleResult.integrityRisk,
+      observedRisk: liveSampleResult.observedIntegrityRisk,
+      evidenceCoverage: liveSampleResult.evidenceCoverage,
+    }] : []),
+  ];
   const orderingPassed = integrityScenarioOrderingPassed(comparison);
   const refreshScenarioSeed = () => {
     setPreviousRuns((runs) => [
       {
         runNumber,
         seed: comparison.seed,
-        risks: scenarioChartData.map((entry) => entry.risk),
+        risks: controlledChartData.map((entry) => entry.risk),
         passed: orderingPassed,
       },
       ...runs,
@@ -2462,7 +2602,7 @@ function IntegrityScenarioLab({ asset }) {
           <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Reproducible validation</div>
           <h3 className="mt-1 text-lg font-semibold text-foreground">Controlled Integrity Risk scenario</h3>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Each seed generates three new eight-post datasets under the same scenario constraints. Refresh the seed to test whether the expected risk ordering remains stable across different values.
+            Each seed generates three new eight-post datasets and selects up to eight posts from the current live Reddit batch. Refresh to inspect new controlled inputs and a new live sample.
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -2512,21 +2652,25 @@ function IntegrityScenarioLab({ asset }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         {scenarios.map((scenario) => {
-          const data = comparison[scenario.key];
+          const data = scenarioData[scenario.key];
           const result = data.result;
+          const hasPosts = data.posts.length > 0;
           return (
             <div key={scenario.key} className={`rounded-xl border p-4 ${scenario.tone}`}>
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h4 className="text-sm font-semibold text-foreground">{scenario.title}</h4>
+                  <span className="mt-1 inline-flex rounded-full border border-border bg-background/70 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    {scenario.synthetic ? 'Synthetic generated' : 'Live API sample'}
+                  </span>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{scenario.description}</p>
                 </div>
                 <div className="text-right">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Integrity Risk</div>
-                  <div className="mt-1 text-xl font-bold text-foreground">{formatIntegrityRisk(result)}</div>
-                  <div className="text-[10px] text-muted-foreground">Evidence {formatWeight(result.evidenceCoverage)}</div>
+                  <div className="mt-1 text-xl font-bold text-foreground">{hasPosts ? formatIntegrityRisk(result) : 'N/A'}</div>
+                  <div className="text-[10px] text-muted-foreground">Evidence {hasPosts ? formatWeight(result.evidenceCoverage) : 'N/A'}</div>
                 </div>
               </div>
               <div className="mt-4 space-y-2.5">
@@ -2564,8 +2708,15 @@ function IntegrityScenarioLab({ asset }) {
                 </div>
               </div>
               <div className="mt-3 text-[11px] leading-5 text-muted-foreground">
-                Observable risk {formatRiskValue(result.observedIntegrityRisk)} · Possible range {formatRiskValue(result.riskBounds.lower)}–{formatRiskValue(result.riskBounds.upper)}
+                {hasPosts
+                  ? `Observable risk ${formatRiskValue(result.observedIntegrityRisk)} · Possible range ${formatRiskValue(result.riskBounds.lower)}–${formatRiskValue(result.riskBounds.upper)}`
+                  : 'No sample risk was calculated because the current live batch is empty.'}
               </div>
+              <IntegrityPostSampleTable
+                posts={data.posts}
+                scenarioKey={scenario.key}
+                synthetic={scenario.synthetic}
+              />
             </div>
           );
         })}
@@ -2592,7 +2743,7 @@ function IntegrityScenarioLab({ asset }) {
       )}
 
       <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
-        <span className="font-semibold">Interpretation boundary:</span> this test shows that observable coordination signals raise source-level risk. It does not prove that a real user manipulated the market, and it is not an individual-post truth classifier.
+        <span className="font-semibold">Interpretation boundary:</span> the controlled test shows that observable coordination signals raise source-level risk. The live sample only demonstrates how current API data is processed; neither result proves that a real user manipulated the market, and this is not an individual-post truth classifier.
       </div>
     </div>
   );
@@ -2997,6 +3148,7 @@ export default function CrossSourceSentimentPage() {
   const [loading, setLoading] = useState(true);
   const [news, setNews] = useState(sourceResult({ scope: 'asset_specific' }));
   const [social, setSocial] = useState(sourceResult({ scope: 'asset_related_subreddit' }));
+  const [socialPosts, setSocialPosts] = useState([]);
   const [government, setGovernment] = useState(sourceResult({ scope: 'government_macro_context' }));
   const [isGovernmentScheduleOpen, setIsGovernmentScheduleOpen] = useState(false);
 
@@ -3119,33 +3271,39 @@ export default function CrossSourceSentimentPage() {
         const averaged = averageValidScores(posts, ['sentimentScore', 'sentiment_score', 'score']);
         const socialImportance = calculateSocialImportance(posts);
         const socialIntegrity = calculateSocialIntegrityRisk(posts, asset);
-        return sourceResult({
-          score: averaged.score,
-          count: averaged.count || posts.length,
-          importance: socialImportance.importance,
-          importanceComponents: socialImportance.components,
-          integrityRisk: socialIntegrity.integrityRisk,
-          integrityReliability: socialIntegrity.integrityReliability,
-          integrityComponents: socialIntegrity.components,
-          integrityEvidence: socialIntegrity.evidence,
-          integrityAssessment: socialIntegrity,
-          integrityLimitations: socialIntegrity.limitations,
-          integrityExplanation: socialIntegrity.explanation,
-          integrityModelStatus: 'prototype',
-          scope: 'asset_related_subreddit',
-          status: averaged.score !== null ? 'ok' : 'empty',
-          endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
-          subreddit,
-          ...extractSourceMetadata(response, posts),
-        });
+        return {
+          result: sourceResult({
+            score: averaged.score,
+            count: averaged.count || posts.length,
+            importance: socialImportance.importance,
+            importanceComponents: socialImportance.components,
+            integrityRisk: socialIntegrity.integrityRisk,
+            integrityReliability: socialIntegrity.integrityReliability,
+            integrityComponents: socialIntegrity.components,
+            integrityEvidence: socialIntegrity.evidence,
+            integrityAssessment: socialIntegrity,
+            integrityLimitations: socialIntegrity.limitations,
+            integrityExplanation: socialIntegrity.explanation,
+            integrityModelStatus: 'prototype',
+            scope: 'asset_related_subreddit',
+            status: averaged.score !== null ? 'ok' : 'empty',
+            endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
+            subreddit,
+            ...extractSourceMetadata(response, posts),
+          }),
+          posts,
+        };
       } catch (error) {
-        return sourceResult({
-          scope: 'asset_related_subreddit',
-          status: 'error',
-          endpoint: `/api/reddit/subreddit/${subreddit}`,
-          subreddit,
-          error: error?.message || 'Reddit request failed',
-        });
+        return {
+          result: sourceResult({
+            scope: 'asset_related_subreddit',
+            status: 'error',
+            endpoint: `/api/reddit/subreddit/${subreddit}`,
+            subreddit,
+            error: error?.message || 'Reddit request failed',
+          }),
+          posts: [],
+        };
       }
     };
 
@@ -3248,20 +3406,21 @@ export default function CrossSourceSentimentPage() {
 
     const load = async () => {
       setLoading(true);
-      const [newsResult, socialResult, governmentResult] = await Promise.all([
+      const [newsResult, socialPayload, governmentResult] = await Promise.all([
         fetchNews(),
         fetchSocial(),
         fetchGovernment(),
       ]);
       if (!isMounted) return;
       setNews(newsResult);
-      setSocial(socialResult);
+      setSocial(socialPayload.result);
+      setSocialPosts(socialPayload.posts);
       setGovernment(governmentResult);
       setLoading(false);
       console.log('[CrossSourceSentiment] Results:', {
         asset,
         news: newsResult,
-        social: socialResult,
+        social: socialPayload.result,
         government: governmentResult,
       });
     };
@@ -3720,7 +3879,7 @@ export default function CrossSourceSentimentPage() {
               Government/Macro Integrity Risk: <span className="font-semibold text-foreground">Not enabled</span>. Government currently uses Source Importance and Existing Source Risk only.
             </div>
           </div>
-          <IntegrityScenarioLab asset={asset} />
+          <IntegrityScenarioLab asset={asset} livePosts={socialPosts} />
         </>
       )}
       <GovernmentMeetingScheduleSheet

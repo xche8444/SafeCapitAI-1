@@ -167,6 +167,21 @@ describe('CrossSourceSentimentPage', () => {
     expect(screen.getByTestId('integrity-ordering-check').textContent).toContain('PASSED');
   });
 
+  it('shows generated post inputs and a sampled live Reddit validation group', async () => {
+    setupAllSources();
+    renderPage();
+
+    expect(await screen.findByText('Live Sample Validation')).toBeTruthy();
+    const generatedPosts = screen.getByTestId('integrity-post-sample-baseline');
+    const liveSample = screen.getByTestId('integrity-post-sample-liveSample');
+
+    expect(generatedPosts.textContent).toContain('View 8 generated posts');
+    expect(generatedPosts.textContent).toContain('BTC');
+    expect(liveSample.textContent).toContain('View 8 sampled live posts');
+    expect(liveSample.textContent).toContain('Reddit post');
+    expect(liveSample.textContent).toContain('N/A');
+  });
+
   it('filters the government schedule by country and meeting level', async () => {
     setupAllSources();
     renderPage();

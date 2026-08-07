@@ -65,6 +65,7 @@ import {
   calculateSocialIntegrityRisk,
   buildIntegrityScenarioPosts,
   buildIntegrityScenarioComparison,
+  sampleLiveIntegrityPosts,
   integrityScenarioOrderingPassed,
   buildScoreAttribution,
   buildRiskDriverAttribution,
@@ -848,6 +849,22 @@ describe('calculateSocialIntegrityRisk', () => {
       comparisons.map((comparison) => comparison.coordinated.result.integrityRisk.toFixed(6))
     );
     expect(coordinatedRisks.size).toBeGreaterThan(10);
+  });
+
+  it('samples live posts reproducibly without replacement and changes the sample across seeds', () => {
+    const livePosts = Array.from({ length: 30 }, (_, index) => ({
+      id: `live-${index + 1}`,
+      title: `Live Reddit post ${index + 1}`,
+    }));
+    const first = sampleLiveIntegrityPosts(livePosts, 'live-seed-alpha', 8);
+    const repeated = sampleLiveIntegrityPosts(livePosts, 'live-seed-alpha', 8);
+    const second = sampleLiveIntegrityPosts(livePosts, 'live-seed-beta', 8);
+
+    expect(first).toEqual(repeated);
+    expect(first).not.toEqual(second);
+    expect(first).toHaveLength(8);
+    expect(new Set(first.map((post) => post.id)).size).toBe(8);
+    expect(livePosts).toHaveLength(30);
   });
 });
 

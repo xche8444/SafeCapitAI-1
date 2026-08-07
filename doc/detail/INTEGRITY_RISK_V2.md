@@ -64,6 +64,10 @@ Automated tests require the ordering:
 
 The same seed always reproduces the same posts and scores. Different seeds vary text templates, author identifiers, dates, timing gaps, engagement, account metadata and sentiment strength. The page displays a PASS/FAIL ordering check and retains the previous three refreshed runs for comparison.
 
+Each controlled scenario now exposes its eight generated posts in an expandable table, including content, author, timestamp, engagement, sentiment and account metadata. This makes the exact model input visible instead of presenting only the resulting score.
+
+The fourth **Live Sample Validation** group samples up to eight posts without replacement from the current Reddit API response. Refreshing the seed selects a new deterministic sample from that same batch. It uses the production Social Integrity Risk calculation, displays unavailable API fields as `N/A`, and remains outside the three-scenario PASS/FAIL ordering because real posts are observational rather than controlled ground truth.
+
 The automated suite verifies the expected ordering across 40 independent seeds. It also verifies same-seed repeatability, cross-seed variation, contribution reconciliation, missing-data treatment and score-attribution reconciliation.
 
 ## Explainability panels
