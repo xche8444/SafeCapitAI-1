@@ -67,6 +67,7 @@ import {
   generateExplanationModel,
   calculateNewsIntegrityRisk,
   calculateSocialIntegrityRisk,
+  buildIntegrityScenarioComparison,
   calculateNewsImportance,
   calculateSocialImportance,
 } from '../CrossSourceSentimentPage';
@@ -793,6 +794,18 @@ describe('calculateSocialIntegrityRisk', () => {
     const result = calculateSocialIntegrityRisk(null, {});
     expect(result).toHaveProperty('integrityRisk');
     expect(result.limitations).toBeDefined();
+  });
+
+  it('produces a repeatable and substantially higher risk for the controlled coordinated scenario', () => {
+    const first = buildIntegrityScenarioComparison({ symbol: 'BTC' });
+    const second = buildIntegrityScenarioComparison({ symbol: 'BTC' });
+
+    expect(first).toEqual(second);
+    expect(first.baseline.result.integrityRisk).toBeLessThan(0.25);
+    expect(first.coordinated.result.integrityRisk).toBeGreaterThan(0.55);
+    expect(first.coordinated.result.integrityRisk - first.baseline.result.integrityRisk).toBeGreaterThan(0.4);
+    expect(first.coordinated.result.evidence.duplicateContentCount).toBe(7);
+    expect(first.coordinated.result.evidence.temporalBurst).toBe(1);
   });
 });
 

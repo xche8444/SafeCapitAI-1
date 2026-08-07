@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import CrossSourceSentimentPage from '../CrossSourceSentimentPage';
@@ -139,6 +139,26 @@ describe('CrossSourceSentimentPage', () => {
     // Weight steps appear in multiple places (cards, table headers, explanation)
     expect(screen.getAllByText('Source Importance').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Final Weight').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('integrity-scenario-lab')).toBeTruthy();
+  });
+
+  it('filters the government schedule by country and meeting level', async () => {
+    setupAllSources();
+    renderPage();
+
+    const openButton = await screen.findByRole('button', { name: /Open 10-day government meeting schedule/i });
+    fireEvent.click(openButton);
+    expect(await screen.findByText('Fed Chair Speech')).toBeTruthy();
+    expect(screen.getByText('BoJ Summary of Opinions')).toBeTruthy();
+    expect(screen.getByText('BCB Interest Rate Decision')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /BR · Brazil · 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^critical$/i }));
+
+    expect(screen.getByText('BCB Interest Rate Decision')).toBeTruthy();
+    expect(screen.queryByText('Fed Chair Speech')).toBeNull();
+    expect(screen.queryByText('BoJ Summary of Opinions')).toBeNull();
+    expect(screen.getByText('1/3')).toBeTruthy();
   });
 
   // ═══════════════════════════════════════════════════════════

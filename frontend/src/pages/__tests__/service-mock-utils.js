@@ -87,11 +87,18 @@ export const mockGovernmentSummary = (overrides = {}) => ({
 export const mockCalendarResponse = (overrides = {}) => ({
   success: true,
   events: [
-    { country: 'US', countryName: 'United States', title: 'FOMC Meeting',
-      start: new Date(Date.now() + 86400000 * 4).toISOString(),
-      impactTier: 'high', dayOffset: 4,
-    },
+    { event_id: 'us-fed-speech', country: 'US', affected_countries: ['US'], title: 'Fed Chair Speech',
+      event_date: new Date(Date.now() + 86400000).toISOString(), importance_tier: 'medium', is_policy_meeting: true },
+    { event_id: 'jp-boj-summary', country: 'JP', affected_countries: ['JP'], title: 'BoJ Summary of Opinions',
+      event_date: new Date(Date.now() + 86400000 * 2).toISOString(), importance_tier: 'medium', is_policy_meeting: true },
+    { event_id: 'br-rate-decision', country: 'BR', affected_countries: ['BR'], title: 'BCB Interest Rate Decision',
+      event_date: new Date(Date.now() + 86400000 * 3).toISOString(), importance_tier: 'critical', is_policy_meeting: true },
   ],
+  provider: 'Trading Economics Fallback',
+  calendar_status: 'available',
+  coverage_complete: true,
+  count: 3,
+  unfiltered_count: 3,
   ...overrides,
 });
 

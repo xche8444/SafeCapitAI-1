@@ -2923,6 +2923,63 @@ def _filter_economic_events_by_country(events, country_filter):
     ]
 
 
+_ECONOMIC_IMPORTANCE_TIERS = {"critical", "high", "medium", "low"}
+
+
+def _economic_event_importance_tier(event):
+    value = str(
+        event.get("importance_tier")
+        or event.get("importance")
+        or event.get("impact")
+        or ""
+    ).strip().lower()
+    aliases = {
+        "very high": "critical",
+        "very_high": "critical",
+        "major": "high",
+        "moderate": "medium",
+        "minor": "low",
+    }
+    normalized = aliases.get(value, value)
+    if normalized in _ECONOMIC_IMPORTANCE_TIERS:
+        return normalized
+    return "high" if event.get("is_high_impact") else "low"
+
+
+def _filter_economic_events(events, country_filter=None, importance_filter=None):
+    filtered = _filter_economic_events_by_country(events, country_filter)
+    if not importance_filter:
+        return filtered
+    return [
+        event for event in filtered
+        if _economic_event_importance_tier(event) in importance_filter
+    ]
+
+
+def _calendar_provider_diagnostic(result):
+    result = result or {}
+    date_coverage = result.get("date_coverage") or []
+    mismatched_dates = [
+        {
+            "requested_date": row.get("requested_date"),
+            "displayed_date": row.get("displayed_date"),
+        }
+        for row in date_coverage
+        if row.get("displayed_date")
+        and row.get("requested_date") != row.get("displayed_date")
+    ]
+    return {
+        "success": bool(result.get("success")),
+        "event_count": len(result.get("events") or []),
+        "partial": bool(result.get("partial")),
+        "successful_dates": result.get("successful_dates") or [],
+        "failed_dates": result.get("failed_dates") or [],
+        "mismatched_dates": mismatched_dates,
+        "warnings": result.get("warnings") or [],
+        "error": result.get("error"),
+    }
+
+
 def _combine_economic_events(*event_groups):
     combined = {}
     for event in [event for group in event_groups for event in (group or [])]:
@@ -2932,7 +2989,14 @@ def _combine_economic_events(*event_groups):
             str(event.get("event_date", ""))[:10],
         )
         combined.setdefault(key, event)
-    return list(combined.values())
+    return sorted(
+        combined.values(),
+        key=lambda event: (
+            str(event.get("event_date", "")),
+            str(event.get("country", "")),
+            str(event.get("title", "")),
+        ),
+    )
 
 
 @router.get("/calendar/earnings", tags=["Calendar"])
@@ -3020,6 +3084,7 @@ async def get_yahoo_economic_events_calendar(
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
     countries: Optional[str] = Query(None),
+    importance: Optional[str] = Query(None),
 ):
     """Return policy-calendar events using Yahoo and verified fallback providers."""
     today = datetime.now(timezone.utc).date()
@@ -3034,12 +3099,26 @@ async def get_yahoo_economic_events_calendar(
 
     country_list = _parse_csv_param(countries, _normalize_economic_country)
     country_filter = set(country_list or [])
+    importance_list = _parse_csv_param(importance, str.lower)
+    importance_filter = set(importance_list or [])
+    invalid_importance = importance_filter - _ECONOMIC_IMPORTANCE_TIERS
+    if invalid_importance:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Invalid importance tier(s): "
+                f"{', '.join(sorted(invalid_importance))}. "
+                "Use critical, high, medium, or low."
+            ),
+        )
+    filters = {
+        "countries": sorted(country_filter),
+        "importance": sorted(importance_filter),
+    }
     yahoo_result = await YahooEconomicCalendarClient().get_events(start_dt, end_dt)
     if yahoo_result.get("success") and not yahoo_result.get("partial"):
-        events = _filter_economic_events_by_country(
-            yahoo_result.get("events") or [],
-            country_filter,
-        )
+        raw_events = yahoo_result.get("events") or []
+        events = _filter_economic_events(raw_events, country_filter, importance_filter)
         return {
             "success": True,
             "provider": "Yahoo Finance",
@@ -3047,19 +3126,24 @@ async def get_yahoo_economic_events_calendar(
             "fallback_reason": None,
             "events": events,
             "count": len(events),
+            "unfiltered_count": len(raw_events),
+            "filters": filters,
             "partial": False,
             "calendar_status": "available",
             "coverage_complete": True,
             "warnings": yahoo_result.get("warnings") or [],
             "source_urls": yahoo_result.get("source_urls") or [],
             "failed_dates": yahoo_result.get("failed_dates") or [],
+            "provider_diagnostics": {
+                "yahoo": _calendar_provider_diagnostic(yahoo_result),
+            },
         }
 
     trading_result = await TradingEconomicsCalendarClient().get_events(start_dt, end_dt)
     if trading_result.get("success"):
         yahoo_events = yahoo_result.get("events") or [] if yahoo_result.get("success") else []
-        events = _combine_economic_events(yahoo_events, trading_result.get("events") or [])
-        events = _filter_economic_events_by_country(events, country_filter)
+        raw_events = _combine_economic_events(yahoo_events, trading_result.get("events") or [])
+        events = _filter_economic_events(raw_events, country_filter, importance_filter)
         yahoo_reason = (
             "; ".join(yahoo_result.get("warnings") or [])
             if yahoo_result.get("success")
@@ -3079,6 +3163,8 @@ async def get_yahoo_economic_events_calendar(
             "fallback_reason": yahoo_reason or "Yahoo Finance calendar was incomplete",
             "events": events,
             "count": len(events),
+            "unfiltered_count": len(raw_events),
+            "filters": filters,
             "partial": not coverage_complete,
             "calendar_status": "available" if coverage_complete else "partial",
             "coverage_complete": coverage_complete,
@@ -3091,6 +3177,10 @@ async def get_yahoo_economic_events_calendar(
                 *(trading_result.get("source_urls") or []),
             ],
             "failed_dates": yahoo_result.get("failed_dates") or [],
+            "provider_diagnostics": {
+                "yahoo": _calendar_provider_diagnostic(yahoo_result),
+                "trading_economics": _calendar_provider_diagnostic(trading_result),
+            },
         }
 
     df = await asyncio.to_thread(
@@ -3098,13 +3188,13 @@ async def get_yahoo_economic_events_calendar(
         start_date=start_dt,
         end_date=end_dt,
         countries=[country.lower() for country in country_list] if country_list else None,
-        importance=None,
+        importance=sorted(importance_filter) if importance_filter else None,
     )
     local_events = _economic_calendar_rows(df)
     yahoo_events = yahoo_result.get("events") or [] if yahoo_result.get("success") else []
-    events = _combine_economic_events(yahoo_events, local_events)
-    events = _filter_economic_events_by_country(events, country_filter)
-    coverage_available = bool(events)
+    raw_events = _combine_economic_events(yahoo_events, local_events)
+    events = _filter_economic_events(raw_events, country_filter, importance_filter)
+    coverage_available = bool(raw_events)
     return {
         "success": True,
         "provider": "Yahoo Finance + Local DB Fallback" if yahoo_events else "Local DB Fallback",
@@ -3117,12 +3207,23 @@ async def get_yahoo_economic_events_calendar(
         ),
         "events": events,
         "count": len(events),
+        "unfiltered_count": len(raw_events),
+        "filters": filters,
         "partial": True,
         "calendar_status": "partial" if coverage_available else "unavailable",
         "coverage_complete": False,
         "warnings": trading_result.get("warnings") or [],
         "source_urls": yahoo_result.get("source_urls") or [],
         "failed_dates": yahoo_result.get("failed_dates") or [],
+        "provider_diagnostics": {
+            "yahoo": _calendar_provider_diagnostic(yahoo_result),
+            "trading_economics": _calendar_provider_diagnostic(trading_result),
+            "local_database": {
+                "success": bool(local_events),
+                "event_count": len(local_events),
+                "partial": True,
+            },
+        },
     }
 
 

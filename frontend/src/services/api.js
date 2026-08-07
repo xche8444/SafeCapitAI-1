@@ -518,11 +518,12 @@ class ApiService {
     return this.makeRequest(`/calendar/events?${params.toString()}`, { method: 'GET' }, '/v1');
   }
 
-  async getYahooEconomicCalendarEvents(startDate, endDate, countries = null) {
+  async getYahooEconomicCalendarEvents(startDate, endDate, countries = null, importance = null) {
     const params = new URLSearchParams();
     if (startDate) params.append('start_date', startDate);
     if (endDate) params.append('end_date', endDate);
     if (countries?.length) params.append('countries', countries.join(','));
+    if (importance?.length) params.append('importance', importance.join(','));
 
     return this.makeRequest(
       `/calendar/economic-events/yahoo?${params.toString()}`,

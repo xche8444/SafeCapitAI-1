@@ -167,6 +167,55 @@ def test_get_yahoo_economic_events_filters_requested_countries():
     mocked_client.return_value.get_events.assert_awaited_once_with("2026-07-19", "2026-07-20")
 
 
+def test_get_yahoo_economic_events_filters_country_and_importance_together():
+    client, app = build_test_client()
+    yahoo_result = {
+        "success": True,
+        "events": [
+            {"event_id": "us-medium", "country": "US", "title": "Fed Speech", "importance_tier": "medium"},
+            {"event_id": "us-critical", "country": "US", "title": "Fed Rate Decision", "importance_tier": "critical"},
+            {"event_id": "jp-medium", "country": "JP", "title": "BoJ Summary of Opinions", "importance_tier": "medium"},
+        ],
+        "partial": False,
+        "warnings": [],
+        "source_urls": ["https://finance.yahoo.com/calendar/economic"],
+        "successful_dates": ["2026-07-19", "2026-07-20"],
+    }
+
+    with patch("presentation.routes.YahooEconomicCalendarClient") as mocked_client:
+        mocked_client.return_value.get_events = AsyncMock(return_value=yahoo_result)
+        response = client.get(
+            "/v1/calendar/economic-events/yahoo",
+            params={
+                "start_date": "2026-07-19",
+                "end_date": "2026-07-20",
+                "countries": "US",
+                "importance": "medium",
+            },
+        )
+
+    app.dependency_overrides.clear()
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["filters"] == {"countries": ["US"], "importance": ["medium"]}
+    assert payload["unfiltered_count"] == 3
+    assert payload["count"] == 1
+    assert payload["events"][0]["event_id"] == "us-medium"
+    assert payload["provider_diagnostics"]["yahoo"]["successful_dates"] == ["2026-07-19", "2026-07-20"]
+
+
+def test_get_yahoo_economic_events_rejects_unknown_importance_tier():
+    client, app = build_test_client()
+    response = client.get(
+        "/v1/calendar/economic-events/yahoo",
+        params={"importance": "urgent"},
+    )
+
+    app.dependency_overrides.clear()
+    assert response.status_code == 400
+    assert "Invalid importance tier" in response.json()["detail"]
+
+
 def test_get_yahoo_economic_events_uses_local_database_fallback():
     client, app = build_test_client()
     fallback_df = FakeDataFrame(

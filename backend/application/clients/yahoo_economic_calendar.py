@@ -52,6 +52,20 @@ _POLICY_MEETING_PATTERNS = (
     re.compile(r"\bcentral bank\b", re.I),
     re.compile(r"\b(?:fed|ecb|boj|pboc|rbi|boc|bcb)\b.*\b(?:rate|minutes|decision)\b", re.I),
     re.compile(r"\b(?:rate|policy)\b.*\bminutes\b", re.I),
+    re.compile(r"\bsummary of opinions\b", re.I),
+    re.compile(r"\bpolicy (?:statement|report)\b", re.I),
+    re.compile(
+        r"\b(?:fed|federal reserve|fomc|ecb|boj|bank of japan|pboc|people'?s bank of china|"
+        r"rbi|reserve bank of india|boe|bank of england|boc|bank of canada|bcb)\b"
+        r".*\b(?:speech|remarks|testimony|hearing|press conference|minutes|meeting|summary of opinions)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:speech|remarks|testimony|hearing|press conference|minutes|meeting|summary of opinions)\b"
+        r".*\b(?:fed|federal reserve|fomc|ecb|boj|bank of japan|pboc|people'?s bank of china|"
+        r"rbi|reserve bank of india|boe|bank of england|boc|bank of canada|bcb)\b",
+        re.I,
+    ),
 )
 
 _CRITICAL_MEETING_PATTERNS = (
@@ -74,6 +88,9 @@ _MEDIUM_MEETING_PATTERNS = (
     re.compile(r"\btestimony\b", re.I),
     re.compile(r"\bhearing\b", re.I),
     re.compile(r"\bspeech\b", re.I),
+    re.compile(r"\bremarks\b", re.I),
+    re.compile(r"\bsummary of opinions\b", re.I),
+    re.compile(r"\bpolicy (?:statement|report)\b", re.I),
 )
 
 _HIGH_MEETING_PATTERNS = (
@@ -261,12 +278,21 @@ class YahooEconomicCalendarClient:
                         return {
                             "success": False,
                             "events": [],
+                            "requested_date": event_day.isoformat(),
+                            "displayed_date": displayed_day.isoformat(),
+                            "source_url": str(response.url),
                             "error": (
                                 f"{host}: requested {event_day.isoformat()} "
                                 f"but Yahoo displayed {displayed_day.isoformat()}"
                             ),
                         }
-                    return {"success": True, "events": events, "source_url": str(response.url)}
+                    return {
+                        "success": True,
+                        "events": events,
+                        "source_url": str(response.url),
+                        "requested_date": event_day.isoformat(),
+                        "displayed_date": displayed_day.isoformat(),
+                    }
                 errors.append(f"{host}: economic calendar table not found")
             except Exception as exc:  # noqa: BLE001 - provider fallback handles this
                 errors.append(f"{host}: {str(exc)[:180]}")
@@ -303,9 +329,21 @@ class YahooEconomicCalendarClient:
         successful_days = 0
         source_urls = []
         failed_dates = []
+        successful_dates = []
+        date_coverage = []
         for index, result in enumerate(results):
+            requested_date = result.get("requested_date") or days[index].isoformat()
+            date_coverage.append({
+                "requested_date": requested_date,
+                "displayed_date": result.get("displayed_date"),
+                "success": bool(result.get("success")),
+                "event_count": len(result.get("events") or []),
+                "source_url": result.get("source_url"),
+                "error": result.get("error"),
+            })
             if result.get("success"):
                 successful_days += 1
+                successful_dates.append(requested_date)
                 events.extend(result.get("events") or [])
                 if result.get("source_url"):
                     source_urls.append(result["source_url"])
@@ -314,7 +352,14 @@ class YahooEconomicCalendarClient:
                 failed_dates.append(days[index].isoformat())
 
         if successful_days == 0:
-            return {"success": False, "events": [], "error": "; ".join(errors) or "Yahoo calendar unavailable"}
+            return {
+                "success": False,
+                "events": [],
+                "error": "; ".join(errors) or "Yahoo calendar unavailable",
+                "failed_dates": failed_dates,
+                "successful_dates": [],
+                "date_coverage": date_coverage,
+            }
 
         deduplicated = {event["event_id"]: event for event in events}
         return {
@@ -326,4 +371,6 @@ class YahooEconomicCalendarClient:
             "warnings": errors,
             "source_urls": source_urls,
             "failed_dates": failed_dates,
+            "successful_dates": successful_dates,
+            "date_coverage": date_coverage,
         }

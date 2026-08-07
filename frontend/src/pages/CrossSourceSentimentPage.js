@@ -892,6 +892,68 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
   };
 }
 
+export const INTEGRITY_SCENARIO_SEED = 'safecapitai-social-integrity-v1';
+
+export function buildIntegrityScenarioPosts(mode = 'baseline') {
+  const baseTimestamp = Date.UTC(2026, 6, 25, 12, 0, 0) / 1000;
+  if (mode === 'coordinated') {
+    return Array.from({ length: 8 }, (_, index) => ({
+      id: `coordinated-${index + 1}`,
+      title: 'BTC breakout confirmed buy before the market reacts',
+      selftext: 'Major upside is guaranteed. Share this signal now.',
+      author: `new_signal_account_${index + 1}`,
+      created_utc: baseTimestamp + index * 150,
+      score: index === 0 ? 1600 : 18 + index,
+      num_comments: index === 0 ? 520 : 4 + index,
+      sentiment_score: 0.94,
+      account_age: 2 + index,
+      karma: 8 + index * 3,
+      posting_frequency: 30 + index,
+    }));
+  }
+
+  const baselineTitles = [
+    'Bitcoin volume rises before the weekend',
+    'What the latest inflation data may mean for BTC',
+    'Long-term holder supply remains stable',
+    'Bitcoin pullback risk after a strong week',
+    'ETF flow discussion and market context',
+    'Technical levels traders are watching today',
+    'A neutral review of current crypto liquidity',
+    'Why macro uncertainty could limit the next move',
+  ];
+  const baselineSentiment = [0.28, 0.12, 0.05, -0.36, 0.22, 0.08, 0, -0.24];
+  return baselineTitles.map((title, index) => ({
+    id: `baseline-${index + 1}`,
+    title,
+    selftext: `Independent discussion sample ${index + 1} with a distinct argument and source context.`,
+    author: `established_user_${index + 1}`,
+    created_utc: baseTimestamp - index * 20 * 60 * 60,
+    score: 35 + index * 11,
+    num_comments: 8 + index * 3,
+    sentiment_score: baselineSentiment[index],
+    account_age: 420 + index * 90,
+    karma: 2400 + index * 350,
+    posting_frequency: 2 + (index % 3),
+  }));
+}
+
+export function buildIntegrityScenarioComparison(selectedAsset = { symbol: 'BTC' }) {
+  const baselinePosts = buildIntegrityScenarioPosts('baseline');
+  const coordinatedPosts = buildIntegrityScenarioPosts('coordinated');
+  return {
+    seed: INTEGRITY_SCENARIO_SEED,
+    baseline: {
+      posts: baselinePosts,
+      result: calculateSocialIntegrityRisk(baselinePosts, selectedAsset),
+    },
+    coordinated: {
+      posts: coordinatedPosts,
+      result: calculateSocialIntegrityRisk(coordinatedPosts, selectedAsset),
+    },
+  };
+}
+
 export function calculateSocialImportance(posts) {
   const rows = Array.isArray(posts) ? posts : [];
   if (!rows.length) {
@@ -1907,15 +1969,144 @@ function meetingTierClassName(tier) {
   return 'border-border bg-muted/40 text-muted-foreground';
 }
 
+const INTEGRITY_COMPONENT_LABELS = {
+  accountAuthenticityRisk: 'Account authenticity',
+  contentTimingCoordination: 'Content and timing coordination',
+  engagementAnomaly: 'Engagement anomaly',
+  authorIndependenceRisk: 'Author independence',
+  sentimentSkewRisk: 'Sentiment skew',
+};
+
+function IntegrityScenarioLab({ asset }) {
+  const comparison = useMemo(() => buildIntegrityScenarioComparison(asset), [asset]);
+  const scenarios = [
+    {
+      key: 'baseline',
+      title: 'Baseline discussion',
+      description: 'Distinct wording, established accounts, mixed views and posts spread over several days.',
+      tone: 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/10',
+    },
+    {
+      key: 'coordinated',
+      title: 'Known coordinated input',
+      description: 'Repeated wording, new low-karma accounts, a short posting burst and concentrated engagement.',
+      tone: 'border-red-200/80 bg-red-50/40 dark:border-red-900/50 dark:bg-red-950/10',
+    },
+  ];
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 sm:p-6" data-testid="integrity-scenario-lab">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Reproducible validation</div>
+          <h3 className="mt-1 text-lg font-semibold text-foreground">Controlled Integrity Risk scenario</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            The same rule set processes two fixed eight-post datasets. Because the coordinated label is assigned when the test data is created, the result can be repeated and explained component by component.
+          </p>
+        </div>
+        <span className="w-fit rounded-md bg-muted px-2.5 py-1 font-mono text-[10px] text-muted-foreground">
+          Seed: {comparison.seed}
+        </span>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        {scenarios.map((scenario) => {
+          const data = comparison[scenario.key];
+          const result = data.result;
+          return (
+            <div key={scenario.key} className={`rounded-xl border p-4 ${scenario.tone}`}>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h4 className="text-sm font-semibold text-foreground">{scenario.title}</h4>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{scenario.description}</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Integrity Risk</div>
+                  <div className="mt-1 text-xl font-bold text-foreground">{formatIntegrityRisk(result)}</div>
+                  <div className="text-[10px] text-muted-foreground">Reliability {formatRiskValue(result.integrityReliability)}</div>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2.5">
+                {Object.entries(INTEGRITY_COMPONENT_LABELS).map(([key, label]) => {
+                  const value = result.components[key] || 0;
+                  return (
+                    <div key={key}>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-semibold text-foreground">{formatRiskValue(value)}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-background/80">
+                        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${value * 100}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Duplicate posts</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.duplicateContentCount}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Unique authors</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.uniqueAuthors}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">30-minute burst</div>
+                  <div className="mt-1 font-semibold text-foreground">{formatRiskValue(result.evidence.temporalBurst)}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Account metadata</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.accountMetadataAvailable ? 'Available' : 'Missing'}</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
+        <span className="font-semibold">Interpretation boundary:</span> this test shows that observable coordination signals raise source-level risk. It does not prove that a real user manipulated the market, and it is not an individual-post truth classifier.
+      </div>
+    </div>
+  );
+}
+
 function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
   const importance = government?.importanceComponents || {};
   const meetings = Array.isArray(importance.upcomingMeetings)
     ? importance.upcomingMeetings
     : [];
-  const selectedMeetings = meetings.filter((meeting) => meeting.selectedForWeighting);
-  const nearestMeeting = meetings[0] || null;
+  const [selectedCountry, setSelectedCountry] = useState('ALL');
+  const [selectedTier, setSelectedTier] = useState('all');
+  useEffect(() => {
+    if (!open) {
+      setSelectedCountry('ALL');
+      setSelectedTier('all');
+    }
+  }, [open]);
+  const filteredMeetings = meetings.filter((meeting) => {
+    const countries = Array.isArray(meeting.countries) && meeting.countries.length
+      ? meeting.countries
+      : [meeting.country];
+    return (selectedCountry === 'ALL' || countries.includes(selectedCountry))
+      && (selectedTier === 'all' || meeting.impactTier === selectedTier);
+  });
+  const selectedMeetings = filteredMeetings.filter((meeting) => meeting.selectedForWeighting);
+  const nearestMeeting = filteredMeetings[0] || null;
   const horizonDays = Number(importance.calendarHorizonDays) || 10;
   const calendarUnavailable = importance.calendarStatus === 'unavailable';
+  const hasActiveFilters = selectedCountry !== 'ALL' || selectedTier !== 'all';
+  const meetingCountByCountry = meetings.reduce((counts, meeting) => {
+    const countries = Array.isArray(meeting.countries) && meeting.countries.length
+      ? meeting.countries
+      : [meeting.country];
+    countries.filter(Boolean).forEach((country) => {
+      counts[country] = (counts[country] || 0) + 1;
+    });
+    return counts;
+  }, {});
+  const yahooDiagnostics = importance.providerDiagnostics?.yahoo || null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -1946,7 +2137,7 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ['Window', `${horizonDays} days`],
-              ['Meetings', `${meetings.length}`],
+              ['Meetings', `${filteredMeetings.length}/${meetings.length}`],
               ['Countries used', `${importance.qualifyingCountryCount || 0}`],
               ['Gov. importance', formatImportance(government?.importance)],
             ].map(([label, value]) => (
@@ -1955,6 +2146,38 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
                 <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-lg border border-border bg-background/60 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Filters</div>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCountry('ALL');
+                    setSelectedTier('all');
+                  }}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+            <div className="mt-3 text-xs font-medium text-foreground">Meeting level</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {['all', 'critical', 'high', 'medium', 'low'].map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  aria-pressed={selectedTier === tier}
+                  onClick={() => setSelectedTier(tier)}
+                  className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold capitalize transition ${selectedTier === tier ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+                >
+                  {tier}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-lg border border-border bg-muted/20 p-4">
@@ -1996,11 +2219,11 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
               </div>
             </div>
 
-            {meetings.length > 0 ? (
+            {filteredMeetings.length > 0 ? (
               <div className="mt-3 space-y-3">
-                {meetings.map((meeting) => (
+                {filteredMeetings.map((meeting, meetingIndex) => (
                   <div
-                    key={meeting.eventKey}
+                    key={`${meeting.eventKey}-${meetingIndex}`}
                     className={`rounded-xl border p-4 ${meeting.selectedForWeighting ? 'border-primary/35 bg-primary/[0.03]' : 'border-border bg-card'}`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -2053,26 +2276,52 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
               <div className="mt-3 rounded-xl border border-dashed border-border bg-muted/20 px-5 py-8 text-center">
                 <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground/60" />
                 <div className="mt-3 text-sm font-semibold text-foreground">
-                  {calendarUnavailable ? 'Meeting calendar unavailable' : 'No qualifying meetings scheduled'}
+                  {calendarUnavailable ? 'Meeting calendar unavailable' : hasActiveFilters ? 'No meetings match these filters' : 'No qualifying meetings scheduled'}
                 </div>
                 <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-muted-foreground">
                   {calendarUnavailable
                     ? `The available providers could not verify the full ${horizonDays}-day schedule. Government Importance safely falls back to 1.000 before Source Risk.`
-                    : `The available calendar confirms no qualifying top-ten-economy policy meeting in this ${horizonDays}-day window. Government Importance remains at 1.000 before Source Risk.`}
+                    : hasActiveFilters
+                      ? 'Choose another country or meeting level, or reset the filters to view the complete schedule.'
+                      : `The available calendar confirms no qualifying top-ten-economy policy meeting in this ${horizonDays}-day window. Government Importance remains at 1.000 before Source Risk.`}
                 </p>
               </div>
             )}
           </div>
 
           <div className="rounded-lg border border-border bg-background/60 p-4">
-            <div className="text-xs font-semibold text-foreground">Countries monitored</div>
+            <div className="text-xs font-semibold text-foreground">Country monitor</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={selectedCountry === 'ALL'}
+                onClick={() => setSelectedCountry('ALL')}
+                className={`rounded-md border px-2 py-1 text-[11px] transition ${selectedCountry === 'ALL' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted text-muted-foreground hover:text-foreground'}`}
+              >
+                All countries · {meetings.length}
+              </button>
               {TOP_TEN_ECONOMY_CODES.map((country) => (
-                <span key={country} className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
-                  {country} · {TOP_TEN_ECONOMY_NAMES[country]}
-                </span>
+                <button
+                  key={country}
+                  type="button"
+                  aria-pressed={selectedCountry === country}
+                  onClick={() => setSelectedCountry(country)}
+                  className={`rounded-md border px-2 py-1 text-[11px] transition ${selectedCountry === country ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted text-muted-foreground hover:text-foreground'}`}
+                >
+                  {country} · {TOP_TEN_ECONOMY_NAMES[country]} · {meetingCountByCountry[country] || 0}
+                </button>
               ))}
             </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
+            <div className="font-semibold text-foreground">Provider diagnostics</div>
+            <div className="mt-1">Active provider: {importance.provider || 'Unknown'} · Status: {importance.calendarStatus || 'unknown'}</div>
+            {importance.fallbackReason && <div>Fallback reason: {importance.fallbackReason}</div>}
+            {yahooDiagnostics?.mismatched_dates?.length > 0 && (
+              <div>Yahoo rejected dates: {yahooDiagnostics.mismatched_dates.length} because the displayed calendar date did not match the requested date.</div>
+            )}
+            <div>Fetched rows: {importance.fetchedEventCount ?? meetings.length} · Qualifying schedule rows: {meetings.length}</div>
           </div>
         </div>
       </SheetContent>
@@ -2370,6 +2619,10 @@ export default function CrossSourceSentimentPage() {
             fallbackReason: calendarResponse?.fallback_reason || null,
             calendarStatus: calendarResponse?.calendar_status || null,
             coverageComplete: calendarResponse?.coverage_complete ?? null,
+            providerDiagnostics: calendarResponse?.provider_diagnostics || null,
+            sourceUrls: calendarResponse?.source_urls || [],
+            fetchedEventCount: calendarResponse?.count ?? null,
+            unfilteredEventCount: calendarResponse?.unfiltered_count ?? null,
           }
         ))
         .catch((error) => {
@@ -2891,6 +3144,7 @@ export default function CrossSourceSentimentPage() {
               Government/Macro Integrity Risk: <span className="font-semibold text-foreground">Not enabled</span>. Government currently uses Source Importance and Existing Source Risk only.
             </div>
           </div>
+          <IntegrityScenarioLab asset={asset} />
         </>
       )}
       <GovernmentMeetingScheduleSheet

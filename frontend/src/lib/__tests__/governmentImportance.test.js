@@ -182,6 +182,8 @@ describe('government calendar helpers', () => {
 
   it('recognises policy meetings but not ordinary data releases', () => {
     expect(isPolicyMeetingEvent({ title: 'FOMC Monetary Policy Meeting' })).toBe(true);
+    expect(isPolicyMeetingEvent({ title: 'Fed Barkin Speech' })).toBe(true);
+    expect(isPolicyMeetingEvent({ title: 'BoJ Summary of Opinions' })).toBe(true);
     expect(isPolicyMeetingEvent({ title: 'Consumer Price Index YoY' })).toBe(false);
   });
 
@@ -190,6 +192,8 @@ describe('government calendar helpers', () => {
     expect(classifyMeetingImportance({ title: 'Interest Rate Decision' })).toBe('critical');
     expect(classifyMeetingImportance({ title: 'FOMC Monetary Policy Meeting' })).toBe('high');
     expect(classifyMeetingImportance({ title: 'FOMC Meeting Minutes' })).toBe('medium');
+    expect(classifyMeetingImportance({ title: 'Fed Barkin Speech' })).toBe('medium');
+    expect(classifyMeetingImportance({ title: 'BoJ Summary of Opinions' })).toBe('medium');
     expect(classifyMeetingImportance({ title: 'Government Economic Meeting' })).toBe('low');
   });
 
