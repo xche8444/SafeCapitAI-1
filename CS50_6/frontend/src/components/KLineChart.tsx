@@ -19,6 +19,20 @@ interface KLineChartProps {
   onIntervalChange: (interval: string) => void;
 }
 
+// ---- Pattern label layout constants ----------------------------------
+// Labels are measured in PIXELS while candles are positioned in PERCENT.
+// That mismatch is why tags pile up when the chart is zoomed out.
+const PLOT_LEFT_PX = 56;        // chart body starts after the price axis (left-14)
+const LABEL_LANE_HEIGHT = 26;   // vertical distance between stacked label rows
+const LABEL_MAX_LANES = 4;      // stack at most 4 rows, then collapse into "+N"
+const LABEL_GAP_PX = 6;
+const LABEL_MAX_WIDTH = 116;
+
+const estimateLabelWidth = (name: string, extraCount: number) => {
+  const base = Math.min(LABEL_MAX_WIDTH, name.length * 5.6 + 20);
+  return extraCount > 0 ? base + 26 : base;
+};
+
 const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalChange }: KLineChartProps) => {
   const { t } = useTranslation();
   const [klineData, setKlineData] = useState<KLineData[]>([]);
@@ -35,6 +49,18 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
   const lastMousePos = useRef<{ x: number, y: number } | null>(null);
   const chartStateRef = useRef({ dataWindow, klineDataLength: klineData.length });
   const hasManualZoomRef = useRef(false);
+
+  // Track the container width in pixels so label collision can be measured in px.
+  const [chartWidth, setChartWidth] = useState(900);
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el) return;
+    const update = () => setChartWidth(el.clientWidth || 900);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const intervalMap: Record<string, TimeInterval> = { "1H": "1h", "1D": "1d", "1W": "1wk", "1M": "1mo", "3M": "3mo" };
   const windowLimitByInterval: Record<string, { min: number; max: number }> = {
@@ -291,12 +317,55 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
     })
     .filter((marker): marker is NonNullable<typeof marker> => marker !== null);
 
-  const patternMarkers = rawPatternRanges.map((marker) => {
-    const stackRow = rawPatternRanges
-      .filter((item) => item.endIndex === marker.endIndex && item.id <= marker.id)
-      .length - 1;
-    return { ...marker, stackRow };
-  });
+  // ---- Collision-aware label placement --------------------------------
+  // Old behaviour: only stacked labels that sat on the exact same candle, so
+  // patterns on *neighbouring* candles still overlapped once zoomed out.
+  // New behaviour: convert each label to a pixel span, then place it in the
+  // first free lane. When all lanes are full the label is folded into its left
+  // neighbour as a "+N" counter -- never relabelled as another pattern.
+  type PlacedMarker = (typeof rawPatternRanges)[number] & {
+    lane: number;
+    centerPx: number;
+    centerPercent: number;
+    hiddenNames: string[];
+  };
+
+  const plotWidthPx = Math.max(1, chartWidth - PLOT_LEFT_PX);
+  const patternMarkers: PlacedMarker[] = [];
+  const laneRightEdge: number[] = new Array(LABEL_MAX_LANES).fill(-Infinity);
+
+  [...rawPatternRanges]
+    .sort((a, b) => (a.startPercent + a.endPercent) - (b.startPercent + b.endPercent))
+    .forEach((marker) => {
+      const centerPercent = (marker.startPercent + marker.endPercent) / 2;
+      const centerPx = PLOT_LEFT_PX + (centerPercent / 100) * plotWidthPx;
+      const width = estimateLabelWidth(marker.name, 0);
+
+      let lane = -1;
+      for (let i = 0; i < LABEL_MAX_LANES; i += 1) {
+        if (centerPx - width / 2 > laneRightEdge[i] + LABEL_GAP_PX) {
+          lane = i;
+          break;
+        }
+      }
+
+      if (lane === -1) {
+        const host = patternMarkers[patternMarkers.length - 1];
+        if (host) {
+          host.hiddenNames.push(marker.name);
+          const hostWidth = estimateLabelWidth(host.name, host.hiddenNames.length);
+          laneRightEdge[host.lane] = Math.max(
+            laneRightEdge[host.lane],
+            host.centerPx + hostWidth / 2
+          );
+          return;
+        }
+        lane = 0;
+      }
+
+      laneRightEdge[lane] = Math.max(laneRightEdge[lane], centerPx + width / 2);
+      patternMarkers.push({ ...marker, lane, centerPx, centerPercent, hiddenNames: [] });
+    });
 
   const formatTimeframe = (startIndex: number, endIndex: number) => {
     const start = klineData[startIndex]?.date;
@@ -304,18 +373,6 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
     if (start && end) return `${start} -> ${end}`;
     return "N/A";
   };
-
-  const countBadges = Array.from(new Set(patternMarkers.map((m) => m.endIndex)))
-    .map((endIndex) => {
-      const group = patternMarkers.filter((m) => m.endIndex === endIndex);
-      if (group.length <= 1) return null;
-      return {
-        endIndex,
-        leftPercent: group[0].endPercent,
-        extraCount: group.length - 1,
-      };
-    })
-    .filter((badge): badge is NonNullable<typeof badge> => badge !== null);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     // Only start panning with the primary pointer/button.
@@ -483,39 +540,69 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
 
         {patternMarkers.map((marker) => {
           const srcPattern = patterns.find((p) => p.id === marker.id);
+          const extraCount = marker.hiddenNames.length;
+          const labelWidth = estimateLabelWidth(marker.name, extraCount);
+
+          // Position in PERCENT of the plot area, not in measured pixels, so the
+          // tag always lines up with its candles even before the width observer
+          // has settled. Percent here is relative to the whole container, so the
+          // PLOT_LEFT_PX axis gutter has to be compensated for explicitly:
+          //   target = PLOT_LEFT_PX + pct/100 * (W - PLOT_LEFT_PX)
+          //          = pct% of W + PLOT_LEFT_PX - pct * PLOT_LEFT_PX / 100
+          const halfPct = plotWidthPx > 0 ? (labelWidth / 2 / plotWidthPx) * 100 : 0;
+          const pct = Math.min(Math.max(marker.centerPercent, halfPct), 100 - halfPct);
+          const offsetPx = PLOT_LEFT_PX - (pct * PLOT_LEFT_PX) / 100;
+
           return (
             <div
-              key={`tag-${marker.id}-${marker.endPercent}`}
+              key={`tag-${marker.id}`}
               className="absolute pointer-events-auto"
               style={{
-                left: `calc(56px + ${marker.endPercent}% - 56px)`,
-                top: `${10 + marker.stackRow * 34}px`,
+                left: `calc(${pct}% + ${offsetPx.toFixed(2)}px)`,
+                top: `${10 + marker.lane * LABEL_LANE_HEIGHT}px`,
+                transform: 'translateX(-50%)',
+                zIndex: 10 + marker.lane,
               }}
               onPointerDown={(e) => e.stopPropagation()}
               onMouseEnter={() => setHoveredPatternId(marker.id)}
               onMouseLeave={() => setHoveredPatternId((prev) => (prev === marker.id ? null : prev))}
             >
-              <div
-                className="px-3 py-1.5 rounded-xl text-[10px] font-semibold border truncate max-w-[116px] shadow-lg backdrop-blur-sm cursor-pointer transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  color: marker.color,
-                  borderColor: isDark ? `${marker.color}88` : `${marker.color}66`,
-                  backgroundColor: isDark ? '#0F172AAA' : '#FFFFFFB8',
-                  boxShadow: isDark
-                    ? '0 8px 24px rgba(0,0,0,0.35)'
-                    : '0 8px 24px rgba(15,23,42,0.12)',
-                }}
-                title={`Click to view chart — ${marker.name} (${marker.signal || 'unknown'})`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePatternClick(marker.name, srcPattern?.time ?? null);
-                }}
-              >
-                {marker.name}
+              <div className="flex items-center gap-1">
+                <div
+                  className="px-2 py-1 rounded-xl text-[10px] font-semibold border truncate max-w-[116px] shadow-lg backdrop-blur-sm cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                  style={{
+                    color: marker.color,
+                    borderColor: isDark ? `${marker.color}88` : `${marker.color}66`,
+                    backgroundColor: isDark ? '#0F172AAA' : '#FFFFFFB8',
+                    boxShadow: isDark
+                      ? '0 8px 24px rgba(0,0,0,0.35)'
+                      : '0 8px 24px rgba(15,23,42,0.12)',
+                  }}
+                  title={`Click to view chart — ${marker.name} (${marker.signal || 'unknown'})`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePatternClick(marker.name, srcPattern?.time ?? null);
+                  }}
+                >
+                  {marker.name}
+                </div>
+                {extraCount > 0 && (
+                  <div
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      isDark
+                        ? 'bg-[#111827CC] border-[#4B5563] text-gray-200'
+                        : 'bg-white/90 border-gray-300 text-gray-700'
+                    }`}
+                    title={`${extraCount} more pattern(s) here: ${marker.hiddenNames.join(', ')}`}
+                  >
+                    +{extraCount}
+                  </div>
+                )}
               </div>
+
               {hoveredPatternId === marker.id && (
                 <div
-                  className={`absolute left-0 top-[110%] mt-1 w-[220px] p-2 rounded-lg text-[11px] leading-4 border z-20 shadow-xl ${
+                  className={`absolute left-0 top-[110%] mt-1 w-[220px] p-2 rounded-lg text-[11px] leading-4 border z-30 shadow-xl ${
                     isDark
                       ? 'bg-[#0B1220E8] border-[#334155] text-gray-200'
                       : 'bg-white/95 border-gray-300 text-gray-700'
@@ -525,30 +612,17 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
                   <div>Direction: {marker.signal || "N/A"}</div>
                   <div>Score: {marker.score}</div>
                   <div>Timeframe: {formatTimeframe(marker.startIndex, marker.endIndex)}</div>
+                  {extraCount > 0 && (
+                    <div className="mt-1 pt-1 border-t border-current/20">
+                      Also here: {marker.hiddenNames.join(', ')}
+                    </div>
+                  )}
                   <div className="mt-1 text-[10px] opacity-60">Click name to view full chart</div>
                 </div>
               )}
             </div>
           );
         })}
-
-        {countBadges.map((badge) => (
-          <div
-            key={`count-${badge.endIndex}`}
-            className="absolute pointer-events-none"
-            style={{
-              left: `calc(56px + ${badge.leftPercent}% + 48px)`,
-              top: '10px',
-            }}
-          >
-            <div
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${isDark ? 'bg-[#111827CC] border-[#4B5563] text-gray-200' : 'bg-white/90 border-gray-300 text-gray-700'}`}
-              title={`There are ${badge.extraCount + 1} patterns on this candle`}
-            >
-              +{badge.extraCount}
-            </div>
-          </div>
-        ))}
 
         {hoverPos && (
           <>
