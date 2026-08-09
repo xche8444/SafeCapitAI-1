@@ -17,6 +17,7 @@ from pipeline.observability import log_event, new_run_id
 from pipeline.runner import run_all_patterns
 from pipeline.scorer import score_and_filter
 from pipeline.aggregator import aggregate_results
+from pipeline.v2.production_signal import compute_v2_aggregation
 from pipeline.boost_runner import boost_all
 from pipeline.context_builder import build_context_for_ticker
 from pipeline.visualization import plot_pattern, DEFAULT_OUT_ROOT, FAMILY_SUBDIR
@@ -463,7 +464,8 @@ def _run_detection_job(
         results = boost_all(results, df, interval=interval)
         for r in results:
             r.setdefault("time_interval", interval)
-        aggregation = aggregate_results(results)
+        legacy_v1_aggregation = aggregate_results(results)
+        aggregation = compute_v2_aggregation(symbol, df, interval=interval)
         saved = save_patterns_batch(results)
         build_context_for_ticker(symbol, ohlcv_df=df, interval=interval)
 
@@ -473,16 +475,21 @@ def _run_detection_job(
         except Exception as e:
             print(f"[viz] chart generation error (non-fatal): {e}")
 
-        cached_result = get_cached_detection_result(symbol)
-        result_payload = cached_result or {
-            "patterns": [
+        cached_result = get_cached_detection_result(symbol) or {}
+        result_payload = {
+            **cached_result,
+            "patterns": cached_result.get("patterns") or [
                 {"pattern": r["pattern_name"], "signal": r["direction"], "family": r["pattern_family"]}
                 for r in results
             ],
+            "signal_engine": aggregation["signal_engine"],
             "final": aggregation["final"],
             "score": aggregation["score"],
             "details": aggregation["details"],
-            "interpretation": f"{symbol}: Overall {aggregation['final']} trend based on weighted multi-timeframe analysis",
+            "interpretation": aggregation["interpretation"],
+            "v2_analytical": aggregation["v2_analytical"],
+            "v2_actionable": aggregation["v2_actionable"],
+            "legacy_v1": legacy_v1_aggregation,
         }
         if job_id in _jobs:
             _update_job(
@@ -500,6 +507,7 @@ def _run_detection_job(
             interval=interval,
             raw_detected=len(raw_results),
             filtered_kept=len(results),
+            signal_engine="v2",
             saved=saved,
             charts_generated=charts_generated,
         )

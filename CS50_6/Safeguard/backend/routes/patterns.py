@@ -224,7 +224,10 @@ def run_detection():
     request_key = body.get("request_key") or request.args.get("request_key")
     force_live = bool(body.get("force_live") or request.args.get("force_live") in ("1", "true", "yes"))
 
-    cached = None if force_live or interval != "1h" else get_cached_detection_result(symbol)
+    # The legacy DB cache reconstructs a V1 aggregate from detected_patterns.
+    # V2 requires the current OHLCV/AOI/candidate state, so default detection
+    # requests must execute the live V2 path until a dedicated V2 cache exists.
+    cached = None
     if cached is not None:
         record_usage(
             user_id=user.id,

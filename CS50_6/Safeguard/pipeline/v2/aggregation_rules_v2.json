@@ -1,0 +1,25 @@
+{
+  "version": "rule-aggregation-v2.0.0",
+  "source": "initial_assumption",
+  "design": {
+    "financial_evidence_clustering": false,
+    "exact_candidate_id_deduplication": true,
+    "use_client_priority": false,
+    "use_pattern_name_weights": false,
+    "note": "Every distinct active pattern candidate contributes independently."
+  },
+  "horizons": {
+    "4h": {"target_source_bars": 8, "recommended_source_timeframe": "30m"},
+    "1_session": {"target_source_bars": 7, "recommended_source_timeframe": "1h"},
+    "5_sessions": {"target_source_bars": 5, "recommended_source_timeframe": "1d"}
+  },
+  "thresholds": {
+    "strong_direction": 0.60,
+    "direction": 0.25,
+    "minimum_gross_evidence": 0.50,
+    "evidence_saturation": 2.00,
+    "maximum_actionable_conflict": 0.65,
+    "minimum_actionable_confidence": 0.35,
+    "indecision_penalty": 0.20
+  }
+}
