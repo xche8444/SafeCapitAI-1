@@ -106,3 +106,19 @@ def test_parse_yahoo_supports_heading_without_comma():
     assert recognized is True
     assert displayed_day == date(2026, 7, 18)
     assert events[0]["event_date"] == "2026-07-18T14:00:00+00:00"
+
+
+def test_parse_yahoo_recognises_central_bank_policy_communications():
+    html = YAHOO_TABLE_HTML.replace(
+        "Interest Rate Decision*",
+        "Fed Chair Remarks*",
+    )
+
+    events, recognized, _ = YahooEconomicCalendarClient.parse_page(
+        html,
+        date(2026, 7, 19),
+    )
+
+    assert recognized is True
+    assert events[0]["is_policy_meeting"] is True
+    assert events[0]["importance_tier"] == "medium"

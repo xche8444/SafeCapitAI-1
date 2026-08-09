@@ -70,3 +70,27 @@ def test_parse_trading_economics_loan_prime_rate():
     assert len(events) == 1
     assert events[0]["country"] == "CN"
     assert events[0]["importance_tier"] == "critical"
+
+
+def test_parse_trading_economics_includes_policy_speeches_and_opinion_summaries():
+    html = TRADING_ECONOMICS_HTML.replace(
+        "ECB Interest Rate Decision",
+        "Fed Barkin Speech",
+    ).replace(
+        "ECB Meeting Minutes",
+        "BoJ Summary of Opinions",
+    ).replace("2026-08-01", "2026-07-25")
+
+    events = TradingEconomicsCalendarClient.parse_page(
+        html,
+        date(2026, 7, 19),
+        date(2026, 7, 29),
+        ("US",),
+        "https://tradingeconomics.com/united-states/calendar",
+    )
+
+    assert [event["title"] for event in events] == [
+        "Fed Barkin Speech",
+        "BoJ Summary of Opinions",
+    ]
+    assert all(event["importance_tier"] == "medium" for event in events)

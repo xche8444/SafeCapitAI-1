@@ -28,11 +28,8 @@ import {
   normalizeTimestamp,
   extractTimestampFromObject,
   latestIsoTimestamp,
-  extractLatestTimestamp,
   normalizeConfidence,
   extractConfidenceValues,
-  extractAverageConfidence,
-  extractSourceMetadata,
   getSentimentLabel,
   normalizeAssetType,
   inferAssetType,
@@ -50,7 +47,6 @@ import {
   combineRiskComponents,
   buildRiskBreakdown,
   getRiskLabel,
-  getRiskClassName,
   formatScore,
   formatRisk,
   formatWeight,
@@ -67,6 +63,12 @@ import {
   generateExplanationModel,
   calculateNewsIntegrityRisk,
   calculateSocialIntegrityRisk,
+  buildIntegrityScenarioPosts,
+  buildIntegrityScenarioComparison,
+  sampleLiveIntegrityPosts,
+  integrityScenarioOrderingPassed,
+  buildScoreAttribution,
+  buildRiskDriverAttribution,
   calculateNewsImportance,
   calculateSocialImportance,
 } from '../CrossSourceSentimentPage';
@@ -749,6 +751,11 @@ describe('calculateNewsIntegrityRisk', () => {
     expect(result).toHaveProperty('components');
     expect(result).toHaveProperty('evidence');
     expect(typeof result.integrityRisk).toBe('number');
+    expect(result).toHaveProperty('observedIntegrityRisk');
+    expect(result).toHaveProperty('evidenceCoverage');
+    expect(result).toHaveProperty('riskBounds');
+    expect(Object.values(result.componentContributions).reduce((sum, value) => sum + value, 0))
+      .toBeCloseTo(result.integrityRisk);
   });
 
   it('adds limitation when items ≤ 1', () => {
@@ -760,6 +767,9 @@ describe('calculateNewsIntegrityRisk', () => {
     const result = calculateNewsIntegrityRisk(null, {});
     expect(result).toHaveProperty('integrityRisk');
     expect(result.limitations.length).toBeGreaterThan(0);
+    expect(result.integrityRisk).toBeCloseTo(0.30);
+    expect(result.evidenceCoverage).toBe(0);
+    expect(result.riskBounds).toEqual({ lower: 0, upper: 1 });
   });
 });
 
@@ -781,18 +791,111 @@ describe('calculateSocialIntegrityRisk', () => {
     expect(result).toHaveProperty('integrityRisk');
     expect(result).toHaveProperty('components');
     expect(typeof result.integrityRisk).toBe('number');
+    expect(Object.values(result.componentContributions).reduce((sum, value) => sum + value, 0))
+      .toBeCloseTo(result.integrityRisk);
   });
 
   it('adds limitations when author data unavailable', () => {
-    const noAuthors = socialItems.map(({ author, score, num_comments, ...rest }) => rest);
+    const noAuthors = socialItems.map(({ title, selftext, created_utc }) => ({
+      title,
+      selftext,
+      created_utc,
+    }));
     const result = calculateSocialIntegrityRisk(noAuthors, {});
     expect(result.limitations).toBeDefined();
+    expect(result.componentAvailability.accountAuthenticityRisk).toBe(false);
+    expect(result.componentContributions.accountAuthenticityRisk).toBeCloseTo(0.25 * 0.30);
   });
 
   it('handles null items gracefully (converts to empty array)', () => {
     const result = calculateSocialIntegrityRisk(null, {});
     expect(result).toHaveProperty('integrityRisk');
     expect(result.limitations).toBeDefined();
+  });
+
+  it('produces a repeatable and substantially higher risk for the controlled coordinated scenario', () => {
+    const first = buildIntegrityScenarioComparison({ symbol: 'BTC' });
+    const second = buildIntegrityScenarioComparison({ symbol: 'BTC' });
+
+    expect(first).toEqual(second);
+    expect(first.baseline.result.integrityRisk).toBeLessThan(0.25);
+    expect(first.contentBurst.result.integrityRisk).toBeGreaterThan(first.baseline.result.integrityRisk);
+    expect(first.contentBurst.result.integrityRisk).toBeLessThan(first.coordinated.result.integrityRisk);
+    expect(first.coordinated.result.integrityRisk).toBeGreaterThan(0.55);
+    expect(first.coordinated.result.integrityRisk - first.baseline.result.integrityRisk).toBeGreaterThan(0.4);
+    expect(first.coordinated.result.evidence.duplicateContentCount).toBe(7);
+    expect(first.coordinated.result.evidence.temporalBurst).toBe(1);
+  });
+
+  it('generates identical scenario data for the same seed and different data for a different seed', () => {
+    const first = buildIntegrityScenarioPosts('coordinated', 'seed-alpha', { symbol: 'ETH' });
+    const repeated = buildIntegrityScenarioPosts('coordinated', 'seed-alpha', { symbol: 'ETH' });
+    const second = buildIntegrityScenarioPosts('coordinated', 'seed-beta', { symbol: 'ETH' });
+
+    expect(first).toEqual(repeated);
+    expect(first).not.toEqual(second);
+    expect(first[0].title).toContain('ETH');
+  });
+
+  it('preserves the expected risk ordering across multiple independent seeds', () => {
+    const comparisons = Array.from({ length: 40 }, (_, index) =>
+      buildIntegrityScenarioComparison({ symbol: 'BTC' }, `validation-seed-${index + 1}`)
+    );
+
+    comparisons.forEach((comparison) => {
+      expect(integrityScenarioOrderingPassed(comparison)).toBe(true);
+    });
+    const coordinatedRisks = new Set(
+      comparisons.map((comparison) => comparison.coordinated.result.integrityRisk.toFixed(6))
+    );
+    expect(coordinatedRisks.size).toBeGreaterThan(10);
+  });
+
+  it('samples live posts reproducibly without replacement and changes the sample across seeds', () => {
+    const livePosts = Array.from({ length: 30 }, (_, index) => ({
+      id: `live-${index + 1}`,
+      title: `Live Reddit post ${index + 1}`,
+    }));
+    const first = sampleLiveIntegrityPosts(livePosts, 'live-seed-alpha', 8);
+    const repeated = sampleLiveIntegrityPosts(livePosts, 'live-seed-alpha', 8);
+    const second = sampleLiveIntegrityPosts(livePosts, 'live-seed-beta', 8);
+
+    expect(first).toEqual(repeated);
+    expect(first).not.toEqual(second);
+    expect(first).toHaveLength(8);
+    expect(new Set(first.map((post) => post.id)).size).toBe(8);
+    expect(livePosts).toHaveLength(30);
+  });
+});
+
+describe('explainable score attribution', () => {
+  const weights = [
+    {
+      key: 'news', label: 'News', score: 0.6, baseWeight: 0.4, reliability: 0.8,
+      integrityReliability: 0.75, adjustedWeight: 0.24, finalWeight: 0.6,
+      riskComponents: { coverageRisk: 0.2, relevanceRisk: 0.1, freshnessRisk: 0.3, confidenceRisk: 0.2, sourceTypeRisk: 0.2 },
+      integrityAssessment: calculateNewsIntegrityRisk([], { symbol: 'BTC' }),
+    },
+    {
+      key: 'social', label: 'Reddit / Social', score: -0.2, baseWeight: 0.6, reliability: 0.5,
+      integrityReliability: 0.8, adjustedWeight: 0.24, finalWeight: 0.4,
+      riskComponents: { coverageRisk: 0.4, relevanceRisk: 0.2, freshnessRisk: 0.4, confidenceRisk: 0.5, sourceTypeRisk: 0.5 },
+      integrityAssessment: calculateSocialIntegrityRisk([], { symbol: 'BTC' }),
+    },
+  ];
+
+  it('reconciles signed source contributions to the overall score', () => {
+    const rows = buildScoreAttribution(weights);
+    expect(rows.reduce((sum, row) => sum + row.contribution, 0)).toBeCloseTo(0.28);
+    expect(rows[0].afterDataQuality).toBeCloseTo(0.32);
+    expect(rows[0].afterIntegrity).toBeCloseTo(0.24);
+  });
+
+  it('exposes weighted data-quality and integrity drivers', () => {
+    const rows = buildRiskDriverAttribution(weights[0]);
+    expect(rows.some((row) => row.layer === 'Data quality')).toBe(true);
+    expect(rows.some((row) => row.layer === 'Integrity')).toBe(true);
+    expect(rows.find((row) => row.label === 'Conflict of interest').available).toBe(false);
   });
 });
 

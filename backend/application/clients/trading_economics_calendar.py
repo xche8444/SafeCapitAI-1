@@ -58,6 +58,20 @@ _POLICY_PATTERNS = (
     re.compile(r"\bcentral bank\b", re.I),
     re.compile(r"\b(?:fed|ecb|boj|pboc|rbi|boc|bcb)\b.*\b(?:rate|minutes|decision)\b", re.I),
     re.compile(r"\b(?:rate|policy)\b.*\bminutes\b", re.I),
+    re.compile(r"\bsummary of opinions\b", re.I),
+    re.compile(r"\bpolicy (?:statement|report)\b", re.I),
+    re.compile(
+        r"\b(?:fed|federal reserve|fomc|ecb|boj|bank of japan|pboc|people'?s bank of china|"
+        r"rbi|reserve bank of india|boe|bank of england|boc|bank of canada|bcb)\b"
+        r".*\b(?:speech|remarks|testimony|hearing|press conference|minutes|meeting|summary of opinions)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:speech|remarks|testimony|hearing|press conference|minutes|meeting|summary of opinions)\b"
+        r".*\b(?:fed|federal reserve|fomc|ecb|boj|bank of japan|pboc|people'?s bank of china|"
+        r"rbi|reserve bank of india|boe|bank of england|boc|bank of canada|bcb)\b",
+        re.I,
+    ),
 )
 
 _CRITICAL_PATTERNS = (
@@ -80,6 +94,9 @@ _MEDIUM_PATTERNS = (
     re.compile(r"\btestimony\b", re.I),
     re.compile(r"\bhearing\b", re.I),
     re.compile(r"\bspeech\b", re.I),
+    re.compile(r"\bremarks\b", re.I),
+    re.compile(r"\bsummary of opinions\b", re.I),
+    re.compile(r"\bpolicy (?:statement|report)\b", re.I),
 )
 
 _PAGE_CACHE: Dict[str, Tuple[float, str]] = {}

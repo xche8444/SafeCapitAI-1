@@ -28,6 +28,18 @@ import {
   calculateGovernmentImportance,
   getGovernmentCalendarRange,
 } from '../lib/governmentImportance';
+import {
+  Bar,
+  BarChart as RechartsBarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 const REDDIT_POST_LIMIT = 50;
 const MESSAGE_NEWS_LIMIT = 30;
@@ -66,6 +78,23 @@ const SOURCE_TYPE_RISK = {
 };
 
 const MIN_VALID_SOURCE_RELIABILITY = 0.05;
+const UNOBSERVED_INTEGRITY_PRIOR = 0.30;
+
+const NEWS_INTEGRITY_WEIGHTS = {
+  ownershipConcentration: 0.25,
+  sourceIndependenceRisk: 0.25,
+  narrativeCoordination: 0.25,
+  sentimentSkew: 0.15,
+  conflictOfInterest: 0.10,
+};
+
+const SOCIAL_INTEGRITY_WEIGHTS = {
+  accountAuthenticityRisk: 0.25,
+  contentTimingCoordination: 0.25,
+  engagementAnomaly: 0.20,
+  authorIndependenceRisk: 0.15,
+  sentimentSkewRisk: 0.15,
+};
 
 const TIMESTAMP_FIELDS = [
   'latestTimestamp',
@@ -615,6 +644,74 @@ export function integrityReliabilityFromRisk(integrityRisk) {
   return Math.max(MIN_VALID_SOURCE_RELIABILITY, 1 - clamp01(integrityRisk));
 }
 
+export function calculateIntegrityAssessment(
+  components,
+  availability,
+  weights,
+  sampleCount,
+  targetCount
+) {
+  const entries = Object.entries(weights);
+  const totalWeight = entries.reduce((sum, [, weight]) => sum + weight, 0) || 1;
+  const normalizedWeights = Object.fromEntries(
+    entries.map(([key, weight]) => [key, weight / totalWeight])
+  );
+  const componentContributions = {};
+  let availableWeight = 0;
+  let observedWeightedRisk = 0;
+  let effectiveRisk = 0;
+
+  entries.forEach(([key]) => {
+    const weight = normalizedWeights[key];
+    const isAvailable = Boolean(availability[key]);
+    const value = isAvailable ? clamp01(components[key]) : UNOBSERVED_INTEGRITY_PRIOR;
+    componentContributions[key] = weight * value;
+    effectiveRisk += componentContributions[key];
+    if (isAvailable) {
+      availableWeight += weight;
+      observedWeightedRisk += weight * clamp01(components[key]);
+    }
+  });
+
+  const missingWeight = clamp01(1 - availableWeight);
+  const sampleAdequacy = clamp01(Number(sampleCount || 0) / Math.max(Number(targetCount || 1), 1));
+  const evidenceCoverage = clamp01(0.75 * availableWeight + 0.25 * sampleAdequacy);
+
+  return {
+    integrityRisk: clamp01(effectiveRisk),
+    observedIntegrityRisk: availableWeight > 0
+      ? clamp01(observedWeightedRisk / availableWeight)
+      : null,
+    evidenceCoverage,
+    sampleAdequacy,
+    availableFactorWeight: clamp01(availableWeight),
+    missingFactorWeight: missingWeight,
+    riskBounds: {
+      lower: clamp01(observedWeightedRisk),
+      upper: clamp01(observedWeightedRisk + missingWeight),
+    },
+    componentWeights: normalizedWeights,
+    componentContributions,
+    componentAvailability: Object.fromEntries(
+      entries.map(([key]) => [key, Boolean(availability[key])])
+    ),
+    unobservedPrior: UNOBSERVED_INTEGRITY_PRIOR,
+  };
+}
+
+export function normalizedConcentration(values) {
+  const rows = Array.isArray(values) ? values.filter(Boolean) : [];
+  if (rows.length <= 1) return rows.length === 1 ? 1 : 0;
+  const counts = rows.reduce((totals, value) => ({
+    ...totals,
+    [value]: (totals[value] || 0) + 1,
+  }), {});
+  const shares = Object.values(counts).map((count) => count / rows.length);
+  const hhi = shares.reduce((sum, share) => sum + share * share, 0);
+  const minimumHhi = 1 / rows.length;
+  return clamp01((hhi - minimumHhi) / (1 - minimumHhi));
+}
+
 export function topComponentName(components = {}) {
   const entries = Object.entries(components).filter(([, value]) => Number.isFinite(value));
   if (!entries.length) return 'available neutral factors';
@@ -657,12 +754,15 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
     limitations.push('Insufficient article samples for content-independence and coordination checks.');
   }
 
+  const domains = items.map((item) => domainFromNewsItem(item)).filter(Boolean);
+  const uniqueDomains = new Set(domains).size;
+  const domainConcentration = normalizedConcentration(domains);
   const ownerValues = items
     .map((item) => firstNonNull(item?.owner_id, item?.parent_group))
     .map((value) => `${value || ''}`.trim().toLowerCase())
     .filter(Boolean);
   const ownerDataAvailable = ownerValues.length > 0;
-  let ownershipConcentration = 0;
+  let ownershipConcentration = domainConcentration;
   let dominantOwnerShare = null;
   if (ownerDataAvailable) {
     const ownerCounts = ownerValues.reduce((counts, owner) => ({
@@ -670,9 +770,9 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
       [owner]: (counts[owner] || 0) + 1,
     }), {});
     dominantOwnerShare = Math.max(...Object.values(ownerCounts)) / ownerValues.length;
-    ownershipConcentration = dominantOwnerShare;
+    ownershipConcentration = clamp01(0.70 * dominantOwnerShare + 0.30 * domainConcentration);
   } else {
-    limitations.push('Publisher ownership data is unavailable; ownership concentration was not evaluated.');
+    limitations.push('Publisher ownership data is unavailable; publisher-domain concentration is used as an observable proxy.');
   }
 
   const independentContentClusters = clusters.length;
@@ -681,10 +781,11 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
     : clamp01(1 - independentContentClusters / validCount);
   const dominantNarrativeShare = validCount ? dominantSize / validCount : 0;
   const sentiment = sentimentStats(dominantCluster?.items.map((entry) => entry.item) || items);
+  const dominantTimestamps = dominantCluster?.items.map((entry) =>
+    entry.item?.published_at || entry.item?.created_at || entry.item?.time_published || entry.item?.date
+  ).filter(Boolean) || [];
   const temporalBurst = dominantSize > 1
-    ? temporalBurstScore(dominantCluster.items.map((entry) =>
-      entry.item?.published_at || entry.item?.created_at || entry.item?.time_published || entry.item?.date
-    ))
+    ? temporalBurstScore(dominantTimestamps)
     : 0;
   const narrativeCoordination = dominantSize > 1
     ? clamp01(dominantNarrativeShare * sentiment.sentimentAlignment * temporalBurst)
@@ -712,7 +813,6 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
     limitations.push('Conflict-of-interest relationship data is unavailable; this factor was not evaluated.');
   }
 
-  const uniqueDomains = new Set(items.map((item) => domainFromNewsItem(item)).filter(Boolean)).size;
   const components = {
     ownershipConcentration: clamp01(ownershipConcentration),
     sourceIndependenceRisk: clamp01(sourceIndependenceRisk),
@@ -720,17 +820,24 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
     sentimentSkew: clamp01(sentimentSkew),
     conflictOfInterest: clamp01(conflictOfInterest),
   };
-  const integrityRisk = clamp01(
-    0.25 * components.ownershipConcentration
-    + 0.25 * components.sourceIndependenceRisk
-    + 0.25 * components.narrativeCoordination
-    + 0.15 * components.sentimentSkew
-    + 0.10 * components.conflictOfInterest
+  const componentAvailability = {
+    ownershipConcentration: domains.length > 0 || ownerDataAvailable,
+    sourceIndependenceRisk: validCount > 1,
+    narrativeCoordination: validCount > 1 && dominantTimestamps.length > 1 && sentiment.validSentimentCount > 0,
+    sentimentSkew: validCount > 1 && allSentiment.validSentimentCount > 0,
+    conflictOfInterest: conflictDataAvailable,
+  };
+  const assessment = calculateIntegrityAssessment(
+    components,
+    componentAvailability,
+    NEWS_INTEGRITY_WEIGHTS,
+    items.length,
+    SOURCE_TARGET_COUNTS.news
   );
 
   return {
-    integrityRisk,
-    integrityReliability: integrityReliabilityFromRisk(integrityRisk),
+    ...assessment,
+    integrityReliability: integrityReliabilityFromRisk(assessment.integrityRisk),
     components,
     evidence: {
       articleCount: items.length,
@@ -740,8 +847,10 @@ export function calculateNewsIntegrityRisk(newsItems, selectedAsset) {
       dominantNarrativeShare: clamp01(dominantNarrativeShare),
       sentimentAlignment: sentiment.sentimentAlignment,
       temporalBurst,
+      domainConcentration,
       dominantOwnerShare,
       ownerDataAvailable,
+      ownershipMeasure: ownerDataAvailable ? 'owner_and_domain' : domains.length ? 'domain_proxy' : 'unavailable',
       conflictDataAvailable,
     },
     limitations,
@@ -786,8 +895,9 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
   const repeatedAuthorShare = authors.length
     ? Object.values(authorCounts).filter((count) => count > 1).reduce((sum, count) => sum + count, 0) / authors.length
     : 0;
+  const authorConcentration = normalizedConcentration(authors);
   const authorIndependenceRisk = authors.length > 1
-    ? clamp01(0.60 * topAuthorShare + 0.40 * repeatedAuthorShare)
+    ? clamp01(0.65 * authorConcentration + 0.35 * topAuthorShare)
     : 0;
   if (authors.length <= 1 && rows.length > 0) {
     limitations.push('Insufficient distinct author samples for author-concentration checks.');
@@ -862,17 +972,25 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
     authorIndependenceRisk: clamp01(authorIndependenceRisk),
     sentimentSkewRisk: clamp01(sentimentSkewRisk),
   };
-  const integrityRisk = clamp01(
-    0.25 * components.accountAuthenticityRisk
-    + 0.25 * components.contentTimingCoordination
-    + 0.20 * components.engagementAnomaly
-    + 0.15 * components.authorIndependenceRisk
-    + 0.15 * components.sentimentSkewRisk
+  const timestampCount = dominantClusterPosts.filter((post) => post?.created_utc).length;
+  const componentAvailability = {
+    accountAuthenticityRisk: accountMetadataAvailable,
+    contentTimingCoordination: validCount > 1 && timestampCount > 1 && dominantAuthors.length > 1,
+    engagementAnomaly: rows.length >= 3 && totalEngagement > 0,
+    authorIndependenceRisk: authors.length > 1,
+    sentimentSkewRisk: sentiment.validSentimentCount > 0,
+  };
+  const assessment = calculateIntegrityAssessment(
+    components,
+    componentAvailability,
+    SOCIAL_INTEGRITY_WEIGHTS,
+    rows.length,
+    SOURCE_TARGET_COUNTS.social
   );
 
   return {
-    integrityRisk,
-    integrityReliability: integrityReliabilityFromRisk(integrityRisk),
+    ...assessment,
+    integrityReliability: integrityReliabilityFromRisk(assessment.integrityRisk),
     components,
     evidence: {
       postCount: rows.length,
@@ -883,6 +1001,7 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
       temporalBurst,
       topAuthorShare: clamp01(topAuthorShare),
       repeatedAuthorShare: clamp01(repeatedAuthorShare),
+      authorConcentration,
       engagementConcentration,
       accountMetadataAvailable,
       selectedAsset: selectedAsset?.symbol || null,
@@ -890,6 +1009,160 @@ export function calculateSocialIntegrityRisk(posts, selectedAsset) {
     limitations,
     explanation,
   };
+}
+
+export const INTEGRITY_SCENARIO_SEED = 'safecapitai-social-integrity-v2-default';
+
+export function createSeededRandom(seed) {
+  let state = 2166136261;
+  `${seed || INTEGRITY_SCENARIO_SEED}`.split('').forEach((character) => {
+    state ^= character.charCodeAt(0);
+    state = Math.imul(state, 16777619);
+  });
+  return () => {
+    state += 0x6D2B79F5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function generateIntegrityScenarioSeed(runNumber = 1) {
+  return `integrity-v2-${Date.now().toString(36)}-${Number(runNumber).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function seededRange(random, minimum, maximum) {
+  return minimum + random() * (maximum - minimum);
+}
+
+function seededInteger(random, minimum, maximum) {
+  return Math.floor(seededRange(random, minimum, maximum + 1));
+}
+
+export function buildIntegrityScenarioPosts(
+  mode = 'baseline',
+  seed = INTEGRITY_SCENARIO_SEED,
+  selectedAsset = { symbol: 'BTC' }
+) {
+  const random = createSeededRandom(`${seed}:${mode}`);
+  const symbol = `${selectedAsset?.symbol || 'BTC'}`.toUpperCase();
+  const seedToken = Math.floor(random() * 0xFFFFFF).toString(36);
+  const baseTimestamp = Date.UTC(2026, 6, 20 + seededInteger(random, 0, 17), 12, 0, 0) / 1000;
+  const campaignTitles = [
+    `${symbol} breakout confirmed before the market reacts`,
+    `${symbol} reversal signal is active right now`,
+    `${symbol} momentum alert: the next move has started`,
+    `${symbol} accumulation signal confirmed by the market`,
+  ];
+  const campaignBodies = [
+    'Major upside is guaranteed. Share this signal now.',
+    'This move cannot fail. Send the alert before prices change.',
+    'The next rally is confirmed. Repeat this message immediately.',
+    'The market signal is certain. Forward it before the crowd reacts.',
+  ];
+  const campaignIndex = seededInteger(random, 0, campaignTitles.length - 1);
+  const repeatedTitle = `${campaignTitles[campaignIndex]} [${seedToken}]`;
+  const repeatedBody = campaignBodies[campaignIndex];
+
+  if (mode === 'content_burst') {
+    return Array.from({ length: 8 }, (_, index) => ({
+      id: `content-burst-${seedToken}-${index + 1}`,
+      title: repeatedTitle,
+      selftext: repeatedBody,
+      author: `established_burst_${seedToken}_${index + 1}`,
+      created_utc: baseTimestamp + index * seededInteger(random, 105, 220),
+      score: seededInteger(random, 65, 125),
+      num_comments: seededInteger(random, 14, 36),
+      sentiment_score: seededRange(random, 0.72, 0.88),
+      account_age: seededInteger(random, 360, 1600),
+      karma: seededInteger(random, 1800, 8500),
+      posting_frequency: seededInteger(random, 1, 7),
+    }));
+  }
+  if (mode === 'coordinated') {
+    return Array.from({ length: 8 }, (_, index) => ({
+      id: `coordinated-${seedToken}-${index + 1}`,
+      title: repeatedTitle,
+      selftext: repeatedBody,
+      author: `new_signal_${seedToken}_${index + 1}`,
+      created_utc: baseTimestamp + index * seededInteger(random, 70, 175),
+      score: index === 0 ? seededInteger(random, 1300, 2200) : seededInteger(random, 12, 48),
+      num_comments: index === 0 ? seededInteger(random, 380, 760) : seededInteger(random, 2, 16),
+      sentiment_score: seededRange(random, 0.89, 0.98),
+      account_age: seededInteger(random, 1, 12),
+      karma: seededInteger(random, 3, 42),
+      posting_frequency: seededInteger(random, 24, 52),
+    }));
+  }
+
+  const baselineTitles = [
+    `${symbol} volume changes before the weekend`,
+    `What the latest inflation data may mean for ${symbol}`,
+    `${symbol} long-term holder supply remains stable`,
+    `${symbol} pullback risk after a strong week`,
+    `${symbol} fund flow discussion and market context`,
+    `${symbol} technical levels traders are watching today`,
+    `A neutral review of current ${symbol} liquidity`,
+    `Why macro uncertainty could limit the next ${symbol} move`,
+  ];
+  const baselineSentiment = [0.28, 0.12, 0.05, -0.36, 0.22, 0.08, 0, -0.24];
+  return baselineTitles.map((title, index) => ({
+    id: `baseline-${seedToken}-${index + 1}`,
+    title,
+    selftext: `Independent ${seedToken} discussion ${index + 1} with a distinct argument and source context.`,
+    author: `established_${seedToken}_${index + 1}`,
+    created_utc: baseTimestamp - index * seededInteger(random, 12, 30) * 60 * 60,
+    score: seededInteger(random, 25, 160),
+    num_comments: seededInteger(random, 5, 45),
+    sentiment_score: clampScore(baselineSentiment[index] + seededRange(random, -0.05, 0.05)),
+    account_age: seededInteger(random, 300, 2200),
+    karma: seededInteger(random, 1500, 12000),
+    posting_frequency: seededInteger(random, 1, 8),
+  }));
+}
+
+export function buildIntegrityScenarioComparison(
+  selectedAsset = { symbol: 'BTC' },
+  seed = INTEGRITY_SCENARIO_SEED
+) {
+  const baselinePosts = buildIntegrityScenarioPosts('baseline', seed, selectedAsset);
+  const contentBurstPosts = buildIntegrityScenarioPosts('content_burst', seed, selectedAsset);
+  const coordinatedPosts = buildIntegrityScenarioPosts('coordinated', seed, selectedAsset);
+  return {
+    seed,
+    baseline: {
+      posts: baselinePosts,
+      result: calculateSocialIntegrityRisk(baselinePosts, selectedAsset),
+    },
+    contentBurst: {
+      posts: contentBurstPosts,
+      result: calculateSocialIntegrityRisk(contentBurstPosts, selectedAsset),
+    },
+    coordinated: {
+      posts: coordinatedPosts,
+      result: calculateSocialIntegrityRisk(coordinatedPosts, selectedAsset),
+    },
+  };
+}
+
+export function sampleLiveIntegrityPosts(posts, seed = INTEGRITY_SCENARIO_SEED, sampleSize = 8) {
+  const rows = Array.isArray(posts) ? [...posts] : [];
+  const random = createSeededRandom(`${seed}:live-sample`);
+  for (let index = rows.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [rows[index], rows[swapIndex]] = [rows[swapIndex], rows[index]];
+  }
+  return rows.slice(0, Math.max(0, Math.min(Number(sampleSize) || 0, rows.length)));
+}
+
+export function integrityScenarioOrderingPassed(comparison) {
+  const baselineRisk = comparison?.baseline?.result?.integrityRisk;
+  const contentBurstRisk = comparison?.contentBurst?.result?.integrityRisk;
+  const coordinatedRisk = comparison?.coordinated?.result?.integrityRisk;
+  return [baselineRisk, contentBurstRisk, coordinatedRisk].every(Number.isFinite)
+    && baselineRisk < contentBurstRisk
+    && contentBurstRisk < coordinatedRisk;
 }
 
 export function calculateSocialImportance(posts) {
@@ -1000,7 +1273,10 @@ export function domainFromNewsItem(item) {
     item?.source_domain,
     item?.sourceDomain,
     item?.domain,
-    item?.source?.domain
+    item?.source?.domain,
+    typeof item?.source === 'string' ? item.source : null,
+    typeof item?.publisher === 'string' ? item.publisher : null,
+    item?.source_name
   );
   if (directDomain) {
     return `${directDomain}`.trim().toLowerCase().replace(/^www\./, '');
@@ -1119,6 +1395,7 @@ export function sourceResult(overrides) {
     integrityReliability: 1,
     integrityComponents: {},
     integrityEvidence: {},
+    integrityAssessment: null,
     integrityLimitations: [],
     integrityExplanation: [],
     integrityModelStatus: 'not_enabled',
@@ -1134,6 +1411,7 @@ export function sourceResult(overrides) {
         integrityReliability: 1,
         integrityComponents: {},
         integrityEvidence: {},
+        integrityAssessment: null,
         integrityLimitations: [],
         integrityExplanation: [],
         integrityModelStatus: 'not_enabled',
@@ -1431,6 +1709,7 @@ export function calculateRiskAdjustedOverall(news, social, government) {
         : 1,
       integrityComponents: news.integrityComponents,
       integrityEvidence: news.integrityEvidence,
+      integrityAssessment: news.integrityAssessment,
       integrityLimitations: news.integrityLimitations,
       integrityModelStatus: news.integrityModelStatus,
     },
@@ -1452,6 +1731,7 @@ export function calculateRiskAdjustedOverall(news, social, government) {
         : 1,
       integrityComponents: social.integrityComponents,
       integrityEvidence: social.integrityEvidence,
+      integrityAssessment: social.integrityAssessment,
       integrityLimitations: social.integrityLimitations,
       integrityModelStatus: social.integrityModelStatus,
     },
@@ -1473,6 +1753,7 @@ export function calculateRiskAdjustedOverall(news, social, government) {
         : 1,
       integrityComponents: government.integrityComponents,
       integrityEvidence: government.integrityEvidence,
+      integrityAssessment: government.integrityAssessment,
       integrityLimitations: government.integrityLimitations,
       integrityModelStatus: government.integrityModelStatus,
     },
@@ -1524,6 +1805,80 @@ export function calculateRiskAdjustedOverall(news, social, government) {
     dynamicBaseWeights,
     weights,
   };
+}
+
+export function buildScoreAttribution(weights = []) {
+  return (Array.isArray(weights) ? weights : []).map((source) => ({
+    key: source.key,
+    source: source.label,
+    sentiment: Number.isFinite(source.score) ? source.score : 0,
+    baseWeight: Number.isFinite(source.baseWeight) ? source.baseWeight : 0,
+    afterDataQuality: Number.isFinite(source.baseWeight) && Number.isFinite(source.reliability)
+      ? source.baseWeight * source.reliability
+      : 0,
+    afterIntegrity: Number.isFinite(source.adjustedWeight) ? source.adjustedWeight : 0,
+    finalWeight: Number.isFinite(source.finalWeight) ? source.finalWeight : 0,
+    contribution: Number.isFinite(source.score) && Number.isFinite(source.finalWeight)
+      ? source.score * source.finalWeight
+      : 0,
+  }));
+}
+
+export function buildRiskDriverAttribution(source) {
+  if (!source) return [];
+  const sourceRiskLabels = {
+    coverageRisk: 'Coverage',
+    relevanceRisk: 'Relevance',
+    freshnessRisk: 'Freshness',
+    confidenceRisk: 'Confidence',
+    sourceTypeRisk: 'Source type',
+  };
+  const sourceRiskWeightByKey = {
+    coverageRisk: RISK_COMPONENT_WEIGHTS.coverage,
+    relevanceRisk: RISK_COMPONENT_WEIGHTS.relevance,
+    freshnessRisk: RISK_COMPONENT_WEIGHTS.freshness,
+    confidenceRisk: RISK_COMPONENT_WEIGHTS.confidence,
+    sourceTypeRisk: RISK_COMPONENT_WEIGHTS.sourceType,
+  };
+  const existing = Object.entries(sourceRiskLabels).map(([key, label]) => ({
+    key: `source-${key}`,
+    label,
+    layer: 'Data quality',
+    rawValue: clamp01(source.riskComponents?.[key]),
+    configuredWeight: sourceRiskWeightByKey[key],
+    contribution: clamp01(source.riskComponents?.[key]) * sourceRiskWeightByKey[key],
+    available: true,
+  }));
+
+  const assessment = source.integrityAssessment;
+  const integrityLabels = source.key === 'news'
+    ? {
+      ownershipConcentration: 'Publisher concentration',
+      sourceIndependenceRisk: 'Content dependence',
+      narrativeCoordination: 'Narrative coordination',
+      sentimentSkew: 'Sentiment skew',
+      conflictOfInterest: 'Conflict of interest',
+    }
+    : {
+      accountAuthenticityRisk: 'Account authenticity',
+      contentTimingCoordination: 'Content/timing coordination',
+      engagementAnomaly: 'Engagement anomaly',
+      authorIndependenceRisk: 'Author concentration',
+      sentimentSkewRisk: 'Sentiment skew',
+    };
+  const integrity = assessment
+    ? Object.entries(integrityLabels).map(([key, label]) => ({
+      key: `integrity-${key}`,
+      label,
+      layer: 'Integrity',
+      rawValue: clamp01(assessment.components?.[key]),
+      configuredWeight: assessment.componentWeights?.[key] || 0,
+      contribution: assessment.componentContributions?.[key] || 0,
+      available: Boolean(assessment.componentAvailability?.[key]),
+    }))
+    : [];
+
+  return [...existing, ...integrity];
 }
 
 export function calculateDisagreement(sources) {
@@ -1629,11 +1984,13 @@ export function sourceWeightNote(label, result, weight, reason) {
     ? `${getRiskDriverLabel(dominant[0])} (${dominant[1].toFixed(2)})`
     : 'None';
   const reasonText = `${reason || ''}`.replace(/^because\s+/i, '');
-  const integrityDriver = topComponentName(weight.integrityComponents);
+  const integrityDriver = topComponentName(
+    weight.integrityAssessment?.componentContributions || weight.integrityComponents
+  );
   const integrityLabel = integrityRiskDisplayLabel(weight);
   const integrityText = weight.integrityModelStatus === 'not_enabled'
     ? 'Integrity Risk is not enabled for this source yet.'
-    : `Its prototype ${integrityLabel} was ${formatIntegrityRisk(weight)}, mainly driven by ${integrityDriver}.`;
+    : `Its prototype ${integrityLabel} was ${formatIntegrityRisk(weight)}, with ${formatWeight(weight.integrityAssessment?.evidenceCoverage)} evidence coverage and the largest weighted contribution from ${integrityDriver}.`;
 
   return {
     label,
@@ -1907,15 +2264,526 @@ function meetingTierClassName(tier) {
   return 'border-border bg-muted/40 text-muted-foreground';
 }
 
+const INTEGRITY_COMPONENT_LABELS = {
+  accountAuthenticityRisk: 'Account authenticity',
+  contentTimingCoordination: 'Content and timing coordination',
+  engagementAnomaly: 'Engagement anomaly',
+  authorIndependenceRisk: 'Author independence',
+  sentimentSkewRisk: 'Sentiment skew',
+};
+
+const SOURCE_CHART_COLORS = {
+  news: '#2563eb',
+  social: '#7c3aed',
+  government: '#0f766e',
+};
+
+function ScoreAttributionDashboard({ weights, overallScore }) {
+  const attribution = useMemo(() => buildScoreAttribution(weights), [weights]);
+  const availableSources = (weights || []).filter((source) => Number.isFinite(source.score));
+  const [selectedSourceKey, setSelectedSourceKey] = useState(availableSources[0]?.key || 'news');
+  const selectedSource = availableSources.find((source) => source.key === selectedSourceKey)
+    || availableSources[0]
+    || null;
+  const riskDrivers = useMemo(
+    () => buildRiskDriverAttribution(selectedSource),
+    [selectedSource]
+  );
+  const dominantContribution = attribution
+    .slice()
+    .sort((left, right) => Math.abs(right.contribution) - Math.abs(left.contribution))[0];
+  const dominantRiskDriver = riskDrivers
+    .slice()
+    .sort((left, right) => right.contribution - left.contribution)[0];
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5" data-testid="score-attribution-dashboard">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">Explainable Score Attribution</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            Trace the final result from each source sentiment, through both risk adjustments, to its signed contribution to the Overall Sentiment Score.
+          </p>
+        </div>
+        <div className="rounded-lg bg-muted/40 px-3 py-2 text-right">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Reconciliation</div>
+          <div className="mt-1 font-mono text-sm font-semibold text-foreground">
+            Sum of contributions = {formatScore(overallScore)}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-4 xl:grid-cols-2">
+        <div className="rounded-lg border border-border bg-background/40 p-4">
+          <h4 className="text-sm font-semibold text-foreground">Final score contribution by source</h4>
+          <p className="mt-1 text-xs text-muted-foreground">Contribution = source sentiment × Final Weight. Negative bars pull the total down.</p>
+          <div className="mt-3 h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <RechartsBarChart data={attribution} layout="vertical" margin={{ left: 18, right: 18 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                <XAxis type="number" domain={[-1, 1]} tickFormatter={(value) => Number(value).toFixed(1)} />
+                <YAxis type="category" dataKey="source" width={112} tick={{ fontSize: 11 }} />
+                <Tooltip formatter={(value) => Number(value).toFixed(4)} />
+                <ReferenceLine x={0} stroke="#64748b" />
+                <Bar dataKey="contribution" name="Signed contribution" radius={[0, 4, 4, 0]}>
+                  {attribution.map((entry) => (
+                    <Cell key={entry.key} fill={SOURCE_CHART_COLORS[entry.key]} />
+                  ))}
+                </Bar>
+              </RechartsBarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border bg-background/40 p-4">
+          <h4 className="text-sm font-semibold text-foreground">Weight adjustment path</h4>
+          <p className="mt-1 text-xs text-muted-foreground">Compare the starting weight, both unnormalised reductions, and the final normalised share.</p>
+          <div className="mt-3 h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <RechartsBarChart data={attribution} margin={{ left: 0, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                <XAxis dataKey="source" tick={{ fontSize: 10 }} />
+                <YAxis domain={[0, 1]} tickFormatter={(value) => `${Math.round(value * 100)}%`} />
+                <Tooltip formatter={(value) => formatWeight(Number(value))} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="baseWeight" name="Base" fill="#94a3b8" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="afterDataQuality" name="After quality" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="afterIntegrity" name="After integrity" fill="#ef4444" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="finalWeight" name="Final" fill="#2563eb" radius={[3, 3, 0, 0]} />
+              </RechartsBarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-lg border border-border bg-background/40 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h4 className="text-sm font-semibold text-foreground">Risk factor contribution</h4>
+            <p className="mt-1 text-xs text-muted-foreground">Each bar is the factor value multiplied by its configured coefficient.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {availableSources.map((source) => (
+              <button
+                key={source.key}
+                type="button"
+                onClick={() => setSelectedSourceKey(source.key)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  selectedSource?.key === source.key
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {source.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3 h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <RechartsBarChart data={riskDrivers} layout="vertical" margin={{ left: 30, right: 18 }}>
+              <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+              <XAxis type="number" domain={[0, 'dataMax']} tickFormatter={(value) => Number(value).toFixed(2)} />
+              <YAxis type="category" dataKey="label" width={145} tick={{ fontSize: 10 }} />
+              <Tooltip
+                formatter={(value, name, item) => [
+                  `${Number(value).toFixed(3)} (${item?.payload?.available ? 'observed' : 'neutral prior'})`,
+                  name,
+                ]}
+              />
+              <Bar dataKey="contribution" name="Weighted risk contribution" radius={[0, 4, 4, 0]}>
+                {riskDrivers.map((entry) => (
+                  <Cell
+                    key={entry.key}
+                    fill={entry.available ? (entry.layer === 'Integrity' ? '#dc2626' : '#f59e0b') : '#94a3b8'}
+                  />
+                ))}
+              </Bar>
+            </RechartsBarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="mt-3 rounded-md bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+          {dominantContribution
+            ? `${dominantContribution.source} currently has the largest absolute effect on the final score (${dominantContribution.contribution.toFixed(4)}). `
+            : 'No valid source contribution is available. '}
+          {dominantRiskDriver
+            ? `${dominantRiskDriver.label} is the largest displayed risk contribution for ${selectedSource?.label || 'the selected source'} (${dominantRiskDriver.contribution.toFixed(3)}).`
+            : 'No risk-driver attribution is available for this source.'}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function integrityPostTimestamp(post) {
+  const raw = post?.created_utc ?? post?.createdAt ?? post?.created_at ?? post?.timestamp;
+  if (raw === null || raw === undefined || raw === '') return 'N/A';
+  const numeric = Number(raw);
+  const parsed = Number.isFinite(numeric)
+    ? new Date(numeric > 1e12 ? numeric : numeric * 1000)
+    : new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? `${raw}` : parsed.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
+
+function integrityPostValue(...values) {
+  const value = values.find((candidate) => candidate !== null && candidate !== undefined && candidate !== '');
+  return value === undefined ? 'N/A' : value;
+}
+
+function integrityPostPreview(value, maximumLength = 260) {
+  const text = `${value ?? ''}`.trim();
+  if (text.length <= maximumLength) return text;
+  return `${text.slice(0, maximumLength).trimEnd()}...`;
+}
+
+function IntegrityPostSampleTable({ posts, scenarioKey, synthetic }) {
+  const rows = Array.isArray(posts) ? posts : [];
+  const label = synthetic ? 'generated' : 'sampled live';
+  return (
+    <details
+      className="mt-4 rounded-lg border border-border bg-background/70"
+      data-testid={`integrity-post-sample-${scenarioKey}`}
+    >
+      <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-primary">
+        View {rows.length} {label} post{rows.length === 1 ? '' : 's'}
+      </summary>
+      <div className="border-t border-border p-3">
+        <p className="mb-3 text-[11px] leading-5 text-muted-foreground">
+          {synthetic
+            ? 'Synthetic fields are generated from the displayed seed and scenario constraints.'
+            : 'Rows are sampled without replacement from the current Reddit API batch. N/A means the API did not provide that field.'}
+        </p>
+        {rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="min-w-[1120px] w-full text-left text-[11px]">
+              <thead className="border-b border-border text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                <tr>
+                  <th className="px-2 py-2">#</th>
+                  <th className="min-w-[260px] px-2 py-2">Post content preview</th>
+                  <th className="px-2 py-2">Author</th>
+                  <th className="px-2 py-2">Created</th>
+                  <th className="px-2 py-2">Score</th>
+                  <th className="px-2 py-2">Comments</th>
+                  <th className="px-2 py-2">Sentiment</th>
+                  <th className="px-2 py-2">Account age (days)</th>
+                  <th className="px-2 py-2">Karma</th>
+                  <th className="px-2 py-2">Posts / day</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70 text-foreground">
+                {rows.map((post, index) => {
+                  const title = integrityPostValue(post?.title, post?.name, 'Untitled post');
+                  const body = integrityPostValue(post?.selftext, post?.body, post?.content, 'N/A');
+                  const sentiment = toFiniteNumber(
+                    post?.sentiment_score ?? post?.sentimentScore ?? post?.sentiment
+                  );
+                  return (
+                    <tr key={post?.id || post?.permalink || `${scenarioKey}-${index}`}>
+                      <td className="px-2 py-2 align-top text-muted-foreground">{index + 1}</td>
+                      <td className="px-2 py-2 align-top">
+                        <div className="font-semibold">{title}</div>
+                        <div className="mt-1 max-w-[360px] break-words text-muted-foreground" title={`${body}`}>
+                          {integrityPostPreview(body)}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.author, post?.username)}</td>
+                      <td className="whitespace-nowrap px-2 py-2 align-top">{integrityPostTimestamp(post)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.score, post?.ups)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.num_comments, post?.commentCount)}</td>
+                      <td className="px-2 py-2 align-top">{sentiment === null ? 'N/A' : sentiment.toFixed(3)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.account_age, post?.accountAge)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.karma)}</td>
+                      <td className="px-2 py-2 align-top">{integrityPostValue(post?.posting_frequency)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="rounded-md bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
+            No live Reddit posts are available in the current batch.
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function IntegrityScenarioLab({ asset, livePosts = [] }) {
+  const [scenarioSeed, setScenarioSeed] = useState(INTEGRITY_SCENARIO_SEED);
+  const [runNumber, setRunNumber] = useState(1);
+  const [previousRuns, setPreviousRuns] = useState([]);
+  const comparison = useMemo(
+    () => buildIntegrityScenarioComparison(asset, scenarioSeed),
+    [asset, scenarioSeed]
+  );
+  const liveSamplePosts = useMemo(
+    () => sampleLiveIntegrityPosts(livePosts, scenarioSeed, 8),
+    [livePosts, scenarioSeed]
+  );
+  const liveSampleResult = useMemo(
+    () => calculateSocialIntegrityRisk(liveSamplePosts, asset),
+    [asset, liveSamplePosts]
+  );
+  const scenarios = [
+    {
+      key: 'baseline',
+      title: 'Baseline discussion',
+      description: 'Distinct wording, established accounts, mixed views and posts spread over several days.',
+      tone: 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/10',
+      synthetic: true,
+    },
+    {
+      key: 'contentBurst',
+      title: 'Content/timing anomaly only',
+      description: 'Repeated wording in a short burst, but established accounts and balanced engagement.',
+      tone: 'border-amber-200/80 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/10',
+      synthetic: true,
+    },
+    {
+      key: 'coordinated',
+      title: 'Known coordinated input',
+      description: 'Repeated wording, new low-karma accounts, a short posting burst and concentrated engagement.',
+      tone: 'border-red-200/80 bg-red-50/40 dark:border-red-900/50 dark:bg-red-950/10',
+      synthetic: true,
+    },
+    {
+      key: 'liveSample',
+      title: 'Live Sample Validation',
+      description: `A seed-selected sample of up to eight posts from the current r/${subredditForAsset(asset)} API batch. It is observational and is not part of the controlled PASS check.`,
+      tone: 'border-blue-200/80 bg-blue-50/40 dark:border-blue-900/50 dark:bg-blue-950/10',
+      synthetic: false,
+    },
+  ];
+  const scenarioData = {
+    ...comparison,
+    liveSample: {
+      posts: liveSamplePosts,
+      result: liveSampleResult,
+    },
+  };
+  const controlledScenarios = scenarios.filter((scenario) => scenario.synthetic);
+  const controlledChartData = controlledScenarios.map((scenario) => ({
+    scenario: scenario.title,
+    risk: comparison[scenario.key].result.integrityRisk,
+    observedRisk: comparison[scenario.key].result.observedIntegrityRisk,
+    evidenceCoverage: comparison[scenario.key].result.evidenceCoverage,
+  }));
+  const scenarioChartData = [
+    ...controlledChartData,
+    ...(liveSamplePosts.length ? [{
+      scenario: 'Live sample',
+      risk: liveSampleResult.integrityRisk,
+      observedRisk: liveSampleResult.observedIntegrityRisk,
+      evidenceCoverage: liveSampleResult.evidenceCoverage,
+    }] : []),
+  ];
+  const orderingPassed = integrityScenarioOrderingPassed(comparison);
+  const refreshScenarioSeed = () => {
+    setPreviousRuns((runs) => [
+      {
+        runNumber,
+        seed: comparison.seed,
+        risks: controlledChartData.map((entry) => entry.risk),
+        passed: orderingPassed,
+      },
+      ...runs,
+    ].slice(0, 3));
+    const nextRunNumber = runNumber + 1;
+    setRunNumber(nextRunNumber);
+    setScenarioSeed(generateIntegrityScenarioSeed(nextRunNumber));
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 sm:p-6" data-testid="integrity-scenario-lab">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Reproducible validation</div>
+          <h3 className="mt-1 text-lg font-semibold text-foreground">Controlled Integrity Risk scenario</h3>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            Each seed generates three new eight-post datasets and selects up to eight posts from the current live Reddit batch. Refresh to inspect new controlled inputs and a new live sample.
+          </p>
+        </div>
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <span
+            className="max-w-[280px] truncate rounded-md bg-muted px-2.5 py-1 font-mono text-[10px] text-muted-foreground"
+            title={comparison.seed}
+            data-testid="integrity-seed-label"
+          >
+            Run {runNumber} · Seed: {comparison.seed}
+          </span>
+          <button
+            type="button"
+            onClick={refreshScenarioSeed}
+            aria-label="Refresh controlled Integrity Risk test seed"
+            className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/60 hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh test seed
+          </button>
+        </div>
+      </div>
+
+      <div className={`mt-4 flex flex-col gap-2 rounded-lg border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
+        orderingPassed
+          ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-200'
+          : 'border-red-200 bg-red-50/60 text-red-800 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-200'
+      }`} data-testid="integrity-ordering-check">
+        <span className="font-semibold">
+          Ordering check: {orderingPassed ? 'PASSED' : 'FAILED'}
+        </span>
+        <span>
+          Baseline {comparison.baseline.result.integrityRisk.toFixed(3)} &lt; Content/timing {comparison.contentBurst.result.integrityRisk.toFixed(3)} &lt; Coordinated {comparison.coordinated.result.integrityRisk.toFixed(3)}
+        </span>
+      </div>
+
+      <div className="mt-5 h-64 rounded-lg border border-border bg-background/50 p-3">
+        <ResponsiveContainer width="100%" height="100%">
+          <RechartsBarChart data={scenarioChartData} margin={{ left: 0, right: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+            <XAxis dataKey="scenario" tick={{ fontSize: 10 }} />
+            <YAxis domain={[0, 1]} tickFormatter={(value) => Number(value).toFixed(1)} />
+            <Tooltip formatter={(value) => Number(value).toFixed(3)} />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Bar dataKey="risk" name="Effective risk" fill="#dc2626" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="evidenceCoverage" name="Evidence coverage" fill="#2563eb" radius={[4, 4, 0, 0]} />
+          </RechartsBarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        {scenarios.map((scenario) => {
+          const data = scenarioData[scenario.key];
+          const result = data.result;
+          const hasPosts = data.posts.length > 0;
+          return (
+            <div key={scenario.key} className={`rounded-xl border p-4 ${scenario.tone}`}>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h4 className="text-sm font-semibold text-foreground">{scenario.title}</h4>
+                  <span className="mt-1 inline-flex rounded-full border border-border bg-background/70 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    {scenario.synthetic ? 'Synthetic generated' : 'Live API sample'}
+                  </span>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{scenario.description}</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Integrity Risk</div>
+                  <div className="mt-1 text-xl font-bold text-foreground">{hasPosts ? formatIntegrityRisk(result) : 'N/A'}</div>
+                  <div className="text-[10px] text-muted-foreground">Evidence {hasPosts ? formatWeight(result.evidenceCoverage) : 'N/A'}</div>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2.5">
+                {Object.entries(INTEGRITY_COMPONENT_LABELS).map(([key, label]) => {
+                  const value = result.components[key] || 0;
+                  return (
+                    <div key={key}>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-semibold text-foreground">{formatRiskValue(value)}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-background/80">
+                        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${value * 100}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Duplicate posts</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.duplicateContentCount}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Unique authors</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.uniqueAuthors}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">30-minute burst</div>
+                  <div className="mt-1 font-semibold text-foreground">{formatRiskValue(result.evidence.temporalBurst)}</div>
+                </div>
+                <div className="rounded-md bg-background/70 px-3 py-2">
+                  <div className="text-muted-foreground">Account metadata</div>
+                  <div className="mt-1 font-semibold text-foreground">{result.evidence.accountMetadataAvailable ? 'Available' : 'Missing'}</div>
+                </div>
+              </div>
+              <div className="mt-3 text-[11px] leading-5 text-muted-foreground">
+                {hasPosts
+                  ? `Observable risk ${formatRiskValue(result.observedIntegrityRisk)} · Possible range ${formatRiskValue(result.riskBounds.lower)}–${formatRiskValue(result.riskBounds.upper)}`
+                  : 'No sample risk was calculated because the current live batch is empty.'}
+              </div>
+              <IntegrityPostSampleTable
+                posts={data.posts}
+                scenarioKey={scenario.key}
+                synthetic={scenario.synthetic}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {previousRuns.length > 0 && (
+        <div className="mt-4 rounded-lg border border-border bg-muted/20 p-4" data-testid="integrity-run-history">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Previous refreshed runs</div>
+          <div className="mt-2 grid gap-2 lg:grid-cols-3">
+            {previousRuns.map((run) => (
+              <div key={run.seed} className="rounded-md border border-border bg-background/60 px-3 py-2 text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold text-foreground">Run {run.runNumber}</span>
+                  <span className={run.passed ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}>
+                    {run.passed ? 'PASSED' : 'FAILED'}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono">{run.risks.map((risk) => risk.toFixed(3)).join(' < ')}</div>
+                <div className="mt-1 truncate font-mono text-[9px]" title={run.seed}>{run.seed}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
+        <span className="font-semibold">Interpretation boundary:</span> the controlled test shows that observable coordination signals raise source-level risk. The live sample only demonstrates how current API data is processed; neither result proves that a real user manipulated the market, and this is not an individual-post truth classifier.
+      </div>
+    </div>
+  );
+}
+
 function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
   const importance = government?.importanceComponents || {};
   const meetings = Array.isArray(importance.upcomingMeetings)
     ? importance.upcomingMeetings
     : [];
-  const selectedMeetings = meetings.filter((meeting) => meeting.selectedForWeighting);
-  const nearestMeeting = meetings[0] || null;
+  const [selectedCountry, setSelectedCountry] = useState('ALL');
+  const [selectedTier, setSelectedTier] = useState('all');
+  useEffect(() => {
+    if (!open) {
+      setSelectedCountry('ALL');
+      setSelectedTier('all');
+    }
+  }, [open]);
+  const filteredMeetings = meetings.filter((meeting) => {
+    const countries = Array.isArray(meeting.countries) && meeting.countries.length
+      ? meeting.countries
+      : [meeting.country];
+    return (selectedCountry === 'ALL' || countries.includes(selectedCountry))
+      && (selectedTier === 'all' || meeting.impactTier === selectedTier);
+  });
+  const selectedMeetings = filteredMeetings.filter((meeting) => meeting.selectedForWeighting);
+  const nearestMeeting = filteredMeetings[0] || null;
   const horizonDays = Number(importance.calendarHorizonDays) || 10;
   const calendarUnavailable = importance.calendarStatus === 'unavailable';
+  const hasActiveFilters = selectedCountry !== 'ALL' || selectedTier !== 'all';
+  const meetingCountByCountry = meetings.reduce((counts, meeting) => {
+    const countries = Array.isArray(meeting.countries) && meeting.countries.length
+      ? meeting.countries
+      : [meeting.country];
+    countries.filter(Boolean).forEach((country) => {
+      counts[country] = (counts[country] || 0) + 1;
+    });
+    return counts;
+  }, {});
+  const yahooDiagnostics = importance.providerDiagnostics?.yahoo || null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -1946,7 +2814,7 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ['Window', `${horizonDays} days`],
-              ['Meetings', `${meetings.length}`],
+              ['Meetings', `${filteredMeetings.length}/${meetings.length}`],
               ['Countries used', `${importance.qualifyingCountryCount || 0}`],
               ['Gov. importance', formatImportance(government?.importance)],
             ].map(([label, value]) => (
@@ -1955,6 +2823,38 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
                 <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-lg border border-border bg-background/60 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Filters</div>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCountry('ALL');
+                    setSelectedTier('all');
+                  }}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+            <div className="mt-3 text-xs font-medium text-foreground">Meeting level</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {['all', 'critical', 'high', 'medium', 'low'].map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  aria-pressed={selectedTier === tier}
+                  onClick={() => setSelectedTier(tier)}
+                  className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold capitalize transition ${selectedTier === tier ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+                >
+                  {tier}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-lg border border-border bg-muted/20 p-4">
@@ -1996,11 +2896,11 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
               </div>
             </div>
 
-            {meetings.length > 0 ? (
+            {filteredMeetings.length > 0 ? (
               <div className="mt-3 space-y-3">
-                {meetings.map((meeting) => (
+                {filteredMeetings.map((meeting, meetingIndex) => (
                   <div
-                    key={meeting.eventKey}
+                    key={`${meeting.eventKey}-${meetingIndex}`}
                     className={`rounded-xl border p-4 ${meeting.selectedForWeighting ? 'border-primary/35 bg-primary/[0.03]' : 'border-border bg-card'}`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -2053,26 +2953,52 @@ function GovernmentMeetingScheduleSheet({ open, onOpenChange, government }) {
               <div className="mt-3 rounded-xl border border-dashed border-border bg-muted/20 px-5 py-8 text-center">
                 <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground/60" />
                 <div className="mt-3 text-sm font-semibold text-foreground">
-                  {calendarUnavailable ? 'Meeting calendar unavailable' : 'No qualifying meetings scheduled'}
+                  {calendarUnavailable ? 'Meeting calendar unavailable' : hasActiveFilters ? 'No meetings match these filters' : 'No qualifying meetings scheduled'}
                 </div>
                 <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-muted-foreground">
                   {calendarUnavailable
                     ? `The available providers could not verify the full ${horizonDays}-day schedule. Government Importance safely falls back to 1.000 before Source Risk.`
-                    : `The available calendar confirms no qualifying top-ten-economy policy meeting in this ${horizonDays}-day window. Government Importance remains at 1.000 before Source Risk.`}
+                    : hasActiveFilters
+                      ? 'Choose another country or meeting level, or reset the filters to view the complete schedule.'
+                      : `The available calendar confirms no qualifying top-ten-economy policy meeting in this ${horizonDays}-day window. Government Importance remains at 1.000 before Source Risk.`}
                 </p>
               </div>
             )}
           </div>
 
           <div className="rounded-lg border border-border bg-background/60 p-4">
-            <div className="text-xs font-semibold text-foreground">Countries monitored</div>
+            <div className="text-xs font-semibold text-foreground">Country monitor</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={selectedCountry === 'ALL'}
+                onClick={() => setSelectedCountry('ALL')}
+                className={`rounded-md border px-2 py-1 text-[11px] transition ${selectedCountry === 'ALL' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted text-muted-foreground hover:text-foreground'}`}
+              >
+                All countries · {meetings.length}
+              </button>
               {TOP_TEN_ECONOMY_CODES.map((country) => (
-                <span key={country} className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
-                  {country} · {TOP_TEN_ECONOMY_NAMES[country]}
-                </span>
+                <button
+                  key={country}
+                  type="button"
+                  aria-pressed={selectedCountry === country}
+                  onClick={() => setSelectedCountry(country)}
+                  className={`rounded-md border px-2 py-1 text-[11px] transition ${selectedCountry === country ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted text-muted-foreground hover:text-foreground'}`}
+                >
+                  {country} · {TOP_TEN_ECONOMY_NAMES[country]} · {meetingCountByCountry[country] || 0}
+                </button>
               ))}
             </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
+            <div className="font-semibold text-foreground">Provider diagnostics</div>
+            <div className="mt-1">Active provider: {importance.provider || 'Unknown'} · Status: {importance.calendarStatus || 'unknown'}</div>
+            {importance.fallbackReason && <div>Fallback reason: {importance.fallbackReason}</div>}
+            {yahooDiagnostics?.mismatched_dates?.length > 0 && (
+              <div>Yahoo rejected dates: {yahooDiagnostics.mismatched_dates.length} because the displayed calendar date did not match the requested date.</div>
+            )}
+            <div>Fetched rows: {importance.fetchedEventCount ?? meetings.length} · Qualifying schedule rows: {meetings.length}</div>
           </div>
         </div>
       </SheetContent>
@@ -2175,6 +3101,20 @@ function SourceCard({ title, icon, result, weight, onOpenGovernmentSchedule = nu
             <span className="text-muted-foreground">Integrity Reliability</span>
             <span className="font-semibold text-foreground">{formatWeight(weight?.integrityReliability)}</span>
           </div>
+          {weight?.integrityModelStatus !== 'not_enabled' && (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Evidence Coverage</span>
+                <span className="font-semibold text-foreground">{formatWeight(weight?.integrityAssessment?.evidenceCoverage)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Possible Range</span>
+                <span className="font-semibold text-foreground">
+                  {formatRiskValue(weight?.integrityAssessment?.riskBounds?.lower)}–{formatRiskValue(weight?.integrityAssessment?.riskBounds?.upper)}
+                </span>
+              </div>
+            </>
+          )}
         </div>
         <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Final Stage
@@ -2208,6 +3148,7 @@ export default function CrossSourceSentimentPage() {
   const [loading, setLoading] = useState(true);
   const [news, setNews] = useState(sourceResult({ scope: 'asset_specific' }));
   const [social, setSocial] = useState(sourceResult({ scope: 'asset_related_subreddit' }));
+  const [socialPosts, setSocialPosts] = useState([]);
   const [government, setGovernment] = useState(sourceResult({ scope: 'government_macro_context' }));
   const [isGovernmentScheduleOpen, setIsGovernmentScheduleOpen] = useState(false);
 
@@ -2240,6 +3181,7 @@ export default function CrossSourceSentimentPage() {
             integrityReliability: newsIntegrity.integrityReliability,
             integrityComponents: newsIntegrity.components,
             integrityEvidence: newsIntegrity.evidence,
+            integrityAssessment: newsIntegrity,
             integrityLimitations: newsIntegrity.limitations,
             integrityExplanation: newsIntegrity.explanation,
             integrityModelStatus: 'prototype',
@@ -2270,6 +3212,7 @@ export default function CrossSourceSentimentPage() {
             integrityReliability: newsIntegrity.integrityReliability,
             integrityComponents: newsIntegrity.components,
             integrityEvidence: newsIntegrity.evidence,
+            integrityAssessment: newsIntegrity,
             integrityLimitations: newsIntegrity.limitations,
             integrityExplanation: newsIntegrity.explanation,
             integrityModelStatus: 'prototype',
@@ -2300,6 +3243,7 @@ export default function CrossSourceSentimentPage() {
           integrityReliability: newsIntegrity.integrityReliability,
           integrityComponents: newsIntegrity.components,
           integrityEvidence: newsIntegrity.evidence,
+          integrityAssessment: newsIntegrity,
           integrityLimitations: newsIntegrity.limitations,
           integrityExplanation: newsIntegrity.explanation,
           integrityModelStatus: 'prototype',
@@ -2327,32 +3271,39 @@ export default function CrossSourceSentimentPage() {
         const averaged = averageValidScores(posts, ['sentimentScore', 'sentiment_score', 'score']);
         const socialImportance = calculateSocialImportance(posts);
         const socialIntegrity = calculateSocialIntegrityRisk(posts, asset);
-        return sourceResult({
-          score: averaged.score,
-          count: averaged.count || posts.length,
-          importance: socialImportance.importance,
-          importanceComponents: socialImportance.components,
-          integrityRisk: socialIntegrity.integrityRisk,
-          integrityReliability: socialIntegrity.integrityReliability,
-          integrityComponents: socialIntegrity.components,
-          integrityEvidence: socialIntegrity.evidence,
-          integrityLimitations: socialIntegrity.limitations,
-          integrityExplanation: socialIntegrity.explanation,
-          integrityModelStatus: 'prototype',
-          scope: 'asset_related_subreddit',
-          status: averaged.score !== null ? 'ok' : 'empty',
-          endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
-          subreddit,
-          ...extractSourceMetadata(response, posts),
-        });
+        return {
+          result: sourceResult({
+            score: averaged.score,
+            count: averaged.count || posts.length,
+            importance: socialImportance.importance,
+            importanceComponents: socialImportance.components,
+            integrityRisk: socialIntegrity.integrityRisk,
+            integrityReliability: socialIntegrity.integrityReliability,
+            integrityComponents: socialIntegrity.components,
+            integrityEvidence: socialIntegrity.evidence,
+            integrityAssessment: socialIntegrity,
+            integrityLimitations: socialIntegrity.limitations,
+            integrityExplanation: socialIntegrity.explanation,
+            integrityModelStatus: 'prototype',
+            scope: 'asset_related_subreddit',
+            status: averaged.score !== null ? 'ok' : 'empty',
+            endpoint: `/api/reddit/subreddit/${subreddit}?sort=hot&limit=${REDDIT_POST_LIMIT}&timeframe=day`,
+            subreddit,
+            ...extractSourceMetadata(response, posts),
+          }),
+          posts,
+        };
       } catch (error) {
-        return sourceResult({
-          scope: 'asset_related_subreddit',
-          status: 'error',
-          endpoint: `/api/reddit/subreddit/${subreddit}`,
-          subreddit,
-          error: error?.message || 'Reddit request failed',
-        });
+        return {
+          result: sourceResult({
+            scope: 'asset_related_subreddit',
+            status: 'error',
+            endpoint: `/api/reddit/subreddit/${subreddit}`,
+            subreddit,
+            error: error?.message || 'Reddit request failed',
+          }),
+          posts: [],
+        };
       }
     };
 
@@ -2370,6 +3321,10 @@ export default function CrossSourceSentimentPage() {
             fallbackReason: calendarResponse?.fallback_reason || null,
             calendarStatus: calendarResponse?.calendar_status || null,
             coverageComplete: calendarResponse?.coverage_complete ?? null,
+            providerDiagnostics: calendarResponse?.provider_diagnostics || null,
+            sourceUrls: calendarResponse?.source_urls || [],
+            fetchedEventCount: calendarResponse?.count ?? null,
+            unfilteredEventCount: calendarResponse?.unfiltered_count ?? null,
           }
         ))
         .catch((error) => {
@@ -2451,20 +3406,21 @@ export default function CrossSourceSentimentPage() {
 
     const load = async () => {
       setLoading(true);
-      const [newsResult, socialResult, governmentResult] = await Promise.all([
+      const [newsResult, socialPayload, governmentResult] = await Promise.all([
         fetchNews(),
         fetchSocial(),
         fetchGovernment(),
       ]);
       if (!isMounted) return;
       setNews(newsResult);
-      setSocial(socialResult);
+      setSocial(socialPayload.result);
+      setSocialPosts(socialPayload.posts);
       setGovernment(governmentResult);
       setLoading(false);
       console.log('[CrossSourceSentiment] Results:', {
         asset,
         news: newsResult,
-        social: socialResult,
+        social: socialPayload.result,
         government: governmentResult,
       });
     };
@@ -2498,7 +3454,7 @@ export default function CrossSourceSentimentPage() {
       },
       weights: result.weights,
       riskModel: 'component_v2',
-      integrityModel: 'rule_based_integrity_v1',
+      integrityModel: 'rule_based_integrity_v2_evidence_aware',
       importanceModel: 'current_batch_v1',
     });
     return result;
@@ -2648,6 +3604,11 @@ export default function CrossSourceSentimentPage() {
               </div>
             </div>
           </div>
+
+          <ScoreAttributionDashboard
+            weights={aggregate.weights}
+            overallScore={aggregate.overallScore}
+          />
 
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-base font-semibold text-foreground">Explanation</h3>
@@ -2853,16 +3814,43 @@ export default function CrossSourceSentimentPage() {
                   <div className="flex items-center justify-between gap-3">
                     <h4 className="text-sm font-semibold text-foreground">{title}</h4>
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                      {formatIntegrityRisk(weight)}
+                      Effective {formatIntegrityRisk(weight)}
                     </span>
                   </div>
-                  <div className="mt-3 space-y-2">
-                    {labels.map(([key, label]) => (
-                      <div key={key} className="flex items-center justify-between gap-4 text-xs">
-                        <span className="text-muted-foreground">{label}</span>
-                        <span className="font-semibold text-foreground">{formatRiskValue(weight?.integrityComponents?.[key])}</span>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div className="rounded-md bg-muted/40 px-2.5 py-2">
+                      <div className="text-muted-foreground">Observed risk</div>
+                      <div className="mt-1 font-semibold text-foreground">{formatRiskValue(weight?.integrityAssessment?.observedIntegrityRisk)}</div>
+                    </div>
+                    <div className="rounded-md bg-muted/40 px-2.5 py-2">
+                      <div className="text-muted-foreground">Evidence coverage</div>
+                      <div className="mt-1 font-semibold text-foreground">{formatWeight(weight?.integrityAssessment?.evidenceCoverage)}</div>
+                    </div>
+                    <div className="rounded-md bg-muted/40 px-2.5 py-2">
+                      <div className="text-muted-foreground">Possible range</div>
+                      <div className="mt-1 font-semibold text-foreground">
+                        {formatRiskValue(weight?.integrityAssessment?.riskBounds?.lower)}–{formatRiskValue(weight?.integrityAssessment?.riskBounds?.upper)}
                       </div>
-                    ))}
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-x-3 border-b border-border pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <span>Factor</span><span>Raw</span><span>Contribution</span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {labels.map(([key, label]) => {
+                      const observed = weight?.integrityAssessment?.componentAvailability?.[key];
+                      return (
+                      <div key={key} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 text-xs">
+                        <span className="text-muted-foreground">
+                          {label}{!observed && <span className="ml-1 text-[9px] text-slate-500">(prior)</span>}
+                        </span>
+                        <span className="font-semibold text-foreground">{formatRiskValue(weight?.integrityComponents?.[key])}</span>
+                        <span className="w-12 text-right font-mono font-semibold text-foreground">
+                          {formatRiskValue(weight?.integrityAssessment?.componentContributions?.[key])}
+                        </span>
+                      </div>
+                      );
+                    })}
                   </div>
                   <div className="mt-4 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     {evidence.map(([label, value]) => (
@@ -2891,6 +3879,7 @@ export default function CrossSourceSentimentPage() {
               Government/Macro Integrity Risk: <span className="font-semibold text-foreground">Not enabled</span>. Government currently uses Source Importance and Existing Source Risk only.
             </div>
           </div>
+          <IntegrityScenarioLab asset={asset} livePosts={socialPosts} />
         </>
       )}
       <GovernmentMeetingScheduleSheet

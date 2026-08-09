@@ -88,7 +88,10 @@ const POLICY_MEETING_PATTERNS = [
   /\bfomc\b/i,
   /\bmpc\b/i,
   /\bcentral bank\b/i,
-  /\b(?:fed|ecb|boj|pboc|rbi|boc|bcb)\b.*\b(?:rate|minutes|decision)\b/i,
+  /\bsummary of opinions\b/i,
+  /\bpolicy (?:statement|report)\b/i,
+  /\b(?:fed|ecb|boj|pboc|rbi|boc|bcb)\b.*\b(?:rate|minutes|decision|speech|remarks|testimony|hearing|press conference|meeting|summary)\b/i,
+  /\b(?:speech|remarks|testimony|hearing|press conference|minutes|meeting|summary)\b.*\b(?:fed|ecb|boj|pboc|rbi|boc|bcb)\b/i,
   /\b(?:rate|policy)\b.*\bminutes\b/i,
 ];
 
@@ -112,6 +115,9 @@ const MEDIUM_MEETING_PATTERNS = [
   /\btestimony\b/i,
   /\bhearing\b/i,
   /\bspeech\b/i,
+  /\bremarks\b/i,
+  /\bsummary of opinions\b/i,
+  /\bpolicy (?:statement|report)\b/i,
 ];
 
 const HIGH_MEETING_PATTERNS = [
@@ -237,6 +243,10 @@ export function calculateGovernmentImportance(
     fallbackReason = null,
     calendarStatus = null,
     coverageComplete = null,
+    providerDiagnostics = null,
+    sourceUrls = [],
+    fetchedEventCount = null,
+    unfilteredEventCount = null,
   } = {}
 ) {
   const events = Array.isArray(calendarEvents) ? calendarEvents : [];
@@ -339,6 +349,10 @@ export function calculateGovernmentImportance(
       fallbackReason,
       calendarStatus: calendarStatus || (fallbackReason ? 'unavailable' : 'available'),
       coverageComplete: coverageComplete ?? !fallbackReason,
+      providerDiagnostics,
+      sourceUrls: Array.isArray(sourceUrls) ? sourceUrls : [],
+      fetchedEventCount: Number.isFinite(fetchedEventCount) ? fetchedEventCount : events.length,
+      unfilteredEventCount: Number.isFinite(unfilteredEventCount) ? unfilteredEventCount : events.length,
       referenceDate: referenceKey,
       calendarStartDate: calendarRange.startDate,
       calendarEndDate: calendarRange.endDate,
