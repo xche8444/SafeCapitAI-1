@@ -91,9 +91,15 @@ def load_ticker(root: Path, horizon: str, ticker: str) -> pd.DataFrame:
 
 
 def load_horizon(root: Path, horizon: str) -> dict[str, pd.DataFrame]:
+    horizon_root = root / horizon
+    suffix = ".csv.gz"
+    tickers = sorted(
+        path.name[:-len(suffix)].replace("_", ".")
+        for path in horizon_root.glob(f"*{suffix}")
+    )
     return {
         ticker: frame
-        for ticker in UNIVERSE
+        for ticker in tickers
         if not (frame := load_ticker(root, horizon, ticker)).empty
     }
 
