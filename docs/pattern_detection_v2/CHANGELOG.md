@@ -910,3 +910,13 @@ rule while preserving evidence quantity, conflict, indecision, and AOI actionabi
 - Added drift-aware double-sided turnover and 10 bps per traded notional.
 - Added reproducible manifests, signal files, period files, metrics, and report output.
 - Kept risk controls, stop-loss, take-profit, APIs, V1, and production signals unchanged.
+
+## 2026-08-12 - Temporary single-asset raw-score product adapter
+
+- Added an all-horizon product contract for 4h, 1d, 5d and 10d V2 evidence.
+- Kept the frozen component weights at 1/6, 1/6, 1/3 and 1/3.
+- Exposed an uncalibrated 0-100 composite where 50 is neutral.
+- Added explicit API metadata that the score is not a probability or cross-sectional percentile.
+- Returned the V2 candidates actually used by aggregation to the live frontend response.
+- Updated the frontend headline and horizon cards to use `/100` rather than percent notation.
+- Preserved legacy database patterns, chart images and AOI display scope.

@@ -120,7 +120,7 @@ const ResultsPanel = ({
                     <>
                       <div className="flex justify-between items-center mb-3">
                         <span className={`${pTextMain} font-bold`}>
-                          {data.confidence != null ? `${data.confidence}%` : t('Model unavailable')}
+                          {data.confidence != null ? `${data.confidence}/100` : t('Model unavailable')}
                         </span>
                         <TrendBadge text={data.trend} isDark={isDark} />
                       </div>
@@ -165,18 +165,21 @@ const ResultsPanel = ({
             <div className={`w-full ${isDark ? 'bg-[#141A2D]/50 border-[#2A3150]/60' : 'bg-blue-50 border-blue-100'} border rounded-xl border-l-4 border-l-blue-500 px-5 py-4 flex flex-col lg:flex-row gap-5`}>
               <div className={`${pCardBg} border rounded-lg p-5 shrink-0 lg:w-72 flex flex-col justify-center`}>
                 <div className={`${pTextSub} text-xs font-semibold tracking-wider mb-2`}>
-                  {t('Integrated Model Prediction')}
+                  {t('Raw Multi-Horizon Pattern Signal')}
                 </div>
                 <div className="flex items-center gap-4">
                   {results.finalValue != null ? (
-                    <div className={`text-5xl font-black ${pTextMain} tracking-tight`}>{results.finalValue}%</div>
+                    <div className={`text-5xl font-black ${pTextMain} tracking-tight`}>
+                      {Number(results.finalValue).toFixed(1)}
+                      <span className={`ml-1 text-base font-semibold ${pTextSub}`}>/100</span>
+                    </div>
                   ) : (
                     <div className={`text-sm font-medium ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{t('Model unavailable')}</div>
                   )}
                   <TrendBadge text={results.finalScore} isDark={isDark} />
                 </div>
                 <div className={`text-sm ${isDark ? 'text-gray-500' : 'text-gray-400'} mt-2 font-medium`}>
-                  {selectedSymbol} - {t('Technical, fundamentals, news and social signals')}
+                  {selectedSymbol} - {t('50 is neutral; raw evidence, not a probability or percentile')}
                 </div>
               </div>
 

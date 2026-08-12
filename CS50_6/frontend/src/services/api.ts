@@ -20,14 +20,62 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export interface ProductSignalComponent {
+  name: string;
+  source_horizon: string;
+  weight: number;
+  status: 'available' | 'unavailable';
+  as_of: string | null;
+  direction: string;
+  score: number;
+  evidence: number;
+  confidence: number;
+  pattern_count: number;
+  eligible_pattern_count: number;
+  actionable: boolean;
+}
+
+export interface ProductPatternSignal {
+  contract_version: string;
+  engine: 'rulebase' | 'lightgbm';
+  engine_version: string;
+  status: 'complete' | 'partial';
+  ticker: string;
+  as_of: string | null;
+  final: string;
+  score: number;
+  raw_score: number;
+  raw_signal_strength: number;
+  score_scale: string;
+  score_meaning: string;
+  is_probability: false;
+  is_cross_sectional_percentile: false;
+  all_components_valid: boolean;
+  components: Record<'4h' | '1d' | '5d' | '10d', ProductSignalComponent>;
+  details: string[];
+  interpretation: string;
+  limitations: string[];
+}
+
 export interface DetectionResult {
   patterns: Array<{
     pattern: string;
     signal: string;
     family: string;
+    name?: string;
+    direction?: string;
+    score?: number;
+    confidence?: number;
+    source_horizon?: string;
+    input_components?: string[];
+    time_interval?: string;
+    time?: string;
+    end_time?: string | null;
+    eligible_for_aggregation?: boolean;
   }>;
   final: string;
   score: number;
+  signal?: ProductPatternSignal;
   details: string[];
   interpretation: string;
   cached?: boolean;

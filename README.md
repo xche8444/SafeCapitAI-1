@@ -282,3 +282,17 @@ For these reasons, no further frontend/backend integration is included in this r
 6. Decide how tickers outside the official universe should be displayed.
 
 Until these decisions are made, the backtest outputs should be treated as research evidence rather than a production frontend signal.
+
+## Temporary raw-score frontend integration (2026-08-12)
+
+This branch now implements the limited single-asset integration agreed after the product-boundary review.
+
+- The displayed result is a four-component 4h/1d/5d/10d raw composite score on a 0-100 scale.
+- `50` is neutral. The score is explicitly uncalibrated and is neither a probability nor a cross-sectional percentile.
+- The score may cluster near 50 and should be presented to the client with this limitation.
+- The rule-based branch displays the rule-based raw score; the LightGBM branch displays the LightGBM raw score. Their scales must not be treated as interchangeable.
+- A live detection response returns the V2 pattern candidates actually supplied to aggregation, including source horizon and eligibility metadata.
+- Existing database-backed historical patterns and legacy chart images are retained. AOI visualization and chart-renderer replacement remain out of scope.
+- Exact cross-sectional percentile calibration remains deferred until the client defines a production universe and batch snapshot service.
+
+This temporary integration supersedes only the statement that no frontend signal is connected. All cross-sectional and infrastructure limitations in the preceding section remain in force.
