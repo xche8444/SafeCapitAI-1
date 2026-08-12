@@ -247,3 +247,38 @@ docker compose logs -f backend
 ## More Docker Details
 
 For a fuller Docker guide, including verification steps and troubleshooting, see [DOCKER.md](C:/Users/pxp/Desktop/k/protfolio2/DOCKER.md).
+
+## Product integration boundary (2026-08-12)
+
+> This section supersedes any earlier wording that may imply the research signals are already connected to the production Chart Pattern UI.
+
+The `v2-signal-rulebase` and `v2-signal-lightgbm` branches currently contain algorithm and backtest research. They do **not** yet provide an end-to-end replacement for the signal displayed by the production frontend.
+
+### Why the current product interface is insufficient
+
+- The existing `/chart-api/run-detection` workflow is centered on one ticker per request and the legacy result/cache contract.
+- The proposed product score combines 4h, 1d, 5d, and 10d components.
+- Both the rule-based and LightGBM versions require their own raw composite score to be converted into a same-decision-time cross-sectional percentile.
+- An exact percentile requires a versioned asset universe and a batch snapshot containing raw scores for every eligible asset. It cannot be derived honestly from a single-ticker request.
+- The production asset universe could not be verified through the current public interface. At the time of review, `/chart-api/watchlist` returned `502 Bad Gateway`, while the historical RDS endpoint had already been retired after the database migration.
+- The current system has no confirmed production contract for universe versioning, batch score orchestration, score-cache freshness, or model retraining ownership.
+
+For these reasons, no further frontend/backend integration is included in this research branch. Existing product displays and pattern visualizations remain unchanged.
+
+### Research that remains valid
+
+- The V2 Pattern-AOI pipeline and candidate construction remain available for experiments.
+- The rule-based multi-horizon specification remains the transparent benchmark.
+- The rolling LightGBM aggregation results remain the recommended ML research direction.
+- The intended display calibration remains a 0-100 cross-sectional percentile, calculated separately for each engine. Rule-based and LightGBM scores must never share a calibration distribution.
+
+### Client decisions required before product integration
+
+1. Define the official and versioned equity universe.
+2. Assign ownership of the production database and batch scheduler.
+3. Define when a cross-sectional snapshot is complete and how long it remains fresh.
+4. Define the rolling LightGBM retraining and model-promotion schedule.
+5. Approve the frontend/API signal contract, including score timestamp, universe size, engine version, and partial-data behavior.
+6. Decide how tickers outside the official universe should be displayed.
+
+Until these decisions are made, the backtest outputs should be treated as research evidence rather than a production frontend signal.
