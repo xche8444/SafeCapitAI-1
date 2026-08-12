@@ -539,21 +539,41 @@ export default function Home() {
       .finally(() => setPatternsLoading(false));
   }, [selectedSymbol, activeInterval]);
 
-  const results = detectionData
+  const patternsForComponent = (component: string) =>
+    (detectionData?.patterns || [])
+      .filter((pattern: any) => pattern.input_components?.includes(component))
+      .map((pattern: any) => pattern.pattern);
+
+  const results = detectionData?.signal
     ? {
-      finalScore: detectionData.final,
-      finalValue: detectionData.ensemble_confidence ?? null,
-      microTerm: detectionData.microTerm ?? null,
+      finalScore: detectionData.signal.final,
+      finalValue: detectionData.signal.score,
+      microTerm: null,
       shortTerm: {
-        trend: detectionData.shortTerm?.trend ?? detectionData.final,
-        value: detectionData.shortTerm?.value ?? detectionData.score,
-        confidence: detectionData.shortTerm?.confidence ?? null,
-        patterns: detectionData.shortTerm?.patterns ?? (detectionData.patterns || []).map((p: any) => p.pattern),
+        trend: detectionData.signal.components['1d'].direction,
+        value: detectionData.signal.components['1d'].score,
+        confidence: detectionData.signal.components['1d'].score,
+        patterns: patternsForComponent('1d'),
       },
-      fourHourTerm: detectionData.fourHourTerm ?? null,
-      midTerm: detectionData.midTerm ?? null,
-      longTerm: detectionData.longTerm ?? null,
-      commentary: detectionData.interpretation,
+      fourHourTerm: {
+        trend: detectionData.signal.components['4h'].direction,
+        value: detectionData.signal.components['4h'].score,
+        confidence: detectionData.signal.components['4h'].score,
+        patterns: patternsForComponent('4h'),
+      },
+      midTerm: {
+        trend: detectionData.signal.components['5d'].direction,
+        value: detectionData.signal.components['5d'].score,
+        confidence: detectionData.signal.components['5d'].score,
+        patterns: patternsForComponent('5d'),
+      },
+      longTerm: {
+        trend: detectionData.signal.components['10d'].direction,
+        value: detectionData.signal.components['10d'].score,
+        confidence: detectionData.signal.components['10d'].score,
+        patterns: patternsForComponent('10d'),
+      },
+      commentary: detectionData.signal.interpretation,
     }
     : null;
 
@@ -563,7 +583,24 @@ export default function Home() {
     return Number.isNaN(parsed) ? null : parsed;
   };
 
-  const latestDbPatterns: SavedPattern[] = dbPatterns.length
+  const liveDetectionPatterns: SavedPattern[] = detectionData?.signal
+    ? (detectionData.patterns || []).map((pattern: any, index: number) => ({
+      ...pattern,
+      id: pattern.id ?? -(index + 1),
+      ticker: pattern.ticker ?? selectedSymbol,
+      name: pattern.name ?? pattern.pattern ?? 'Unknown Pattern',
+      pattern: pattern.pattern ?? pattern.name ?? 'Unknown Pattern',
+      signal: pattern.signal ?? pattern.direction ?? 'Neutral',
+      score: pattern.score ?? null,
+      time: pattern.time ?? detectionData.signal?.as_of ?? new Date().toISOString(),
+      end_time: pattern.end_time ?? detectionData.signal?.as_of ?? null,
+      time_interval: pattern.time_interval ?? pattern.source_horizon ?? 'multi',
+    } as SavedPattern))
+    : [];
+
+  const latestDbPatterns: SavedPattern[] = liveDetectionPatterns.length
+    ? liveDetectionPatterns
+    : dbPatterns.length
     ? [...dbPatterns]
       .map((p: SavedPattern, index: number) => ({ p, index }))
       .sort((a, b) => {

@@ -464,7 +464,6 @@ def _run_detection_job(
         results = boost_all(results, df, interval=interval)
         for r in results:
             r.setdefault("time_interval", interval)
-        legacy_v1_aggregation = aggregate_results(results)
         aggregation = compute_v2_aggregation(symbol, df, interval=interval)
         saved = save_patterns_batch(results)
         build_context_for_ticker(symbol, ohlcv_df=df, interval=interval)
@@ -475,21 +474,14 @@ def _run_detection_job(
         except Exception as e:
             print(f"[viz] chart generation error (non-fatal): {e}")
 
-        cached_result = get_cached_detection_result(symbol) or {}
         result_payload = {
-            **cached_result,
-            "patterns": cached_result.get("patterns") or [
-                {"pattern": r["pattern_name"], "signal": r["direction"], "family": r["pattern_family"]}
-                for r in results
-            ],
+            "patterns": aggregation["patterns"],
             "signal_engine": aggregation["signal_engine"],
+            "signal": aggregation["signal"],
             "final": aggregation["final"],
             "score": aggregation["score"],
             "details": aggregation["details"],
             "interpretation": aggregation["interpretation"],
-            "v2_analytical": aggregation["v2_analytical"],
-            "v2_actionable": aggregation["v2_actionable"],
-            "legacy_v1": legacy_v1_aggregation,
         }
         if job_id in _jobs:
             _update_job(
@@ -507,7 +499,7 @@ def _run_detection_job(
             interval=interval,
             raw_detected=len(raw_results),
             filtered_kept=len(results),
-            signal_engine="v2",
+            signal_engine=aggregation["signal_engine"],
             saved=saved,
             charts_generated=charts_generated,
         )
