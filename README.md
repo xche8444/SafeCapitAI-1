@@ -43,6 +43,43 @@ Deep-dive implementation notes live in:
 - [doc/readme](C:/Users/pxp/Desktop/k/protfolio2/doc/readme)
 - [doc/task](C:/Users/pxp/Desktop/k/protfolio2/doc/task)
 
+## Pattern Signal Research Branches
+
+Two branches preserve the existing Chart Pattern UI while developing the V2
+pattern signal. Their current runtime scope is different from their research
+scope, so use the following status when demonstrating them:
+
+| Branch | What the Chart Pattern API serves | Current UI status |
+| --- | --- | --- |
+| `v2-signal-rulebase` | Live `/run-detection` jobs return the V2 actionable rule-based `final` and `score`, while retaining the legacy result for diagnostics. | The headline direction badge receives V2 `final`. Some numeric confidence/timeframe fields can still come from the legacy database cache. |
+| `v2-signal-lightgbm` | Inherits the same V2 rule-based production adapter. Rolling LightGBM aggregation, multi-horizon timing, and percentile calibration are currently offline research runners only. | It is **not yet a LightGBM-powered frontend demo**. A serving model, synchronized universe score cache, and API integration are still required. |
+
+The visible pattern list and K-line markers remain backed by the legacy
+`detected_patterns` records produced by `pipeline.runner.run_all_patterns`.
+They are not the complete PatternSignalCandidateV2/AOI evidence set used by the
+V2 aggregation engine. AOI is intentionally internal and is not displayed in
+the frontend in these branches.
+
+### Test the integrated Chart Pattern module
+
+Choose the branch and rebuild the Docker services:
+
+```powershell
+git switch v2-signal-rulebase
+# or: git switch v2-signal-lightgbm
+docker compose up --build -d
+```
+
+Open the main gateway at [http://localhost:3000/chart/](http://localhost:3000/chart/)
+(or the configured `FRONTEND_PORT`). A manual refresh in this module calls the
+Flask Chart Pattern backend through `/chart-api/run-detection` and executes the
+live detection path.
+
+Do not use the root application's `/analysis` chart-pattern summary as proof of
+V2 signal integration. That page calls the separate FastAPI
+`/api/chart-pattern/summary` endpoint and continues to display database-backed
+legacy pattern summaries.
+
 ## Quick Start With Docker
 
 ### 1. Prerequisites
