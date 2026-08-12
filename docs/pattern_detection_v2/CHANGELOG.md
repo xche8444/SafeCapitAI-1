@@ -920,3 +920,12 @@ rule while preserving evidence quantity, conflict, indecision, and AOI actionabi
 - Returned the V2 candidates actually used by aggregation to the live frontend response.
 - Updated the frontend headline and horizon cards to use `/100` rather than percent notation.
 - Preserved legacy database patterns, chart images and AOI display scope.
+
+## 2026-08-12 - LightGBM production inference bundle
+
+- Added reproducible bundle generation from cached V2 feature panels.
+- Trained separate latest-rolling LightGBM boosters for 4h, 1d, 5d and 10d targets.
+- Stored selected feature names and training support in a versioned manifest.
+- Switched this branch's default product engine from rulebase to LightGBM.
+- Added Unicode-safe Windows model save/load handling.
+- Kept the output explicitly uncalibrated and single-asset only.

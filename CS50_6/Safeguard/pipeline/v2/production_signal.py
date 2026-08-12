@@ -28,7 +28,7 @@ from research.pattern_backtest.signals import _v2_signal
 
 
 SIGNAL_CONTRACT_VERSION = "pattern-product-signal-v2-raw"
-DEFAULT_SIGNAL_ENGINE = "rulebase"
+DEFAULT_SIGNAL_ENGINE = "lightgbm"
 
 COMPONENTS: dict[str, dict[str, Any]] = {
     "4h": {"source_horizon": "4h", "weight": 1.0 / 6.0},
@@ -333,7 +333,11 @@ def _load_model_bundle():
     )
     builder = PatternAggregationFeatureBuilder(schema)
     models = {
-        name: Booster(model_file=str(bundle_path / config["model_file"]))
+        name: Booster(
+            model_str=(bundle_path / config["model_file"]).read_text(
+                encoding="utf-8"
+            )
+        )
         for name, config in manifest["components"].items()
     }
     return manifest, builder, models

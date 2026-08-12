@@ -296,3 +296,9 @@ This branch now implements the limited single-asset integration agreed after the
 - Exact cross-sectional percentile calibration remains deferred until the client defines a production universe and batch snapshot service.
 
 This temporary integration supersedes only the statement that no frontend signal is connected. All cross-sectional and infrastructure limitations in the preceding section remain in force.
+
+### LightGBM deployment bundle in this branch
+
+The `v2-signal-lightgbm` branch additionally ships four frozen latest-rolling LightGBM boosters for 4h, 1d, 5d and 10d targets. The models were built from cached V2 aggregation feature panels, so bundle refresh does not rerun pattern detection. Each model uses only label-mature observations from its configured latest rolling window. The production adapter applies `tanh(prediction_z)` and the frozen 1/6, 1/6, 1/3 and 1/3 weights to produce the temporary uncalibrated single-asset score.
+
+The model manifest records training support, model-as-of timestamps, selected features and target clipping. These files support inference only; they do not solve cross-sectional calibration or replace the need for a production model-promotion schedule.
