@@ -64,7 +64,7 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
 
   const intervalMap: Record<string, TimeInterval> = { "1H": "1h", "1D": "1d", "1W": "1wk", "1M": "1mo", "3M": "3mo" };
   const windowLimitByInterval: Record<string, { min: number; max: number }> = {
-    "1H": { min: 12, max: 60 },
+    "1H": { min: 12, max: 36 },
     "1D": { min: 45, max: 160 },
     "1W": { min: 36, max: 120 },
     "1M": { min: 24, max: 96 },
@@ -254,7 +254,7 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
 
   const rawMin = Math.min(...visibleData.map(d => d.low));
   const rawMax = Math.max(...visibleData.map(d => d.high));
-  const pad = Math.max((rawMax - rawMin) * 0.05, 0.01);
+  const pad = Math.max((rawMax - rawMin) * 0.02, 0.01);
   const min = rawMin - pad;
   const max = rawMax + pad;
   const visibleSpan = Math.max(1, endIdx - startIdx - 1);
@@ -532,10 +532,10 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
                 width={`${marker.widthPercent}%`}
                 height="100%"
                 fill={marker.color}
-                fillOpacity="0.16"
-                stroke={marker.color}
-                strokeOpacity="0.45"
-                strokeWidth="1"
+                fillOpacity={hoveredPatternId === marker.id ? "0.38" : "0.16"}
+                stroke={hoveredPatternId === marker.id ? "#FFFFFF" : marker.color}
+                strokeOpacity={hoveredPatternId === marker.id ? "0.9" : "0.45"}
+                strokeWidth={hoveredPatternId === marker.id ? "2" : "1"}
               />
             ))}
           </svg>
