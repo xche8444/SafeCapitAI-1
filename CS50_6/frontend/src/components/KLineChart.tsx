@@ -38,7 +38,7 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
 
   const intervalMap: Record<string, TimeInterval> = { "1H": "1h", "1D": "1d", "1W": "1wk", "1M": "1mo", "3M": "3mo" };
   const windowLimitByInterval: Record<string, { min: number; max: number }> = {
-    "1H": { min: 24, max: 96 },
+    "1H": { min: 12, max: 60 },
     "1D": { min: 45, max: 160 },
     "1W": { min: 36, max: 120 },
     "1M": { min: 24, max: 96 },
@@ -48,7 +48,7 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
   const getDynamicWindowSize = (dataLength: number) => {
     const chartWidth = chartRef.current?.clientWidth ?? 900;
     const drawableWidth = Math.max(300, chartWidth - 72);
-    const targetCandlePx = activeInterval === "1H" ? 12 : 9;
+    const targetCandlePx = activeInterval === "1H" ? 22 : 9;
     const barsByWidth = Math.floor(drawableWidth / targetCandlePx);
     const limits = windowLimitByInterval[activeInterval] ?? { min: 30, max: 120 };
     const bars = Math.max(limits.min, Math.min(limits.max, barsByWidth));
@@ -91,7 +91,7 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
     if (!dataWindow || klineData.length === 0) return;
     const currLen = dataWindow.end - dataWindow.start;
     const limits = windowLimitByInterval[activeInterval] ?? { min: 15, max: 160 };
-    const minLen = Math.max(15, limits.min);
+    const minLen = limits.min;
     const maxLen = Math.min(klineData.length, limits.max);
     const nextLen = Math.max(minLen, Math.min(maxLen, currLen * factor));
     const anchorEnd = dataWindow.end;
@@ -226,8 +226,11 @@ const KLineChart = ({ isDark, symbol, patterns = [], activeInterval, onIntervalC
   const change = (current?.close || 0) - (prev?.close || 0);
   const changePercent = prev?.close ? (change / prev.close) * 100 : 0;
 
-  const min = Math.min(...visibleData.map(d => d.low)) - 1;
-  const max = Math.max(...visibleData.map(d => d.high)) + 1;
+  const rawMin = Math.min(...visibleData.map(d => d.low));
+  const rawMax = Math.max(...visibleData.map(d => d.high));
+  const pad = Math.max((rawMax - rawMin) * 0.05, 0.01);
+  const min = rawMin - pad;
+  const max = rawMax + pad;
   const visibleSpan = Math.max(1, endIdx - startIdx - 1);
 
   const resolveNearestCandleIndex = (targetTimeMs: number) => {
