@@ -9,6 +9,7 @@ import CryptoTable from './components/CryptoTable';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Dashboard from './pages/Dashboard';
+import CrossSourceSentimentPage from './pages/CrossSourceSentimentPage';
 import Preferences from './pages/Preferences';
 import Pricing from './pages/Pricing';
 import Checkout from './pages/Checkout';
@@ -121,6 +122,7 @@ function AppShell() {
           {/* Open to anonymous visitors — only the smart chat ("/", "/chat" when
               logged in) and account/admin pages stay behind login. */}
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/sentiment-comparison" element={<CrossSourceSentimentPage />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/portfolio-neo" element={<PortfolioNeoPage />} />
           <Route
