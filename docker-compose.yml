@@ -163,8 +163,10 @@ services:
 
   # Creates the two chart-pattern databases inside the compose `db` service when
   # they are missing, so a fresh clone / fresh volume comes up without manual
-  # setup. Idempotent. This only creates empty databases — loading data is a
-  # separate one-off step (restore main.dump / news.dump on the server).
+  # setup. Idempotent, and always exits 0 — chart-backend waits on it and the
+  # frontend waits on chart-backend, so a failure here must not take the whole
+  # site down. This only creates empty databases; loading data is a separate
+  # one-off step (restore main.dump / news.dump on the server).
   chart-db-init:
     image: timescale/timescaledb:latest-pg17
     restart: "no"
@@ -179,15 +181,17 @@ services:
       - /bin/bash
       - -lc
       - |
-        set -e
         PGU="$${POSTGRES_USER:-postgres}"
         for d in cs50_6_main cs50_6_sentiment_score; do
           if psql -h db -U "$$PGU" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$$d'" | grep -q 1; then
             echo "database $$d already exists"
+          elif psql -h db -U "$$PGU" -d postgres -c "CREATE DATABASE $$d"; then
+            echo "created database $$d"
           else
-            psql -h db -U "$$PGU" -d postgres -c "CREATE DATABASE $$d"
+            echo "WARNING: could not create $$d - the chart module will have no database"
           fi
         done
+        exit 0
 
   # ---- Chart Pattern (CS50_6 "Safeguard") module ----
   # Flask API. Internal only (no host ports); reached via the frontend gateway at
