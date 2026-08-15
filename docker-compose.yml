@@ -29,7 +29,13 @@ services:
       timeout: 5s
       retries: 10
 
+  # Opt-in: restores rds_backup.dump into the main database. The dump is
+  # gitignored and is not distributed with the repo, so this must not gate
+  # startup — run it explicitly with `docker compose --profile restore up
+  # db-restore` when you have the file. Without it, db-init builds the full
+  # schema from scratch (no historical data).
   db-restore:
+    profiles: ["restore"]
     image: timescale/timescaledb:latest-pg17
     restart: "no"
     env_file:
@@ -57,8 +63,8 @@ services:
       - .env
     restart: "no"
     depends_on:
-      db-restore:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/${POSTGRES_DB:-financeHub}
     command: ["python", "-m", "database.scripts.run_create"]
@@ -155,6 +161,34 @@ services:
         condition: service_completed_successfully
     entrypoint: ["/bin/bash", "-lc", "dos2unix /app/data/wait-for-db-init.sh 2>/dev/null || sed -i 's/\\r$//' /app/data/wait-for-db-init.sh; bash /app/data/wait-for-db-init.sh"]
 
+  # Creates the two chart-pattern databases inside the compose `db` service when
+  # they are missing, so a fresh clone / fresh volume comes up without manual
+  # setup. Idempotent. This only creates empty databases — loading data is a
+  # separate one-off step (restore main.dump / news.dump on the server).
+  chart-db-init:
+    image: timescale/timescaledb:latest-pg17
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-password123}
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - |
+        set -e
+        PGU="$${POSTGRES_USER:-postgres}"
+        for d in cs50_6_main cs50_6_sentiment_score; do
+          if psql -h db -U "$$PGU" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$$d'" | grep -q 1; then
+            echo "database $$d already exists"
+          else
+            psql -h db -U "$$PGU" -d postgres -c "CREATE DATABASE $$d"
+          fi
+        done
+
   # ---- Chart Pattern (CS50_6 "Safeguard") module ----
   # Flask API. Internal only (no host ports); reached via the frontend gateway at
   # /chart-api/. API keys come from its own .env; the database/Redis targets in
@@ -175,12 +209,17 @@ services:
       # CS50_6/Safeguard/.env keeps localhost addresses so the module can still be
       # run directly on a laptop. Inside a container "localhost" is the container
       # itself, so the connection targets must be overridden here.
-      # For RDS or any external Postgres, set CHART_DATABASE_URL and
-      # CHART_DATABASE_URL_NEWS in the ROOT .env. The defaults below assume both
-      # databases were restored into the compose "db" service.
-      DATABASE_URL: ${CHART_DATABASE_URL:-postgresql://postgres:password123@db:5432/cs50_6_main}
-      DATABASE_URL_NEWS: ${CHART_DATABASE_URL_NEWS:-postgresql://postgres:password123@db:5432/cs50_6_sentiment_score}
+      # No credentials are hardcoded here: the defaults reuse POSTGRES_USER and
+      # POSTGRES_PASSWORD from the root .env and point at the compose `db`
+      # service, which is where these databases live in the EC2 deployment.
+      # Set CHART_DATABASE_URL / CHART_DATABASE_URL_NEWS in the root .env only if
+      # you keep them somewhere else.
+      DATABASE_URL: ${CHART_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/cs50_6_main}
+      DATABASE_URL_NEWS: ${CHART_DATABASE_URL_NEWS:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/cs50_6_sentiment_score}
       REDIS_URL: ${CHART_REDIS_URL:-redis://redis:6379/1}
+    depends_on:
+      chart-db-init:
+        condition: service_completed_successfully
     expose:
       - "5001"
     healthcheck:
@@ -203,8 +242,8 @@ services:
     environment:
       SAFEGUARD_BULK_REFRESH_MODE: "async"
       # Same override as chart-backend — see the note there.
-      DATABASE_URL: ${CHART_DATABASE_URL:-postgresql://postgres:password123@db:5432/cs50_6_main}
-      DATABASE_URL_NEWS: ${CHART_DATABASE_URL_NEWS:-postgresql://postgres:password123@db:5432/cs50_6_sentiment_score}
+      DATABASE_URL: ${CHART_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/cs50_6_main}
+      DATABASE_URL_NEWS: ${CHART_DATABASE_URL_NEWS:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password123}@db:5432/cs50_6_sentiment_score}
       REDIS_URL: ${CHART_REDIS_URL:-redis://redis:6379/1}
     command: ["python", "backend/app.py"]
     depends_on:
